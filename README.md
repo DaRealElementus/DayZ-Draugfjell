@@ -117,6 +117,6 @@ The first run downloads the source photos.
 
 Surface photos: [ambientCG](https://ambientcg.com), CC0. Models and scripts were made for this mod.
 
-Sounds: partly generated, partly mixed from recordings by dragon-studio, freesound_community, universfield, soundreality, stu9, ribhavagrawal
+Pilot's voice: performed for this mod. Sounds: partly generated, partly mixed from recordings by dragon-studio, freesound_community, universfield, soundreality, stu9, ribhavagrawal
 and user 11325622 (names as in the downloaded files), plus a helicopter crash recording of unknown origin. Check their licences before you
 publish the mod. The downloads are not in this repository: put them in `tools/audio/raw/` to mix the sounds again with `tools/sounds.py`.

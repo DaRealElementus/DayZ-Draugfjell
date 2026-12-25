@@ -18,8 +18,10 @@ class DFB_Disaster
 	protected ref array<float> m_Wave = new array<float>;
 	protected ref map<PlayerBase, float> m_Dose = new map<PlayerBase, float>;
 	protected float m_Inbound = -1;
-	protected bool m_Warned;
+	protected int m_Line;
 	protected float m_Howl;
+	protected float m_LastWords;
+	protected float m_Call;
 
 	void DFB_Disaster(DFB_Core core, DFB_Instance inst)
 	{
@@ -142,16 +144,17 @@ class DFB_Disaster
 		if (m_Inbound >= 0)
 			return;
 		m_Inbound = 0;
-		m_Warned = false;
+		m_Line = 0;
 		OpenRoof();
 		m_Core.CueAll(DFB_Cue.HELI);
-		m_Core.TellAll("The roof grinds open. Rotors, coming in low. Stay out of the yellow circle.");
+		m_Core.TellAll("The roof grinds open. Rotors, far off, coming closer.");
 	}
 
 	protected void Impact()
 	{
 		m_Inbound = -1;
 		m_Howl = 5;
+		m_LastWords = 17;
 		vector mid = PadCenter();
 		array<PlayerBase> people = new array<PlayerBase>;
 		m_Core.PlayersInside(people);
@@ -249,6 +252,14 @@ class DFB_Disaster
 		return n == "pad" || n == "m5" || n == "m6" || n == "s2" || n == "p2" || n == "c8" || n == "car2";
 	}
 
+	protected void Line(int number, float at, string text)
+	{
+		if (m_Line != number || m_Inbound < at)
+			return;
+		m_Line++;
+		m_Core.TellAll("Raven Two-One: " + text);
+	}
+
 	//! ten times a second, so that the explosion lands on the impact in the sound
 	void TickFlight(float dt)
 	{
@@ -259,14 +270,21 @@ class DFB_Disaster
 			if (m_Howl <= 0)
 				m_Core.CueAll(DFB_Cue.HOWL);
 		}
+		if (m_LastWords > 0)
+		{
+			// a radio in the wreck, only for those who come close
+			m_LastWords -= dt;
+			if (m_LastWords <= 0)
+				m_Core.VoiceAt(DFB_Cue.PILOT, PadCenter() + "-3 1.2 0", 45);
+		}
 		if (m_Inbound < 0)
 			return;
 		m_Inbound += dt;
-		if (!m_Warned && m_Inbound > FLIGHT - 4.2)
-		{
-			m_Warned = true;
-			m_Core.TellAll("Mayday, mayday. Something has hold of the tail rotor.");
-		}
+		// the pilot's lines are part of the helicopter sound, these are the subtitles
+		Line(0, 3, "Raven Two-One, inbound. I see your lights.");
+		Line(1, 9.5, "Wind's bad up here. Stay out of the yellow circle until we're down.");
+		Line(2, 17, "Hold on... there's something on the roof. There's something moving on the-");
+		Line(3, 23.1, "Tail rotor's gone! Mayday, mayday!");
 		if (m_Inbound >= FLIGHT)
 			Impact();
 	}
@@ -274,6 +292,16 @@ class DFB_Disaster
 	// ------------------------------------------------------------------ once a second
 	void Tick(float dt, array<PlayerBase> inside)
 	{
+		if (m_Core.m_State.stage == DFB_Stage.SIGNAL)
+		{
+			// the pilot keeps calling until somebody repairs the radio
+			m_Call += dt;
+			if (m_Call > 150)
+			{
+				m_Call = 0;
+				m_Core.CueAll(DFB_Cue.RADIO);
+			}
+		}
 		if (m_Core.m_State.stage == DFB_Stage.BREACH)
 			TickHoles(dt);
 		TickRadiation(dt, inside);
@@ -359,6 +387,8 @@ class DFB_Disaster
 	{
 		m_Dose.Clear();
 		m_Howl = 0;
+		m_LastWords = 0;
+		m_Call = 0;
 		m_Inbound = -1;
 	}
 }

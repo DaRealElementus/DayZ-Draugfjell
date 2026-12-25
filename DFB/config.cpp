@@ -1300,6 +1300,13 @@ class CfgSoundShaders
 		frequency = 1;
 		range = 45;
 	};
+	class DFB_Pilot_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_pilot", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 45;
+	};
 	class DFB_Brakes_SoundShader
 	{
 		samples[] = {{"DFB\sounds\dfb_brakes", 1}};
@@ -1433,6 +1440,13 @@ class CfgSoundShaders
 		frequency = 1;
 		range = 200;
 	};
+	class DFB_CueAnswer_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_answer", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
 };
 class CfgSoundSets
 {
@@ -1516,6 +1530,15 @@ class CfgSoundSets
 		spatial = 1;
 		doppler = 0;
 		loop = 1;
+	};
+	class DFB_Pilot_SoundSet
+	{
+		soundShaders[] = {"DFB_Pilot_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
 	};
 	class DFB_Brakes_SoundSet
 	{
@@ -1682,6 +1705,15 @@ class CfgSoundSets
 	class DFB_CueGeiger2_SoundSet
 	{
 		soundShaders[] = {"DFB_CueGeiger2_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueAnswer_SoundSet
+	{
+		soundShaders[] = {"DFB_CueAnswer_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;

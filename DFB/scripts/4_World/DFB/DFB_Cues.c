@@ -15,9 +15,11 @@ class DFB_Cue
 	static const int FINALE = 9;
 	static const int GEIGER1 = 10;
 	static const int GEIGER2 = 11;
-	// these two come from a place, not from everywhere
+	// SCREAM, ROAR and PILOT come from a place, not from everywhere
 	static const int SCREAM = 12;
 	static const int ROAR = 13;
+	static const int PILOT = 14;
+	static const int ANSWER = 15;
 
 	static string SoundSet(int id)
 	{
@@ -37,6 +39,8 @@ class DFB_Cue
 			case GEIGER2: return "DFB_CueGeiger2_SoundSet";
 			case SCREAM: return "DFB_Scream_SoundSet";
 			case ROAR: return "DFB_Roar_SoundSet";
+			case PILOT: return "DFB_Pilot_SoundSet";
+			case ANSWER: return "DFB_CueAnswer_SoundSet";
 		}
 		return "";
 	}
@@ -56,7 +60,7 @@ class DFB_Cue
 		string set = SoundSet(id);
 		if (set == "")
 			return;
-		if (id == SCREAM || id == ROAR)
+		if (id == SCREAM || id == ROAR || id == PILOT)
 		{
 			EffectSound voice = SEffectManager.PlaySound(set, where);
 			if (voice)

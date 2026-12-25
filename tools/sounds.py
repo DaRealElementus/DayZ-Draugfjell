@@ -62,6 +62,23 @@ def sounds(SND):
         F, Z, G, H = 'female-zombie-screams', 'zombie-scream-3', 'zombie-sound', 'zombie-horde'
         W = ((.1, 5.6), (8.1, 13.), (16.2, 20.7), (24.4, 29.))
         o = {}
+        # ---- the pilot. Times are positions in the voice recording
+        def band(x, lo=280, hi=3700): X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1/R); return np.fft.irfft(X/(1+(lo/np.maximum(f, 1))**6)/(1+(f/hi)**8), len(x))
+        def static(n): q = rng.standard_normal(n); return band(q, 600, 4200)
+        def radio_voice(a, b, hiss=.022, drop=0, drive=1.5):      # even out the level, overdrive, narrow band, hiss, key clicks
+            y = band(rec('pilot-voice', a, b, 1., .02, .03)); env = np.sqrt(np.maximum(lp(y*y, 13000), 0)); y = y/(env+.3*env.max()); y = np.tanh(drive*y/np.abs(y).max()); n = int(.22*R)
+            y = np.concatenate([np.zeros(n), y, np.zeros(n)]); h = static(len(y))*hiss
+            if drop:        # the signal fades in and out
+                k = np.interp(np.arange(len(y)), np.linspace(0, len(y), 26), rng.uniform(0, 1, 26)); g = np.clip(.45+1.5*k, 0, 1)**(1+drop); y = y*g; h = h+static(len(y))*(1-g)*.32
+            y = band(y+h, 260, 3900); c = static(int(.05*R))*np.exp(-t(.05)*60)*.8; y[:len(c)] += c; e = static(int(.13*R))*np.linspace(1, .2, int(.13*R))*.4; y[-len(e):] += e; return y/np.abs(y).max()
+        morse = radio(); one = radio_voice(3.5, 9.75, .03, .3)
+        o['radio'] = verb(fade(mix(10.5, (0, .55, morse[:int(3.6*R)]), (3.2, 1, one), (0, .09, static(int(10.5*R)))), .1, .8), 1.4, .16)
+        o['answer'] = verb(mix(10.2, (0, .5, static(int(.5*R))*.4), (.35, 1, radio_voice(11.1, 20.25, .02))), 1.4, .16)
+        o['pilot'] = fade(radio_voice(40.75, 47.5, .03, .4, 1.3), .05, .6)
+        fly = flight(); fly = fly/np.abs(fly).max()
+        for at, a, b, g in ((3., 21.7, 24.85, .5), (9.5, 27., 30.95, .55), (17., 32.6, 36., .75), (23.1, 37.15, 39.75, 1.1)):      # the last one ends with the impact at 26
+            v = radio_voice(a, b, .02)[:int((FLIGHT+.05-at)*R)].copy(); v[-300:] *= np.linspace(1, 0, 300); i = int(at*R); duck = np.ones(len(fly)); duck[i:i+len(v)] = .42; duck = lp(duck, 4000); duck[int(FLIGHT*R)-400:] = 1; fly = fly*duck; fly[i:i+len(v)] += v*g
+        o['heli'] = np.tanh(1.1*fly)
         # fists on steel: single hits out of three recordings on top of the steel door
         for k, (n, a, b, p) in enumerate((('pounding-on-door', .32, .53, .8), ('pounding-on-door', .75, .96, .7), ('pounding-on-door', 1.62, 1.95, .85), ('intense-door', .39, .69, .75), ('intense-door', 1.01, 1.31, .85), ('door-knock-1', .02, .27, .6))):
             o['bang%d' % (k+1)] = verb(mix(.9, (0, 1, rec(n, a, b, p, .002, .08)), (.004, .55, bang(k % 3)/1.6)), .9, .22)
@@ -93,7 +110,7 @@ def sounds(SND):
         o['vent'] = loop(mix(11, (0, 1, rec('air-vent', 3, 14.2, 1., .001, .001)), (0, .8, rec('air-vent', 20, 28, .7, .001, .001)))+np.sin(2*np.pi*47*t(11))*.15, 22000)
         return o
     LOUD = dict(moans=.55, turbine=.6, tram=.7, vent=.55, siren=.75, alarm=.7, brakes=.7)       # the rest .85
-    S = {'chime': chime(), 'radio': radio(), 'heli': flight(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
+    S = {'chime': chime(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
     raw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'raw')
     if os.path.isdir(raw_dir): S.update(mixes(raw_dir))
     else: print('no tools/audio/raw: the sounds mixed from recordings stay as they are')

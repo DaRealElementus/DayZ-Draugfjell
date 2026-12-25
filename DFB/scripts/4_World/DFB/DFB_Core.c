@@ -256,7 +256,7 @@ class DFB_Core
 	}
 
 	//! sound that comes from one spot, for everybody close enough to hear it
-	protected void VoiceAt(int id, vector where, float range)
+	void VoiceAt(int id, vector where, float range)
 	{
 		foreach (PlayerBase p : m_Inside)
 		{
@@ -799,11 +799,11 @@ class DFB_Core
 		{
 			case DFB_Stage.SIGNAL:
 				CueAll(DFB_Cue.RADIO);
-				TellAll("Static on every speaker. Somebody is calling. The radio is in the map room.");
+				TellAll("Static on every speaker: \"Any station, this is Raven Two-One...\" Answer them. The radio is in the map room.");
 				break;
 			case DFB_Stage.ROOF:
-				CueAll(DFB_Cue.CHIME);
-				TellAll("A pilot answers. They can take you out. Open the helipad roof, it needs Commons and Security powered.");
+				CueAll(DFB_Cue.ANSWER);
+				TellAll("Raven Two-One: \"You're alive down there? Get that roof open, and we'll come get you.\" The helipad roof needs Commons and Security powered.");
 				break;
 			case DFB_Stage.KEYCARD:
 				CueAll(DFB_Cue.CHIME);
