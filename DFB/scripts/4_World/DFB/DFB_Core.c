@@ -1437,13 +1437,13 @@ class DFB_Core
 		m_RideFrom = panel.m_AreaIdx;
 		m_RideTo = m_Bunker.m_Layout.AreaIndex("car" + (panel.GetIndex() + 1).ToString());
 		m_RideTimer = DFB_Config.Get().tramRideSeconds;
-		CarDoor(m_RideFrom, false);
-		CarDoor(m_RideTo, false);
+		MoveTramDoor(m_RideFrom, false);
+		MoveTramDoor(m_RideTo, false);
 		panel.PlaySfx(DFB_Sfx.BELL);
 		Refresh();
 	}
 
-	protected void CarDoor(int car, bool open)
+	protected void MoveTramDoor(int car, bool open)
 	{
 		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
 		{
@@ -1521,8 +1521,8 @@ class DFB_Core
 		}
 		Shift(forward, shift);
 		Shift(backward, vector.Zero - shift);
-		CarDoor(from, true);
-		CarDoor(to, true);
+		MoveTramDoor(from, true);
+		MoveTramDoor(to, true);
 		Refresh();
 
 		// the bell carries down the platform

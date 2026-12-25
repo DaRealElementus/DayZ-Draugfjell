@@ -85,8 +85,9 @@ def parse(t, K, G, bodies, fname):
                     if t[k][0] == ',': d = True
             else: members(t[j+1:e], c, bodies, fname)
             i = e+1; continue
-        if w == 'typedef': r = rtype(t, i+1); n = t[r[2]][0]; c = C(n); c.parent = r[:2]; K[n] = c; i = r[2]+1; continue
+        if w == 'typedef': r = rtype(t, i+1); i = next(k for k in range(r[2], len(t)) if t[k][0] == ';'); n = t[i-1][0]; c = C(n); c.parent = r[:2] if t[r[2]][0] != '[' else None; K[n] = c; continue
         if w in ('modded', ';'): i += 1; continue
+        if w == '[': i = match(t, i, '[', ']')+1; continue
         e = members(t[i:], glob, bodies, fname, one=True); i += e
 
 

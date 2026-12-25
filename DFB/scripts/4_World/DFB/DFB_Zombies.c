@@ -261,7 +261,7 @@ class DFB_Brain
 			return aim;
 		}
 		s_PathBudget--;
-		m_StepPoint = nav.Step(here, aim, m_Inst.Area(m_Area));
+		m_StepPoint = nav.NextPoint(here, aim, m_Inst.Area(m_Area));
 		m_HasStep = true;
 		m_StepTimer = Math.RandomFloat(0.7, 1.1);
 		return m_StepPoint;

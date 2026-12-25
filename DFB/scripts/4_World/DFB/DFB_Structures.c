@@ -148,7 +148,7 @@ class DFB_Lamp extends DFB_Struct
 		m_Light = null;
 	}
 
-	protected typename LightType()
+	protected typename LampLightClass()
 	{
 		return DFB_LampLight;
 	}
@@ -159,7 +159,7 @@ class DFB_Lamp extends DFB_Struct
 		RemoveLight();
 		if (m_Glow == DFB_Glow.OFF)
 			return;
-		m_Light = ScriptedLightBase.CreateLight(LightType(), GetPosition() - "0 0.45 0");
+		m_Light = ScriptedLightBase.CreateLight(LampLightClass(), GetPosition() + "0 -0.45 0");
 	}
 }
 
@@ -173,7 +173,7 @@ class DFB_Beacon extends DFB_Lamp
 			StopSoundSet(m_Siren);
 	}
 
-	override protected typename LightType()
+	override protected typename LampLightClass()
 	{
 		return DFB_BeaconLight;
 	}
@@ -927,7 +927,7 @@ class DFB_Breach extends DFB_Station
 //! grey daylight at the top of the silo
 class DFB_Padsky extends DFB_Lamp
 {
-	override protected typename LightType()
+	override protected typename LampLightClass()
 	{
 		return DFB_SkyLight;
 	}

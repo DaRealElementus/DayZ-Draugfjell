@@ -483,7 +483,7 @@ class DFB_Nav
 	}
 
 	//! Breadth-first search inside one room. Returns the farthest point of the way that can be reached in a straight line.
-	vector Step(vector from, vector goal, DFB_AreaDef area)
+	vector NextPoint(vector from, vector goal, DFB_AreaDef area)
 	{
 		int start = CellAt(from[0], from[2]);
 		int target = CellAt(goal[0], goal[2]);
