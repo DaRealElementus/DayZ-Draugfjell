@@ -18,6 +18,8 @@ class DFB_Sfx
 	static const int OK = 5;
 	static const int ROAR = 6;
 	static const int BELL = 7;
+	static const int SCREAM = 8;
+	static const int BRAKES = 9;
 
 	static string SoundSet(int id)
 	{
@@ -30,6 +32,8 @@ class DFB_Sfx
 			case OK: return "DFB_Ok_SoundSet";
 			case ROAR: return "DFB_Roar_SoundSet";
 			case BELL: return "DFB_Bell_SoundSet";
+			case SCREAM: return "DFB_Scream_SoundSet";
+			case BRAKES: return "DFB_Brakes_SoundSet";
 		}
 		return "";
 	}
@@ -49,7 +53,7 @@ class DFB_Struct extends House
 
 	void DFB_Struct()
 	{
-		RegisterNetSyncVariableInt("m_SfxId", 0, 7);
+		RegisterNetSyncVariableInt("m_SfxId", 0, 15);
 		RegisterNetSyncVariableInt("m_SfxSeq", 0, 15);
 		RegisterNetSyncVariableInt("m_Glow", 0, 7);
 	}
@@ -560,6 +564,13 @@ class DFB_GeneratorBase extends DFB_Station
 
 class DFB_Turbine extends DFB_GeneratorBase
 {
+	override protected string LoopSoundSet()
+	{
+		if (IsRunning())
+			return "DFB_Turbine_SoundSet";
+		return "";
+	}
+
 }
 
 class DFB_Generator extends DFB_GeneratorBase
@@ -887,6 +898,14 @@ class DFB_Breach extends DFB_Station
 	{
 		if (m_State == DFB_StationState.IDLE && item.GetType() == "DFB_SteelPlate")
 			return "Put the plate over the hole";
+		return "";
+	}
+
+	//! something is always moaning on the other side
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.IDLE)
+			return "DFB_Moans_SoundSet";
 		return "";
 	}
 

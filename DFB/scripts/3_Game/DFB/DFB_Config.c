@@ -73,7 +73,7 @@ class DFB_Config
 	int outsideZombiesMax = 60;
 
 	// tram
-	float tramRideSeconds = 7;
+	float tramRideSeconds = 12;
 
 	// intro
 	int introEnabled = 1;

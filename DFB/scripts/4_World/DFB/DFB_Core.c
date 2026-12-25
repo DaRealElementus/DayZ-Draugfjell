@@ -42,6 +42,8 @@ class DFB_Core
 	protected float m_SaveTimer;
 	protected int m_SurgeStep;
 	protected ref map<PlayerBase, float> m_HordeCue = new map<PlayerBase, float>;
+	protected float m_NextScream;
+	protected float m_NextRoar;
 
 	// tram
 	protected int m_RideFrom = -1;
@@ -189,6 +191,7 @@ class DFB_Core
 		TickPlayers();
 		TickBadAir(sec);
 		TickHordeCue();
+		TickVoices();
 		m_Disaster.Tick(sec, m_Inside);
 		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
 			door.TickServer(sec);
@@ -250,6 +253,37 @@ class DFB_Core
 			if (p && p.IsAlive())
 				list.Insert(p);
 		}
+	}
+
+	//! sound that comes from one spot, for everybody close enough to hear it
+	protected void VoiceAt(int id, vector where, float range)
+	{
+		foreach (PlayerBase p : m_Inside)
+		{
+			if (p && vector.Distance(p.GetPosition(), where) < range)
+				DFB_Cue.Send(p, id, where);
+		}
+	}
+
+	//! now and then one of the hunters screams, and the Growth keeps roaring while it lives
+	protected void TickVoices()
+	{
+		float now = g_Game.GetTickTime();
+		if (m_Hulk && m_Hulk.IsAlive() && now > m_NextRoar)
+		{
+			m_NextRoar = now + Math.RandomFloat(11, 19);
+			VoiceAt(DFB_Cue.ROAR, m_Hulk.GetPosition() + "0 1.8 0", 110);
+		}
+		if (now < m_NextScream || m_Inside.Count() == 0)
+			return;
+		PlayerBase prey = m_Inside.GetRandomElement();
+		if (!prey)
+			return;
+		ZombieBase z = m_Director.AnyHunter(prey, 45);
+		if (!z)
+			return;
+		m_NextScream = now + Math.RandomFloat(5, 14);
+		VoiceAt(DFB_Cue.SCREAM, z.GetPosition() + "0 1.6 0", 90);
 	}
 
 	//! feet and voices swell up when a pack is really coming for you
@@ -1436,7 +1470,15 @@ class DFB_Core
 	{
 		if (m_RideFrom < 0)
 			return;
+		float before = m_RideTimer;
 		m_RideTimer -= dt;
+		// the brakes squeal just before the stop
+		if (before > 5.5 && m_RideTimer <= 5.5)
+		{
+			DFB_Station brake = PanelIn(m_RideFrom);
+			if (brake)
+				brake.PlaySfx(DFB_Sfx.BRAKES);
+		}
 		if (m_RideTimer > 0)
 		{
 			if (Math.RandomFloat01() < 0.12)

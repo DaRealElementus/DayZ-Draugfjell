@@ -188,7 +188,7 @@ def config(cfg):
     cls('DFB_ProtoZombie', 'ZmbM_PatientSkinny', ['scope = 2;', 'displayName = "Protozombie";', '// a plain survivor body: put the path of a complete survivor model here, see README "Protozombie look"', '// model = "...";'])
     cls('DFB_Hulk', 'ZmbM_FarmerFat_Beige', ['scope = 2;', 'displayName = "The Growth";'])
     o.append('};')
-    S = {'Bang': (['bang1', 'bang2', 'bang3'], 60, 0), 'Break': (['break'], 70, 0), 'Buzz': (['buzz'], 20, 0), 'Switch': (['switch'], 20, 0), 'Ok': (['ok'], 25, 0), 'Roar': (['roar'], 110, 0), 'Bell': (['bell'], 45, 0), 'Hum': (['hum'], 28, 1), 'Siren': (['siren'], 55, 1), 'Drone': (['drone'], 45, 1), 'Tram': (['tram'], 40, 1), 'Vent': (['vent'], 60, 1),
+    S = {'Bang': (['bang%d' % k for k in range(1, 7)], 60, 0), 'Break': (['break'], 70, 0), 'Buzz': (['buzz'], 20, 0), 'Switch': (['switch'], 20, 0), 'Ok': (['ok'], 25, 0), 'Roar': (['roar1', 'roar2', 'roar3'], 110, 0), 'Scream': (['scream%d' % k for k in range(1, 7)], 90, 0), 'Moans': (['moans'], 26, 1), 'Turbine': (['turbine'], 45, 1), 'Brakes': (['brakes'], 45, 0), 'Bell': (['bell'], 45, 0), 'Hum': (['hum'], 28, 1), 'Siren': (['siren'], 55, 1), 'Drone': (['drone'], 45, 1), 'Tram': (['tram'], 40, 1), 'Vent': (['vent'], 60, 1),
          **{'Cue'+k: ([k.lower()], 200, 0) for k in CUES}}
     o += ['class CfgSoundShaders', '{']
     for n, (f, r, lp) in S.items():

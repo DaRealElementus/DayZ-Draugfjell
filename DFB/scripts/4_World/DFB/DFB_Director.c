@@ -48,6 +48,20 @@ class DFB_Director
 		return n;
 	}
 
+	//! one of those hunters, null when there is none
+	ZombieBase AnyHunter(PlayerBase player, float range)
+	{
+		array<ZombieBase> list = new array<ZombieBase>;
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (b && b.m_Z && b.IsAggressive() && vector.Distance(b.m_Z.GetPosition(), player.GetPosition()) < range)
+				list.Insert(b.m_Z);
+		}
+		if (list.Count() == 0)
+			return null;
+		return list.GetRandomElement();
+	}
+
 	int Living()
 	{
 		return m_Brains.Count() + m_Queue.Count();

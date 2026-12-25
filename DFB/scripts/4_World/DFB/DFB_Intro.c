@@ -164,7 +164,7 @@ class DFB_Intro
 			Wave(DFB_Config.Get().introHordeSize, true);
 			m_NextWave = m_Time + 20;
 			if (m_HordeDoor)
-				m_HordeDoor.PlaySfx(DFB_Sfx.ROAR);
+				m_HordeDoor.PlaySfx(DFB_Sfx.SCREAM);
 			DFB_Cue.Send(m_Player, DFB_Cue.HOWL);
 			DFB_Cue.Send(m_Player, DFB_Cue.HORDE);
 		}

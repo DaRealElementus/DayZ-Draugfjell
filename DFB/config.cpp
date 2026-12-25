@@ -1239,7 +1239,7 @@ class CfgSoundShaders
 {
 	class DFB_Bang_SoundShader
 	{
-		samples[] = {{"DFB\sounds\dfb_bang1", 1}, {"DFB\sounds\dfb_bang2", 1}, {"DFB\sounds\dfb_bang3", 1}};
+		samples[] = {{"DFB\sounds\dfb_bang1", 1}, {"DFB\sounds\dfb_bang2", 1}, {"DFB\sounds\dfb_bang3", 1}, {"DFB\sounds\dfb_bang4", 1}, {"DFB\sounds\dfb_bang5", 1}, {"DFB\sounds\dfb_bang6", 1}};
 		volume = 1;
 		frequency = 1;
 		range = 60;
@@ -1274,10 +1274,38 @@ class CfgSoundShaders
 	};
 	class DFB_Roar_SoundShader
 	{
-		samples[] = {{"DFB\sounds\dfb_roar", 1}};
+		samples[] = {{"DFB\sounds\dfb_roar1", 1}, {"DFB\sounds\dfb_roar2", 1}, {"DFB\sounds\dfb_roar3", 1}};
 		volume = 1;
 		frequency = 1;
 		range = 110;
+	};
+	class DFB_Scream_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_scream1", 1}, {"DFB\sounds\dfb_scream2", 1}, {"DFB\sounds\dfb_scream3", 1}, {"DFB\sounds\dfb_scream4", 1}, {"DFB\sounds\dfb_scream5", 1}, {"DFB\sounds\dfb_scream6", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 90;
+	};
+	class DFB_Moans_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_moans", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 26;
+	};
+	class DFB_Turbine_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_turbine", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 45;
+	};
+	class DFB_Brakes_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_brakes", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 45;
 	};
 	class DFB_Bell_SoundShader
 	{
@@ -1456,6 +1484,42 @@ class CfgSoundSets
 	class DFB_Roar_SoundSet
 	{
 		soundShaders[] = {"DFB_Roar_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Scream_SoundSet
+	{
+		soundShaders[] = {"DFB_Scream_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Moans_SoundSet
+	{
+		soundShaders[] = {"DFB_Moans_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 1;
+	};
+	class DFB_Turbine_SoundSet
+	{
+		soundShaders[] = {"DFB_Turbine_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 1;
+	};
+	class DFB_Brakes_SoundSet
+	{
+		soundShaders[] = {"DFB_Brakes_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;
