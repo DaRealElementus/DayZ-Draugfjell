@@ -12,10 +12,13 @@ Pictures are in `docs/previews`. They come from a stand-in renderer, not from Da
 
 ## Install
 
-1. Install DayZ Tools from Steam and mount the P: drive.
-2. Run `build.bat`. It packs to `build\@DraugfjellBunker` and makes a signing key. **Never share `Draugfjell.biprivatekey`.**
-3. Copy `@DraugfjellBunker` to the server **and** every client. Add `-mod=@DraugfjellBunker`, and put `Draugfjell.bikey` in the server's `keys`.
+1. Install DayZ Tools and DayZ Server from Steam and mount the P: drive.
+2. Run `build.bat`. It builds the models, makes a signing key, and copies the mod to the game and the server on this PC. **Never share `Draugfjell.biprivatekey`.**
+3. For other PCs: copy `build\@DraugfjellBunker` to the server **and** every client, and `Draugfjell.bikey` to the server's `keys`. Start both with `-mod=@DraugfjellBunker`.
 4. Start the server on the Draugfjell map. The mod finds the spot with the most rock overhead by itself and writes it to `site.json`.
+
+The mod has two PBOs. `DFB.pbo` holds the models, textures and sounds and needs DayZ Tools. `DFB_Scripts.pbo` holds the scripts and lies ready
+in `packed`. After a script fix run only `install.bat`, that takes seconds. After changing a script yourself run `python tools/pack_scripts.py` first.
 
 The map can be small: the bunker needs 272 x 120 m of ground at least 45 m above sea level, a 1 km map is enough.
 The mod already poisons everything above ground (`gasOutside`). If you add gas zones of your own in `cfgeffectarea.json`, set their `NegHeight` to 0:
@@ -24,7 +27,7 @@ zones that reach down to the bunker show their gas there and hurt the infected i
 Nothing has to be placed in the map editor. The mod decides where new characters spawn, so the map's own spawn points are not used.
 
 ### Packing by hand
-If the script does not work with your version of DayZ Tools: copy `DFB` to `P:\DFB`, open Addon Builder, source `P:\DFB`,
+If the script does not work with your version of DayZ Tools: copy `DFB` without `scripts` to `P:\DFB`, open Addon Builder, source `P:\DFB`,
 prefix `DFB`, **Binarize on** (the models are not usable without it), and paste the line in `include.txt` into "List of files to copy directly".
 
 ## First start: what to check

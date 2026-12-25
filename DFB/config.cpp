@@ -9,34 +9,6 @@ class CfgPatches
 		requiredAddons[] = {"DZ_Data", "DZ_Scripts", "DZ_Characters", "DZ_Characters_Zombies"};
 	};
 };
-class CfgMods
-{
-	class DFB
-	{
-		dir = "DFB";
-		name = "Draugfjell Bunker";
-		type = "mod";
-		dependencies[] = {"Game", "World", "Mission"};
-		class defs
-		{
-			class gameScriptModule
-			{
-				value = "";
-				files[] = {"DFB/scripts/3_Game"};
-			};
-			class worldScriptModule
-			{
-				value = "";
-				files[] = {"DFB/scripts/4_World"};
-			};
-			class missionScriptModule
-			{
-				value = "";
-				files[] = {"DFB/scripts/5_Mission"};
-			};
-		};
-	};
-};
 class CfgVehicles
 {
 	class HouseNoDestruct;
