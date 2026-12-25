@@ -199,6 +199,90 @@ class DFB_Instance
 		return area >= 0 && Area(area).m_Room == room;
 	}
 
+	protected bool IsOpenPortal(int idx)
+	{
+		DFB_Door door = DoorOf(idx);
+		return !door || door.IsPassable();
+	}
+
+	//! Nearest spot an infected may be, for one that belongs to `area`: walls hold, openings and open doors let through.
+	//! `area` becomes the next room once it has passed the opening.
+	vector KeepInside(vector p, inout int area)
+	{
+		if (area < 0 || Area(area).IsCar() || !Area(area).Contains(p, 3))
+		{
+			// inside the tram, or moved by something else than its own feet
+			area = m_Layout.AreaAt(p);
+			return p;
+		}
+		DFB_AreaDef a = Area(area);
+		vector centre = a.Center();
+		// 20 cm of wall and half a body
+		float mx = Math.Min(0.5, (a.m_X1 - a.m_X0) * 0.5 - 0.1);
+		float mz = Math.Min(0.5, (a.m_Z1 - a.m_Z0) * 0.5 - 0.1);
+		if (p[0] >= a.m_X0 + mx && p[0] <= a.m_X1 - mx && p[2] >= a.m_Z0 + mz && p[2] <= a.m_Z1 - mz)
+			return p;
+
+		foreach (int idx : a.m_Portals)
+		{
+			DFB_PortalDef d = m_Layout.m_Portals.Get(idx);
+			int axis = 2;
+			int side = 0;
+			if (d.AlongX())
+			{
+				axis = 0;
+				side = 2;
+			}
+			float half = d.m_Width * 0.5;
+			if (Math.AbsFloat(p[side] - d.m_Pos[side]) > half)
+				continue;
+			int other = d.Other(area);
+			float past = p[axis] - d.m_Pos[axis];
+			if (centre[axis] > d.m_Pos[axis])
+				past = -past;
+			if (past < -0.75 || (past > 0.75 && !Area(other).Contains(p, 0)) || !IsOpenPortal(idx))
+				continue;
+			p[side] = Math.Clamp(p[side], d.m_Pos[side] - half + 0.25, d.m_Pos[side] + half - 0.25);
+			if (past > 0)
+				area = other;
+			return p;
+		}
+		p[0] = Math.Clamp(p[0], a.m_X0 + mx, a.m_X1 - mx);
+		p[2] = Math.Clamp(p[2], a.m_Z0 + mz, a.m_Z1 - mz);
+		return p;
+	}
+
+	//! no wall and no closed door between two spots that are close together
+	bool NoWallBetween(vector from, int fromArea, vector to, int toArea)
+	{
+		if (fromArea < 0 || toArea < 0)
+			return false;
+		if (fromArea == toArea)
+			return true;
+		DFB_AreaDef a = Area(fromArea);
+		foreach (int idx : a.m_Portals)
+		{
+			DFB_PortalDef d = m_Layout.m_Portals.Get(idx);
+			if (d.Other(fromArea) != toArea || !IsOpenPortal(idx))
+				continue;
+			int axis = 2;
+			int side = 0;
+			if (d.AlongX())
+			{
+				axis = 0;
+				side = 2;
+			}
+			float run = to[axis] - from[axis];
+			float t = 0.5;
+			if (Math.AbsFloat(run) > 0.01)
+				t = Math.Clamp((d.m_Pos[axis] - from[axis]) / run, 0, 1);
+			float cross = from[side] + (to[side] - from[side]) * t;
+			if (Math.AbsFloat(cross - d.m_Pos[side]) < d.m_Width * 0.5)
+				return true;
+		}
+		return false;
+	}
+
 	//! Next point to walk to for getting from local position `from` to `goal`.
 	//! `lane` spreads a crowd over the width of a doorway. `blocker` is set when a closed door is in the way.
 	vector Waypoint(vector from, int fromArea, vector goal, int goalArea, float lane, out DFB_Door blocker)

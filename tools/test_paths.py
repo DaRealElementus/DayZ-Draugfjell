@@ -50,6 +50,19 @@ def step(p, g, a):
     pos = lambda c: (X0+(c[0]+.5)*.5, Z0+(c[1]+.5)*.5); c = best
     while fr[c] and fr[c] != s0 and not clear(p, pos(c)): c = fr[c]
     return pos(c)
+def keep(p, a):                     # DFB_Instance.KeepInside, all doors open
+    q = A[a]; mx, mz = min(.5, (q[3]-q[1])/2-.1), min(.5, (q[4]-q[2])/2-.1)
+    if q[1]+mx <= p[0] <= q[3]-mx and q[2]+mz <= p[1] <= q[4]-mz: return p, a
+    for d in P:
+        if a not in (int(d[0]), int(d[1])) or int(d[0]) in CARS or int(d[1]) in CARS: continue
+        ax = 0 if d[5] in (90, 270) else 1; pos = (d[2], d[4]); h = d[6]/2; o = int(d[1]) if a == int(d[0]) else int(d[0])
+        if abs(p[1-ax]-pos[1-ax]) > h: continue
+        past = p[ax]-pos[ax]; past = -past if C[a][ax] > pos[ax] else past
+        if past < -.75 or past > .75 and not (A[o][1] <= p[0] <= A[o][3] and A[o][2] <= p[1] <= A[o][4]): continue
+        r = list(p); r[1-ax] = min(max(p[1-ax], pos[1-ax]-h+.25), pos[1-ax]+h-.25); return tuple(r), o if past > 0 else a
+    return (min(max(p[0], q[1]+mx), q[3]-mx), min(max(p[1], q[2]+mz), q[4]-mz)), a
+def in_wall(p): return not any(q[1]+.25 <= p[0] <= q[3]-.25 and q[2]+.25 <= p[1] <= q[4]-.25 for i, q in enumerate(A) if i not in CARS) and not any(abs(p[0 if d[5] in (90, 270) else 1]-(d[2] if d[5] in (90, 270) else d[4])) <= .8 and abs(p[1 if d[5] in (90, 270) else 0]-(d[4] if d[5] in (90, 270) else d[2])) <= d[6]/2 for d in P)
+walls = held = 0
 R = random.Random(int(sys.argv[1]) if len(sys.argv) > 1 else 1); rooms = [i for i in range(N) if i not in CARS]
 def spot(a):
     while True:
@@ -58,7 +71,7 @@ def spot(a):
 bad = []; falls = []; runs = 0; blocked = 0; total = 0
 for a in rooms:
     for ga in R.sample(rooms, 6):
-        p = spot(a); g = spot(ga); cur = a; lane = R.uniform(-1, 1); st = None; tm = 0; T = 0; runs += 1
+        p = spot(a); g = spot(ga); cur = a; lane = R.uniform(-1, 1); st = None; tm = 0; T = 0; runs += 1; home = a
         while T < 400:
             T += .1; tm -= .1; cur = area(*p, cur); y = fy(cur, *p)
             if T > .15 and cur != was[0] and abs(y-was[1]) > .6: falls.append((A[was[0]][0], A[cur][0], round(was[1], 1), round(y, 1)))
@@ -70,7 +83,8 @@ for a in rooms:
                 else: st = step(p, aim, cur); tm = .9; aim = st
             d = math.dist(p, aim) or 1; v = min(.3, d); n = (p[0]+(aim[0]-p[0])/d*v, p[1]+(aim[1]-p[1])/d*v); total += 1
             if not free(*n): blocked += 1
-            p = n
+            if R.random() < .06: n = (n[0]+R.uniform(-.7, .7), n[1]+R.uniform(-.7, .7))      # shoved, as in the game
+            p, home = keep(n, home); held += p != n; walls += in_wall(p)
         else: bad.append((A[a][0], A[ga][0], 'stuck in', A[cur][0], tuple(round(v, 1) for v in p)))
-print(runs, 'walks,', len(bad), 'did not arrive;', '%.2f%% of the steps brush an obstacle' % (100*blocked/total)); print('walked over a drop:', falls[:9] or 'never'); print(*bad[:25], sep='\n')
-sys.exit(bool(bad or falls))
+print(runs, 'walks,', len(bad), 'did not arrive;', '%.2f%% of the steps brush an obstacle' % (100*blocked/total)); print(held, 'times held back by a wall,', walls, 'steps inside a wall'); print('walked over a drop:', falls[:9] or 'never'); print(*bad[:25], sep='\n')
+sys.exit(bool(bad or falls or walls))

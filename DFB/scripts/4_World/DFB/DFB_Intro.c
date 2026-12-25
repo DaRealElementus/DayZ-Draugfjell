@@ -16,7 +16,8 @@ class DFB_Intro
 	protected int m_PenArea;
 	protected int m_RunArea;
 	protected int m_CheckArea;
-	protected float m_Tick;
+	protected int m_Step;			// 0 empty the pockets, 1 clothes, 2 rifle, 3 done
+	protected float m_StepAt;
 
 	void DFB_Intro(DFB_Instance inst)
 	{
@@ -79,17 +80,52 @@ class DFB_Intro
 		m_Uid = uid;
 	}
 
-	void Begin(PlayerBase player)
+	//! `wait`: time for things the player has just dropped to leave the hands
+	void Begin(PlayerBase player, float wait = 0)
 	{
 		m_Player = player;
 		m_Time = 0;
-		Equip(player);
-		DFB_Util.Teleport(player, StartPosition());
+		m_Step = 0;
+		m_StepAt = wait;
+		if (wait <= 0)
+			TickGear();
 	}
 
-	static void Equip(PlayerBase player)
+	//! Items that are dropped or deleted keep their slot for a moment, and nothing new fits in there. So one thing after the other.
+	protected void TickGear()
 	{
-		player.RemoveAllItems();
+		if (m_Step > 2 || m_Time < m_StepAt)
+			return;
+		if (m_Step == 0)
+		{
+			m_Player.RemoveAllItems();
+			DFB_Util.Teleport(m_Player, StartPosition());
+			m_Step = 1;
+			m_StepAt = m_Time + 0.6;
+			return;
+		}
+		if (m_Step == 1)
+		{
+			Dress(m_Player);
+			m_Step = 2;
+			m_StepAt = m_Time + 0.3;
+			return;
+		}
+		if (GiveGun(m_Player))
+		{
+			m_Step = 3;
+			return;
+		}
+		m_StepAt = m_Time + 0.5;
+		if (m_Time > 7)
+		{
+			DFB_Util.GiveOrDrop(m_Player, "M4A1");
+			m_Step = 3;
+		}
+	}
+
+	protected void Dress(PlayerBase player)
+	{
 		DFB_Util.Wear(player, "GorkaEJacket_Autumn");
 		DFB_Util.Wear(player, "GorkaPants_Autumn");
 		DFB_Util.Wear(player, "CombatBoots_Black");
@@ -99,15 +135,22 @@ class DFB_Intro
 		if (vest)
 			vest.GetInventory().CreateAttachment("PlateCarrierPouches");
 		for (int i = 0; i < 4; i++)
-			player.GetInventory().CreateInInventory("Mag_STANAG_60Rnd");
-		player.GetInventory().CreateInInventory("BandageDressing");
+			DFB_Util.GiveOrDrop(player, "Mag_STANAG_60Rnd");
+		DFB_Util.GiveOrDrop(player, "BandageDressing");
+	}
+
+	protected bool GiveGun(PlayerBase player)
+	{
+		if (player.GetHumanInventory().GetEntityInHands())
+			return false;
 		Weapon_Base gun = Weapon_Base.Cast(player.GetHumanInventory().CreateInHands("M4A1"));
 		if (!gun)
-			return;
+			return false;
 		gun.GetInventory().CreateAttachment("M4_RISHndgrd");
 		gun.GetInventory().CreateAttachment("M4_OEBttstck");
 		gun.GetInventory().CreateAttachment("M68Optic");
 		gun.SpawnAttachedMagazine("Mag_STANAG_60Rnd");
+		return true;
 	}
 
 	protected void Wave(int count, bool pen)
@@ -149,6 +192,9 @@ class DFB_Intro
 			return;
 		}
 
+		TickGear();
+		if (m_Step == 0)
+			return;
 		vector lpos = m_Inst.ToLocal(m_Player.GetPosition());
 		if (!m_Alarm && m_Time > 3)
 		{

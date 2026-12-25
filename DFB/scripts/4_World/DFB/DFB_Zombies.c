@@ -21,6 +21,7 @@ class DFB_Brain
 	vector m_Goal;
 	int m_GoalArea = -1;
 	int m_Area = -1;
+	protected int m_HomeArea = -1;		// the room whose walls hold it
 	float m_Memory;
 	float m_Think;
 	float m_Pause;
@@ -152,6 +153,24 @@ class DFB_Brain
 		return v;
 	}
 
+	//! Turning an infected by script can push it into a wall, and so can the leap of an attack. Runs every step.
+	void Keep()
+	{
+		vector here = m_Inst.ToLocal(m_Z.GetPosition());
+		int home = m_HomeArea;
+		vector good = m_Inst.KeepInside(here, home);
+		m_HomeArea = home;
+		if (vector.Distance(here, good) > 0.02)
+			m_Z.SetPosition(m_Inst.ToWorld(good));
+	}
+
+	protected bool CanReachTarget()
+	{
+		vector theirs = m_Inst.ToLocal(m_Target.GetPosition());
+		vector mine = m_Inst.ToLocal(m_Z.GetPosition());
+		return m_Inst.NoWallBetween(mine, m_Inst.m_Layout.AreaAt(mine), theirs, m_Inst.m_Layout.AreaAt(theirs));
+	}
+
 	//! movement, every simulation step while the infected can walk
 	void Steer(float dt)
 	{
@@ -195,7 +214,7 @@ class DFB_Brain
 		if (m_Mode == DFB_Mode.HUNT && m_Target)
 		{
 			float gap = vector.Distance(Flat(m_Target.GetPosition()), Flat(pos));
-			if (gap < REACH && !m_Blocker)
+			if (gap < REACH && !m_Blocker && CanReachTarget())
 			{
 				to = Flat(m_Target.GetPosition()) - Flat(pos);
 				speed = 0;
@@ -317,12 +336,8 @@ class DFB_Brain
 		{
 			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker)
 				return false;
-			// no swinging through walls: same room, or standing in the same doorway
-			int theirs = m_Inst.AreaAt(m_Target.GetPosition());
-			if (!m_Inst.m_Layout.AreNeighbours(m_Area, theirs))
-				return false;
 			gap = vector.Distance(m_Target.GetPosition(), m_Z.GetPosition());
-			if (gap > REACH + 0.25)
+			if (gap > REACH + 0.25 || !CanReachTarget())
 				return false;
 			victim = m_Target;
 			pitch = m_Z.GetAttackPitch(victim);
@@ -387,6 +402,8 @@ modded class ZombieBase
 
 	override bool ModCommandHandlerBefore(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
 	{
+		if (m_DfbBrain && IsAlive())
+			m_DfbBrain.Keep();
 		if (m_DfbBrain && IsAlive() && pCurrentCommandID == DayZInfectedConstants.COMMANDID_MOVE && !pCurrentCommandFinished)
 			m_DfbBrain.Steer(pDt);
 		return super.ModCommandHandlerBefore(pDt, pCurrentCommandID, pCurrentCommandFinished);

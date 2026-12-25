@@ -414,6 +414,9 @@ class DFB_Core
 	protected void GiveStarterKit(PlayerBase player)
 	{
 		EntityAI torch = player.GetHumanInventory().CreateInHands("Flashlight");
+		// hands still full: put it on the floor, nobody should be without a light down here
+		if (!torch)
+			torch = DFB_Util.SpawnItem("Flashlight", player.GetPosition() + "0 0.1 0");
 		if (torch)
 			torch.GetInventory().CreateAttachment("Battery9V");
 		DFB_Util.GiveOrDrop(player, "Chemlight_White");
@@ -1600,7 +1603,7 @@ class DFB_Core
 		m_IntroAsked.Remove(uid);
 		DropEverything(player);
 		intro.Reserve(uid);
-		intro.Begin(player);
+		intro.Begin(player, 1.5);
 	}
 
 	protected void DropEverything(PlayerBase player)
