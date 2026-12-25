@@ -187,11 +187,11 @@ class DFB_Disaster
 	// ------------------------------------------------------------------ ruptures
 	protected void Pour(DFB_Station hole, int count)
 	{
-		vector local = m_Inst.ToLocal(hole.GetPosition() + hole.GetDirection() * 1.3);
+		vector lpos = m_Inst.ToLocal(hole.GetPosition() + hole.GetDirection() * 1.3);
 		vector side = hole.GetDirection().Perpend();
 		for (int i = 0; i < count; i++)
 		{
-			vector at = local + side * Math.RandomFloat(-0.8, 0.8);
+			vector at = lpos + side * Math.RandomFloat(-0.8, 0.8);
 			at[1] = m_Inst.Area(hole.m_AreaIdx).FloorY(at[0], at[2]) + 0.05;
 			DFB_SpawnJob job = m_Core.m_Director.Enqueue(DFB_Config.Get().hallZombies.GetRandomElement(), at);
 			job.m_Target = m_Core.m_Director.NearestPlayer(at);
@@ -223,7 +223,7 @@ class DFB_Disaster
 	{
 		m_Core.m_State.patches.Set(hole.GetIndex(), PLATED);
 		ShowPlate(hole.GetIndex());
-		hole.PlaySfx(DFB_Sfx.BREAK);
+		hole.PlaySfx(DFB_Sfx.SMASH);
 	}
 
 	void Bolt(DFB_Station hole)

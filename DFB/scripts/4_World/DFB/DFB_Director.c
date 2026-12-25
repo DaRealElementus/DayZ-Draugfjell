@@ -81,11 +81,11 @@ class DFB_Director
 		m_Brains.Clear();
 	}
 
-	DFB_SpawnJob Enqueue(string type, vector local)
+	DFB_SpawnJob Enqueue(string type, vector lpos)
 	{
 		DFB_SpawnJob job = new DFB_SpawnJob();
 		job.m_Type = type;
-		job.m_Pos = local;
+		job.m_Pos = lpos;
 		m_Queue.Insert(job);
 		return job;
 	}
@@ -148,11 +148,11 @@ class DFB_Director
 		}
 	}
 
-	PlayerBase NearestPlayer(vector local)
+	PlayerBase NearestPlayer(vector lpos)
 	{
 		PlayerBase best;
 		float bestD = 1000000;
-		vector w = m_Inst.ToWorld(local);
+		vector w = m_Inst.ToWorld(lpos);
 		foreach (PlayerBase p : m_Players)
 		{
 			if (!p || !p.IsAlive())
@@ -167,12 +167,12 @@ class DFB_Director
 		return best;
 	}
 
-	float NearestPlayerDistance(vector local)
+	float NearestPlayerDistance(vector lpos)
 	{
-		PlayerBase p = NearestPlayer(local);
+		PlayerBase p = NearestPlayer(lpos);
 		if (!p)
 			return 1000000;
-		return vector.Distance(p.GetPosition(), m_Inst.ToWorld(local));
+		return vector.Distance(p.GetPosition(), m_Inst.ToWorld(lpos));
 	}
 
 	protected bool SeenByPlayer(int area)
@@ -196,7 +196,7 @@ class DFB_Director
 		int area = m_Inst.AreaAt(source.GetPosition());
 		if (area < 0)
 			return;
-		vector local = m_Inst.ToLocal(source.GetPosition());
+		vector lpos = m_Inst.ToLocal(source.GetPosition());
 		foreach (DFB_Brain b : m_Brains)
 		{
 			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Area < 0 || b.m_Mode == DFB_Mode.HUNT)
@@ -207,7 +207,7 @@ class DFB_Director
 			if (m_Inst.m_Layout.AreNeighbours(b.m_Area, area))
 				b.Hunt(source, 15);
 			else if (m_Inst.m_Layout.RouteLength(b.m_Area, area) < range * 1.6 && b.m_Mode != DFB_Mode.RAID)
-				b.SetGoal(local, area, DFB_Mode.GOTO, 40);
+				b.SetGoal(lpos, area, DFB_Mode.GOTO, 40);
 		}
 	}
 

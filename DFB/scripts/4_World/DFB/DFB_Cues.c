@@ -57,12 +57,12 @@ class DFB_Cue
 	//! client
 	static void Play(PlayerBase player, int id, vector where)
 	{
-		string set = SoundSet(id);
-		if (set == "")
+		string setName = SoundSet(id);
+		if (setName == "")
 			return;
 		if (id == SCREAM || id == ROAR || id == PILOT)
 		{
-			EffectSound voice = SEffectManager.PlaySound(set, where);
+			EffectSound voice = SEffectManager.PlaySound(setName, where);
 			if (voice)
 				voice.SetAutodestroy(true);
 			return;
@@ -73,7 +73,7 @@ class DFB_Cue
 		// whoever came in after the call has not heard the flight and gets the impact alone
 		if (id != CRASH || now > s_HeliUntil)
 		{
-			EffectSound snd = SEffectManager.PlaySoundOnObject(set, player);
+			EffectSound snd = SEffectManager.PlaySoundOnObject(setName, player);
 			if (snd)
 				snd.SetAutodestroy(true);
 		}

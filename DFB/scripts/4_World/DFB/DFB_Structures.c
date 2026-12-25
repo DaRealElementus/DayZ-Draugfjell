@@ -12,9 +12,9 @@ class DFB_Sfx
 {
 	static const int NONE = 0;
 	static const int BANG = 1;
-	static const int BREAK = 2;
+	static const int SMASH = 2;
 	static const int BUZZ = 3;
-	static const int SWITCH = 4;
+	static const int CLICK = 4;
 	static const int OK = 5;
 	static const int ROAR = 6;
 	static const int BELL = 7;
@@ -26,9 +26,9 @@ class DFB_Sfx
 		switch (id)
 		{
 			case BANG: return "DFB_Bang_SoundSet";
-			case BREAK: return "DFB_Break_SoundSet";
+			case SMASH: return "DFB_Break_SoundSet";
 			case BUZZ: return "DFB_Buzz_SoundSet";
-			case SWITCH: return "DFB_Switch_SoundSet";
+			case CLICK: return "DFB_Switch_SoundSet";
 			case OK: return "DFB_Ok_SoundSet";
 			case ROAR: return "DFB_Roar_SoundSet";
 			case BELL: return "DFB_Bell_SoundSet";
@@ -318,7 +318,7 @@ class DFB_Door extends DFB_Struct
 		m_Broken = true;
 		m_Sealed = false;
 		OpenDoor(0);
-		PlaySfx(DFB_Sfx.BREAK);
+		PlaySfx(DFB_Sfx.SMASH);
 		UpdateGlow();
 	}
 

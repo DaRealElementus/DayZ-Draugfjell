@@ -232,6 +232,16 @@ class Check:
 def files(d): return sorted(os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.endswith('.c'))
 
 
+def reserved(d):        # names that the compiler takes for a keyword, e.g. a variable called local
+    out = []
+    for f in files(d):
+        for n, l in enumerate(open(f, encoding='utf8').read().split('\n'), 1):
+            l = re.sub(r'"(?:\\.|[^"\\])*"', '""', l).split('//')[0]
+            for m in re.finditer(r'\b(?:int|float|bool|string|vector|auto|[A-Z]\w*(?:<[^;(){}]*?>)?)\s+(\w+)\s*(?=[=;,)\[:])', l):
+                if m.group(1).lower() in KW: out.append('%s line %d: "%s" is a reserved word' % (os.path.basename(f), n, m.group(1)))
+    return out
+
+
 def main(van, typ):
     K = {}; skipped = []
     for f in files(van):
@@ -257,6 +267,6 @@ def main(van, typ):
                 elif not any(len(h[0]) == len(ps) for h in hits): c.err.append('%s line %d: %s.%s parameter count differs from the original' % (os.path.basename(f), t[i][1], cur, n))
     for b in own: c.body(b)
     sc = re.findall(r'soundSets?\s*=?|"(DFB_\w+)"', cfg)
-    print(len(own), 'functions checked against', len(K), 'classes;', len(skipped), 'vanilla files skipped', skipped[:5]); print('\n'.join(sorted(set(c.err))) or 'no problems'); print('class-like strings not in types.txt:', sorted(c.warn))
+    print(len(own), 'functions checked against', len(K), 'classes;', len(skipped), 'vanilla files skipped', skipped[:5]); c.err += reserved(ROOT); print('\n'.join(sorted(set(c.err))) or 'no problems'); print('class-like strings not in types.txt:', sorted(c.warn))
     return bool(c.err)
 if __name__ == '__main__': sys.exit(main(*sys.argv[1:3]))

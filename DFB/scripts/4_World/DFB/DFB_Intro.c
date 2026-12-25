@@ -149,7 +149,7 @@ class DFB_Intro
 			return;
 		}
 
-		vector local = m_Inst.ToLocal(m_Player.GetPosition());
+		vector lpos = m_Inst.ToLocal(m_Player.GetPosition());
 		if (!m_Alarm && m_Time > 3)
 		{
 			m_Alarm = true;
@@ -158,7 +158,7 @@ class DFB_Intro
 			DFB_Util.Tell(m_Player, "CONTAINMENT BREACH. All hands to the inner checkpoint.");
 		}
 		// passing the start of the security window, or dawdling
-		if (!m_Horde && m_Alarm && (local[0] > 16 || m_Time > 45))
+		if (!m_Horde && m_Alarm && (lpos[0] > 16 || m_Time > 45))
 		{
 			m_Horde = true;
 			Wave(DFB_Config.Get().introHordeSize, true);

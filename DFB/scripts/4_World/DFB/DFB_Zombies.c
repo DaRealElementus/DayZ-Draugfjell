@@ -54,9 +54,9 @@ class DFB_Brain
 			m_MaxSpeed = 2;
 	}
 
-	void SetGoal(vector local, int area, int mode, float memory)
+	void SetGoal(vector lpos, int area, int mode, float memory)
 	{
-		m_Goal = local;
+		m_Goal = lpos;
 		m_GoalArea = area;
 		m_Mode = mode;
 		m_Memory = memory;

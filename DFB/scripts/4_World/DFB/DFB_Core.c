@@ -10,7 +10,7 @@ enum DFB_Stage
 	READER,		// open the lab airlock
 	PURGE,		// three valves
 	BOSS,		// kill it, burn the core
-	OUT			// NBC suits and the way up
+	ESCAPE			// NBC suits and the way up
 }
 
 // Server-side heart of the mod: power, quest, tram, players.
@@ -512,7 +512,7 @@ class DFB_Core
 		if (at >= 0)
 		{
 			m_State.poweredRooms.RemoveOrdered(at);
-			st.PlaySfx(DFB_Sfx.SWITCH);
+			st.PlaySfx(DFB_Sfx.CLICK);
 			PowerChanged();
 			return;
 		}
@@ -526,7 +526,7 @@ class DFB_Core
 			return;
 		}
 		m_State.poweredRooms.Insert(room);
-		st.PlaySfx(DFB_Sfx.SWITCH);
+		st.PlaySfx(DFB_Sfx.CLICK);
 		PowerChanged();
 	}
 
@@ -539,7 +539,7 @@ class DFB_Core
 		gen.PlaySfx(DFB_Sfx.BANG);
 		if (gen.m_HP > 0)
 			return;
-		gen.PlaySfx(DFB_Sfx.BREAK);
+		gen.PlaySfx(DFB_Sfx.SMASH);
 		m_State.generators.Set(gen.GetIndex(), 2);
 		PowerChanged();
 	}
@@ -558,7 +558,7 @@ class DFB_Core
 		if (door)
 		{
 			door.Restore();
-			door.PlaySfx(DFB_Sfx.SWITCH);
+			door.PlaySfx(DFB_Sfx.CLICK);
 			return;
 		}
 		DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(obj);
@@ -689,7 +689,7 @@ class DFB_Core
 			case DFB_StationKind.LOCKER:
 			case DFB_StationKind.EXIT:
 			{
-				if (stage >= DFB_Stage.OUT)
+				if (stage >= DFB_Stage.ESCAPE)
 					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
 				else
 					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
@@ -815,7 +815,7 @@ class DFB_Core
 			case DFB_Stage.BOSS:
 				CueAll(DFB_Cue.ALARM);
 				break;
-			case DFB_Stage.OUT:
+			case DFB_Stage.ESCAPE:
 				CueAll(DFB_Cue.FINALE);
 				break;
 			case DFB_Stage.SAMPLE:
@@ -842,7 +842,7 @@ class DFB_Core
 			{
 				gen.m_HP = 0;
 				gen.SetPercent(0);
-				gen.PlaySfx(DFB_Sfx.BREAK);
+				gen.PlaySfx(DFB_Sfx.SMASH);
 			}
 			break;
 		}
@@ -901,7 +901,7 @@ class DFB_Core
 			return;
 		}
 		m_State.masked.Insert(uid);
-		st.PlaySfx(DFB_Sfx.SWITCH);
+		st.PlaySfx(DFB_Sfx.CLICK);
 		ItemBase mask = DFB_Util.SpawnItem("GP5GasMask", st.OutputPosition());
 		if (mask)
 			mask.GetInventory().CreateAttachment("GasMask_Filter");
@@ -918,7 +918,7 @@ class DFB_Core
 			{
 				case DFB_PortalKind.AIRLOCK: needed = DFB_Stage.PURGE; break;
 				case DFB_PortalKind.CONTAINMENT: needed = DFB_Stage.BOSS; break;
-				case DFB_PortalKind.DECON: needed = DFB_Stage.OUT; break;
+				case DFB_PortalKind.DECON: needed = DFB_Stage.ESCAPE; break;
 			}
 			if (needed < 0)
 				continue;
@@ -1084,7 +1084,7 @@ class DFB_Core
 			return false;
 		st.m_Timer = seconds;
 		st.m_Duration = seconds;
-		st.PlaySfx(DFB_Sfx.SWITCH);
+		st.PlaySfx(DFB_Sfx.CLICK);
 		RefreshStation(st);
 		return true;
 	}
@@ -1143,7 +1143,7 @@ class DFB_Core
 				SetStage(DFB_Stage.KEYCARD);
 				break;
 			case DFB_StationKind.INCINERATOR:
-				SetStage(DFB_Stage.OUT);
+				SetStage(DFB_Stage.ESCAPE);
 				TellAll("The growth is screaming. Decontamination has unlocked.");
 				break;
 		}
@@ -1154,7 +1154,7 @@ class DFB_Core
 		if (st.GetState() != DFB_StationState.READY)
 			return;
 		m_State.valves.Set(st.GetIndex(), 1);
-		st.PlaySfx(DFB_Sfx.SWITCH);
+		st.PlaySfx(DFB_Sfx.CLICK);
 		m_Director.Release("DFB_ProtoZombie", st.m_AreaIdx, DFB_Config.Get().protoPerValve);
 		int open = 0;
 		foreach (int v : m_State.valves)
@@ -1253,7 +1253,7 @@ class DFB_Core
 			return;
 		}
 		m_State.suited.Insert(uid);
-		st.PlaySfx(DFB_Sfx.SWITCH);
+		st.PlaySfx(DFB_Sfx.CLICK);
 		array<string> suit = {"NBCJacketGray", "NBCPantsGray", "NBCBootsGray", "NBCGlovesGray", "NBCHoodGray"};
 		foreach (string part : suit)
 			DFB_Util.GiveOrDrop(player, part);
@@ -1643,7 +1643,7 @@ class DFB_Core
 			}
 			case "stage":
 			{
-				int stage = Math.Clamp(arg.ToInt(), 0, DFB_Stage.OUT);
+				int stage = Math.Clamp(arg.ToInt(), 0, DFB_Stage.ESCAPE);
 				if (stage > DFB_Stage.POWER)
 					m_State.generators.Set(0, 1);
 				SetStage(stage);
