@@ -86,7 +86,7 @@ class DFB_Instance
 		return m_Layout.m_Areas.Get(i);
 	}
 
-	protected Object Place(string type, vector localPos, float yaw)
+	Object Place(string type, vector localPos, float yaw)
 	{
 		vector pos = ToWorld(localPos);
 		Object obj = g_Game.CreateObjectEx(type, pos, DFB_Util.FLAGS_STATIC, RF_IGNORE);
@@ -146,14 +146,22 @@ class DFB_Instance
 
 		foreach (DFB_StationDef def : m_Layout.m_Stations)
 		{
-			DFB_Station st = DFB_Station.Cast(Place(def.m_Type, def.m_Pos, def.m_Yaw));
-			if (!st)
-				continue;
-			st.m_Owner = this;
-			st.m_AreaIdx = def.m_Area;
-			st.SetIndex(def.m_Index);
-			m_Stations.Insert(st);
+			// the ruptures only exist after the crash
+			if (def.m_Kind != DFB_StationKind.BREACH)
+				PlaceStation(def);
 		}
+	}
+
+	DFB_Station PlaceStation(DFB_StationDef def)
+	{
+		DFB_Station st = DFB_Station.Cast(Place(def.m_Type, def.m_Pos, def.m_Yaw));
+		if (!st)
+			return null;
+		st.m_Owner = this;
+		st.m_AreaIdx = def.m_Area;
+		st.SetIndex(def.m_Index);
+		m_Stations.Insert(st);
+		return st;
 	}
 
 	DFB_Door DoorOf(int portal)

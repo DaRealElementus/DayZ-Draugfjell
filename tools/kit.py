@@ -232,8 +232,18 @@ def shell(name, areas, portals, windows, cuts):
         for u0, u1 in ((e[0], a-o), (a-o, b-o), (b-o, e[1])):
             q = ((u0, base-.4, Z0), (u1, 1, Z1)) if ax == 'x' else ((X0, base-.4, u0), (X1, 1, u1)); m.hull(*q, top=fl)
     else: m.hull((X0, base-.3, Z0), (X1, base, Z1))
-    m.hull((X0, top, Z0), (X1, top+.3, Z1))
+    if name not in getattr(L, 'SILO', {}): m.hull((X0, top, Z0), (X1, top+.3, Z1))
+    else:       # concrete silo above a hole in the ceiling
+        a, b, c, d, up = L.SILO[name]; a, c, b, d = a-cx, c-cx, b-cz, d-cz; s = SCALE['wall']
+        for q in ((X0, Z0, a, Z1), (c, Z0, X1, Z1), (a, Z0, c, b), (a, d, c, Z1)): m.hull((q[0], top, q[1]), (q[2], top+.3, q[3]))
+        for k in range(3):
+            y0, y1 = top+k*up/3, top+(k+1)*up/3; t = ('wall_b', 'wall_c', 'wall_d')[k]
+            for p, q, n in (((a, b), (c, b), (0, 0, 1)), ((a, d), (c, d), (0, 0, -1)), ((a, b), (a, d), (1, 0, 0)), ((c, b), (c, d), (-1, 0, 0))):
+                m.v.face([(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y1, q[1]), (p[0], y1, p[1])], n, *tx(t), [((p[0]+p[1])/s, -y0/s), ((q[0]+q[1])/s, -y0/s), ((q[0]+q[1])/s, -y1/s), ((p[0]+p[1])/s, -y1/s)])
+        for x0_, z0_, x1_, z1_ in ((a-.3, b-.3, c+.3, b), (a-.3, d, c+.3, d+.3), (a-.3, b, a, d), (c, b, c+.3, d)): box(m, (x0_, top-.35, z0_), (x1_, top+.02, z1_), 'hazard', .03)
     # ---- ceiling
+    silo = getattr(L, 'SILO', {}).get(name)
+    if silo: silo_ = (silo[0]-cx, silo[1]-cz, silo[2]-cx, silo[3]-cz); fx = cuts_between(X0+W, X1-W, fx+[silo_[0], silo_[2]]); fz = cuts_between(Z0+W, Z1-W, fz+[silo_[1], silo_[3]]); ribs = 0
     if th == 'tunnel':
         hw = (Z1-Z0)/2-W; spr, cr = base+3.0, top-.35; n = 12; s = SCALE['wall']; us = cuts_between(X0+W, X1-W, [X0+W+k*5 for k in range(1, 20)])
         arc = [(-hw*math.cos(math.pi*i/n), spr+(cr-spr)*math.sin(math.pi*i/n)) for i in range(n+1)]; nor = [norm((math.cos(math.pi*i/n)/hw, -math.sin(math.pi*i/n)/(cr-spr), 0)) for i in range(n+1)]
@@ -258,6 +268,7 @@ def shell(name, areas, portals, windows, cuts):
         s = SCALE[cm]
         for xa, xb in zip(fx, fx[1:]):
             for za, zb in zip(fz, fz[1:]):
+                if silo and silo_[0]-.01 < (xa+xb)/2 < silo_[2]+.01 and silo_[1]-.01 < (za+zb)/2 < silo_[3]+.01: continue
                 c = [(xa, za), (xb, za), (xb, zb), (xa, zb)]; m.v.face([(x, top, z) for x, z in c], (0, -1, 0), *tx(cm), [((x+cx)/s, (z+cz)/s) for x, z in c], (), None, [(ao(x, X0+W, X1-W, k1), ao(z, Z0+W, Z1-W, k1)) for x, z in c])
         lx = X1-X0 > Z1-Z0; A, B, S0, S1 = (X0+W, X1-W, Z0+W, Z1-W) if lx else (Z0+W, Z1-W, X0+W, X1-W); at = (lambda u, y, v: (u, y, v)) if lx else (lambda u, y, v: (v, y, u)); sideL, sideR = (H['-z'], H['+z']) if lx else (H['-x'], H['+x'])
         hb = .16 if narrow else .32; pitch = 3.2 if narrow else 4.4; cnt = max(1, round((B-A)/pitch)); step = (B-A)/cnt

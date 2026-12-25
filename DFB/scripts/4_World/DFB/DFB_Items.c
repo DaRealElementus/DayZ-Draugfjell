@@ -15,6 +15,17 @@ class DFB_QuestItem extends Inventory_Base
 			s_All.RemoveItem(this);
 	}
 
+	static int Count(string type)
+	{
+		int n = 0;
+		foreach (DFB_QuestItem q : s_All)
+		{
+			if (q && !q.IsSetForDeletion() && q.GetType() == type)
+				n++;
+		}
+		return n;
+	}
+
 	static bool Exists(string type)
 	{
 		foreach (DFB_QuestItem q : s_All)
@@ -52,6 +63,9 @@ class DFB_BioMarker extends DFB_QuestItem {}
 class DFB_KeycardBlank extends DFB_QuestItem {}
 class DFB_KeycardRaw extends DFB_QuestItem {}
 class DFB_LabKeycard extends DFB_QuestItem {}
+class DFB_RadioTube extends DFB_QuestItem {}
+class DFB_SteelPlate extends DFB_QuestItem {}
+class DFB_Isotope extends DFB_QuestItem {}
 class DFB_FleshCore extends DFB_QuestItem {}
 
 class DFB_SampleVial extends DFB_QuestItem

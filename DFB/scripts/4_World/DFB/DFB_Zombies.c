@@ -49,6 +49,9 @@ class DFB_Brain
 		m_Think = Math.RandomFloat(0, 0.5);
 		m_LastPos = z.GetPosition();
 		z.m_DfbBrain = this;
+		// a few slow ones string the pack out instead of everybody arriving at once
+		if (Math.RandomFloat01() < 0.22)
+			m_MaxSpeed = 2;
 	}
 
 	void SetGoal(vector local, int area, int mode, float memory)

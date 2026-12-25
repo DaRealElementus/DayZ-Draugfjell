@@ -154,6 +154,7 @@ class DFB_Intro
 		{
 			m_Alarm = true;
 			SetLights(DFB_Glow.LAMP, DFB_Glow.RED);
+			DFB_Cue.Send(m_Player, DFB_Cue.ALARM);
 			DFB_Util.Tell(m_Player, "CONTAINMENT BREACH. All hands to the inner checkpoint.");
 		}
 		// passing the start of the security window, or dawdling
@@ -164,6 +165,8 @@ class DFB_Intro
 			m_NextWave = m_Time + 20;
 			if (m_HordeDoor)
 				m_HordeDoor.PlaySfx(DFB_Sfx.ROAR);
+			DFB_Cue.Send(m_Player, DFB_Cue.HOWL);
+			DFB_Cue.Send(m_Player, DFB_Cue.HORDE);
 		}
 		if (!m_Horde)
 			return;

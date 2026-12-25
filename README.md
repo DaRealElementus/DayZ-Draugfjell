@@ -34,6 +34,8 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 | It is black without a light, for every weather and hour | `bunkerEyeAccommodation` in `config.json` |
 | Zombies walk through halls and round furniture | `scriptedPathing: 0` gives them back to vanilla AI |
 | Doors open, and close behind you when powered | `DFB_Door` in `config.cpp` |
+| The wrecked helicopter stands on the pad, not in it or above it | `BuildCrash` in `DFB_Disaster.c` |
+| Loud sounds (alarm, helicopter, horde) play for everybody inside | `DFB_Cues.c` |
 | The tram takes you to the other stop | `!bunker power`, then switch on Tram Line in the power station |
 
 ## The quest
@@ -45,12 +47,23 @@ Every step is something you do with an item or a machine. The numbers are on the
 2. **Switchboard** in the power station: choose which rooms get power. Powered doors cannot be broken. Packs of zombies go for the generators; repair them with a lug wrench or a hammer.
 3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
 4. **Centrifuge** (Medical powered): take a sample from a dead zombie with the empty vial and spin it. It drops a biomarker.
-5. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
-6. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the labs.
-7. **Three purge valves** in Lab A. Each one lets protozombies out.
-8. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
-9. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
+5. **Radio** (Commons powered): every speaker crackles. Fit a new radio tube in the map room and a rescue pilot answers.
+6. **Helipad roof** (Commons and Security both powered): pull the switch. About 26 seconds later the helicopter comes down on the pad.
+   Stay out of the yellow circle, it kills there.
+7. **The crash.** Every room goes dark, one generator is wrecked, the works end fills with gas, zombies come through three ruptures.
+   Do these in any order, then the last one:
+   - **Masks**: one per player, from the red cross boxes in the helipad and at the Works stop. Without one the gas kills slowly.
+   - **Ruptures** (helipad, tunnel, Works stop): put a steel plate over each, then bolt it with a wrench or hammer. A plate slows them, bolts stop them.
+   - **Cracked isotope canister** (Turbine Hall powered): it lies by the wreck. Carry it to the lead cask in the turbine hall. A Geiger counter
+     warns you, faster means close. Take turns, or put it down and back off: you have about 77 seconds before it harms you, the walk takes about 47.
+   - **Ventilation** in the pump room (Commons and Workshop both powered): keep both on for 40 seconds while they come for you.
+8. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
+9. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the labs.
+10. **Three purge valves** in Lab A. Each one lets protozombies out.
+11. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
+12. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
 
+No set of three rooms covers everything, so you go back to the switchboard again and again.
 The tram line counts as a room: power it to ride between the three stops, or walk the tunnel. Parts that get lost come back.
 The quest resets 45 minutes after someone escapes.
 
@@ -61,7 +74,7 @@ The quest resets 45 minutes after someone escapes.
 | `!intro` | Plays the opening scene again. Type it twice: it drops your gear and ends with your death |
 | `!bunker status` | Quest stage, power, number of zombies (admins) |
 | `!bunker tp <area>` | Teleport, for example `tp power`, `tp laba`, `tp p2`. Area names are in `tools/layout.py` |
-| `!bunker stage <0-7>` | Jump to a stage |
+| `!bunker stage <0-10>` | Jump to a stage |
 | `!bunker power` | All generators running |
 | `!bunker reset` | Start the quest over |
 | `!bunker resite` | Pick a new place in the mountain at the next start |
@@ -79,7 +92,7 @@ farm 4 m higher, and the labs 12 m down. Ramps connect them all, nothing needs a
 Files appear in the server profile under `DraugfjellBunker` after the first start.
 
 - `config.json`: `hallCrowd` and `roomCrowd` (zombies per square metre), `maxBunkerZombies` (server load), `maxPoweredRooms`,
-  `generatorRaidMinutes`, `introHordeSize`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `scratchProtection`.
+  `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `ventSeconds`, `introHordeSize`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `scratchProtection`.
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.
 

@@ -8,6 +8,7 @@ const S = new T.Scene(), L = new T.TextureLoader(), M = {}, waits=[]; S.scale.z=
 const tex=(n,srgb)=>{let t; waits.push(new Promise(r=>{t=L.load('/tex/'+n,r,undefined,r)})); t.wrapS=t.wrapT=T.RepeatWrapping; t.flipY=false; t.anisotropy=8; if(srgb)t.colorSpace=T.SRGBColorSpace; return t};
 const as=tex('room_as.jpg'), mc=tex('grime_mc.png'); as.channel=1;
 function mat(n){ if(M[n])return M[n]; let m;
+  if(n=='black') return M[n]=new T.MeshBasicMaterial({color:0x020203});
   if(n=='glass') m=new T.MeshStandardMaterial({color:0x8aa79a,transparent:true,opacity:.18,roughness:.05,metalness:.2,depthWrite:false});
   else if(n=='decals') m=new T.MeshStandardMaterial({map:tex('decals_ca.png',1),transparent:true,depthWrite:false,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2});
   else if(n=='lamp') m=new T.MeshStandardMaterial({color:0x999988,emissive:0xffe2b0,emissiveIntensity:0});

@@ -735,6 +735,21 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_area_m3.p3d";
 	};
+	class DFB_Area_pad: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_pad.p3d";
+	};
+	class DFB_Set_pad_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_pad_0.p3d";
+	};
+	class DFB_Set_pad_1: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_pad_1.p3d";
+	};
 	class DFB_Area_i_ready: DFB_AreaBase
 	{
 		scope = 1;
@@ -968,6 +983,113 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_fleshc.p3d";
 	};
+	class DFB_Radioset: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Radio";
+		model = "\DFB\models\dfb_radioset.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Roofswitch: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Helipad roof";
+		model = "\DFB\models\dfb_roofswitch.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Vent: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Ventilation";
+		model = "\DFB\models\dfb_vent.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Cask: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Lead cask";
+		model = "\DFB\models\dfb_cask.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Maskbox: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Emergency masks";
+		model = "\DFB\models\dfb_maskbox.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Breach: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Rupture";
+		model = "\DFB\models\dfb_breach.p3d";
+	};
+	class DFB_Breachplate: DFB_Struct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_breachplate.p3d";
+	};
+	class DFB_Padroof: DFB_Struct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_padroof.p3d";
+	};
+	class DFB_Padsky: DFB_Struct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_padsky.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Padrubble: DFB_Struct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_padrubble.p3d";
+	};
+	class DFB_RadioTube: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Radio tube";
+		descriptionShort = "A big transmitter valve, still good. The radio in the map room lost its own.";
+		model = "\DFB\models\dfb_radiotube.p3d";
+		itemSize[] = {1, 2};
+		weight = 150;
+		absorbency = 0;
+		rotationFlags = 17;
+	};
+	class DFB_SteelPlate: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Steel plate";
+		descriptionShort = "Heavy enough to close a hole in a wall. Bolt it down with a wrench.";
+		model = "\DFB\models\dfb_steelplate.p3d";
+		itemSize[] = {6, 5};
+		weight = 14000;
+		absorbency = 0;
+		rotationFlags = 17;
+	};
+	class DFB_Isotope: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Cracked isotope canister";
+		descriptionShort = "It is warm. Every second you hold it is one you do not get back.";
+		model = "\DFB\models\dfb_isotope.p3d";
+		itemSize[] = {4, 4};
+		weight = 9000;
+		absorbency = 0;
+		rotationFlags = 17;
+	};
 	class DFB_TurbineShaft: Inventory_Base
 	{
 		scope = 2;
@@ -1192,6 +1314,97 @@ class CfgSoundShaders
 		frequency = 1;
 		range = 40;
 	};
+	class DFB_Vent_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_vent", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 60;
+	};
+	class DFB_CueChime_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_chime", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CuePowerup_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_powerup", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CuePowerdown_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_powerdown", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueAlarm_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_alarm", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueRadio_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_radio", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueHeli_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_heli", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueCrash_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_crash", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueHowl_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_howl", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueHorde_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_horde", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueFinale_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_finale", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueGeiger1_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_geiger1", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueGeiger2_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_geiger2", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
 };
 class CfgSoundSets
 {
@@ -1293,5 +1506,122 @@ class CfgSoundSets
 		spatial = 1;
 		doppler = 0;
 		loop = 1;
+	};
+	class DFB_Vent_SoundSet
+	{
+		soundShaders[] = {"DFB_Vent_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 1;
+	};
+	class DFB_CueChime_SoundSet
+	{
+		soundShaders[] = {"DFB_CueChime_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CuePowerup_SoundSet
+	{
+		soundShaders[] = {"DFB_CuePowerup_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CuePowerdown_SoundSet
+	{
+		soundShaders[] = {"DFB_CuePowerdown_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueAlarm_SoundSet
+	{
+		soundShaders[] = {"DFB_CueAlarm_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueRadio_SoundSet
+	{
+		soundShaders[] = {"DFB_CueRadio_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueHeli_SoundSet
+	{
+		soundShaders[] = {"DFB_CueHeli_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueCrash_SoundSet
+	{
+		soundShaders[] = {"DFB_CueCrash_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueHowl_SoundSet
+	{
+		soundShaders[] = {"DFB_CueHowl_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueHorde_SoundSet
+	{
+		soundShaders[] = {"DFB_CueHorde_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueFinale_SoundSet
+	{
+		soundShaders[] = {"DFB_CueFinale_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueGeiger1_SoundSet
+	{
+		soundShaders[] = {"DFB_CueGeiger1_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueGeiger2_SoundSet
+	{
+		soundShaders[] = {"DFB_CueGeiger2_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
 	};
 };

@@ -36,6 +36,18 @@ class DFB_Director
 		}
 	}
 
+	//! how many are after somebody within `range` of this player
+	int HuntersNear(PlayerBase player, float range)
+	{
+		int n = 0;
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (b && b.m_Z && b.IsAggressive() && vector.Distance(b.m_Z.GetPosition(), player.GetPosition()) < range)
+				n++;
+		}
+		return n;
+	}
+
 	int Living()
 	{
 		return m_Brains.Count() + m_Queue.Count();

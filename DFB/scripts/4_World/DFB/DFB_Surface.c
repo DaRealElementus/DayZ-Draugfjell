@@ -3,6 +3,7 @@ class DFB_Surface
 {
 	protected ref array<ZombieBase> m_Zombies = new array<ZombieBase>;
 	protected ref map<PlayerBase, bool> m_InGas = new map<PlayerBase, bool>;
+	protected ref map<PlayerBase, bool> m_InHaze = new map<PlayerBase, bool>;
 	protected float m_SpawnTimer;
 	protected float m_FogTimer;
 
@@ -30,8 +31,21 @@ class DFB_Surface
 			g_Game.RPCSingleParam(player, DFB_Const.RPC_GAS, new Param1<bool>(state), true, player.GetIdentity());
 	}
 
+	//! gas inside the bunker after the crash: looks the same, but a mask is all it takes
+	void SetHaze(PlayerBase player, bool state)
+	{
+		bool current = false;
+		m_InHaze.Find(player, current);
+		if (current == state)
+			return;
+		m_InHaze.Set(player, state);
+		if (player.GetIdentity())
+			g_Game.RPCSingleParam(player, DFB_Const.RPC_GAS, new Param1<bool>(state), true, player.GetIdentity());
+	}
+
 	void Forget(PlayerBase player)
 	{
+		m_InHaze.Remove(player);
 		m_InGas.Remove(player);
 	}
 

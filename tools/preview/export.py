@@ -22,22 +22,32 @@ def visual(path):
     return pts, nor, F, uv2
 
 
+CRASH = os.environ.get('CRASH') == '1'
 def main(out):
     P = []
     for n, a in list(L.AREAS.items()):
         c = ((a[0]+a[2])/2, 0, (a[1]+a[3])/2); P.append(('dfb_area_'+n, c, 0)); i = 0
         while os.path.exists(os.path.join(MOD, 'dfb_set_%s_%d.p3d' % (n, i))): P.append(('dfb_set_%s_%d' % (n, i), c, 0)); i += 1
-    for m, a, x, z, yaw, *_ in L.STATIONS: P.append(('dfb_'+m, (x, L.floor_y(a, x, z), z), yaw))
+    S0 = L.SILO['pad']; pc = ((S0[0]+S0[2])/2, (S0[1]+S0[3])/2); top = L.FLOOR['pad']+L.AREAS['pad'][4]
+    P += [('dfb_padsky', (pc[0], top+S0[4], pc[1]), 0), ('dfb_padrubble', (pc[0], L.FLOOR['pad'], pc[1]), 0)] if CRASH else [('dfb_padroof', (pc[0], top, pc[1]), 0)]
+    for m, a, x, z, yaw, k, i in L.STATIONS:
+        if k == 'BREACH' and not CRASH: continue
+        P.append(('dfb_'+m, (x, L.floor_y(a, x, z), z), yaw))
     for a, x, z in L.LAMPS: t = L.AREAS[a][4]; P.append(('dfb_lamp', (x, L.FLOOR[a]+(4.4 if t > 5.5 or a == 'chapel' else t)-.02, z), 0))
     for a, b, x, z, ax, w, k in L.PORTALS:
         if k == 'open': continue
         A = L.AREAS[a]; c = ((A[0]+A[2])/2-x, (A[1]+A[3])/2-z); yaw = (90 if c[0] > 0 else 270) if ax == 'x' else (0 if c[1] > 0 else 180); P.append(('dfb_tramdoor' if k == 'tram' else 'dfb_door', (x, L.floor_y(a, x, z), z), 0 if k == 'tram' else yaw))
+    SD = os.environ.get('STANDINS')          # folder made by standins.py: a pack in the corridor c7 and round the wreck
+    if SD:
+        import random; r = random.Random(4); P.append((os.path.join(SD, 'heli'), (pc[0], L.FLOOR['pad'], pc[1]), 0))
+        for k in range(30): x = 110.3+k*.42+r.uniform(-.2, .2); P.append((os.path.join(SD, 'fig%d' % (k % 10)), (x, 0, 57.2+r.uniform(-.75, .75)), 270+r.uniform(-14, 14)))
+        for k in range(9): P.append((os.path.join(SD, 'fig%d' % (k % 10)), (104.6+r.uniform(-1.6, 1.6), L.FLOOR['pad'], 121.6-k*.75), 185+r.uniform(-25, 25)))
     blob = bytearray(); objs = []; cache = {}
     for f, c, yaw in P:
         if f not in cache:
             pts, nor, F, uv2 = visual(os.path.join(MOD, f+'.p3d')); g = {}; k2 = 0
             for v, t in F:
-                b = g.setdefault(t.split('dfb_')[-1].rsplit('_', 1)[0] if 'dfb_' in t else 'glass', [array.array('f') for _ in range(4)]); q = [(pts[i], nor[j], (u, w), uv2[2*(k2+n)], uv2[2*(k2+n)+1]) for n, (i, j, u, w) in enumerate(v)]; k2 += len(v)
+                b = g.setdefault(t.split('dfb_')[-1].rsplit('_', 1)[0] if 'dfb_' in t else 'black' if '0.01,0.01' in t else 'glass', [array.array('f') for _ in range(4)]); q = [(pts[i], nor[j], (u, w), uv2[2*(k2+n)], uv2[2*(k2+n)+1]) for n, (i, j, u, w) in enumerate(v)]; k2 += len(v)
                 for tri in ((0, 1, 2), (0, 2, 3))[:len(v)-2]:
                     for i in tri: b[0].extend(q[i][0]); b[1].extend(q[i][1]); b[2].extend(q[i][2]); b[3].extend((q[i][3], q[i][4]))
             r = []

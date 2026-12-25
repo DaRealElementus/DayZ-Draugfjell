@@ -161,6 +161,9 @@ class ActionDFBRepair extends ActionContinuousBase
 		DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(obj);
 		if (gen)
 			return gen.GetState() != DFB_StationState.IDLE && gen.GetPercent() < 100;
+		DFB_Breach hole = DFB_Breach.Cast(obj);
+		if (hole)
+			return hole.GetState() == DFB_StationState.BUSY;
 		DFB_Door door = DFB_Door.Cast(obj);
 		return door && door.IsDamaged();
 	}

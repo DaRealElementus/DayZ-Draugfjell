@@ -19,6 +19,13 @@ modded class PlayerBase
 				DFB_Core.Get().OnChat(this, chat.param1);
 			return;
 		}
+		if (rpc_type == DFB_Const.RPC_CUE && !g_Game.IsDedicatedServer())
+		{
+			Param2<int, vector> cue = new Param2<int, vector>(0, vector.Zero);
+			if (ctx.Read(cue))
+				DFB_Cue.Play(this, cue.param1, cue.param2);
+			return;
+		}
 		if (rpc_type == DFB_Const.RPC_GAS && !g_Game.IsDedicatedServer())
 		{
 			Param1<bool> gas = new Param1<bool>(false);

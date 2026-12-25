@@ -189,6 +189,14 @@ def ductrun(m, R):
     for x in range(-9, 10, 3): box(m, (x-.05, 5.55, -.5), (x+.05, 6.45, .5), 'steel', .01); tube(m, [(x, 6.4, 0), (x, 8, 0)], .015, 'steel', 4)
     return [], None
 @piece
+def helipad(m, R):
+    """painted landing circle"""
+    n = 48; T = tx('yellow')
+    for k in range(n):
+        a, b = k*2*math.pi/n, (k+1)*2*math.pi/n; q = [(r*math.cos(w), .012, r*math.sin(w)) for r, w in ((5.0, a), (5.0, b), (5.4, b), (5.4, a))]; m.v.face(q, (0, 1, 0), *T, [(p[0], p[2]) for p in q])
+    for a, b in (((-1.5, -2), (-.9, 2)), ((.9, -2), (1.5, 2)), ((-.9, -.3), (.9, .3))): q = [(a[0], .012, a[1]), (b[0], .012, a[1]), (b[0], .012, b[1]), (a[0], .012, b[1])]; m.v.face(q, (0, 1, 0), *T, [(p[0], p[2]) for p in q])
+    return [], None
+@piece
 def lift(m, R):
     """the old goods lift in the shaft: lattice mast, dead cabin half way up, slack cables"""
     H = 15.9; c = [(-1.6, -1.6), (1.6, -1.6), (1.6, 1.6), (-1.6, 1.6)]
@@ -357,6 +365,34 @@ def singles(save):
     for a, b in (((-2.6, -4, -3), (-1.5, 3.2, 1.5)), ((1.5, -4, -3), (2.6, 3.2, 1.5)), ((-1.5, 2.7, -3), (1.5, 3.2, 1.5)), ((-1.5, -4, -3), (1.5, 0, 1.5))): box(m, a, b, 'wall_b', .06, hull=True, pen=PEN_CONCRETE)
     box(m, (-1.5, 0, -.3), (1.5, 2.7, 0), 'steel', .02, hull=True); m.road(-1.5, 0, 1.5, 1.5); box(m, (-1.4, 1.2, 0), (1.4, 1.55, .02), 'hazard', .005); cyl(m, (0, 1.0, 0), .3, .1, 'z', 'plate', 20); led(m, (-.2, 2.45, 0), (.2, 2.55, .02)); save(m, 'Hatch', ['glow'])
     for i, r in enumerate(((.42, .36, .34), (.3, .26, .28), (.2, .3, .2))): m = Model(); m.v.blob((0, 0, 0), r, *fl, seed=40+i, n=20, m=14, rough=.4); save(m, 'Flesh%s' % 'ABC'[i], [], 'flesh')
+    # ---- helipad and crash
+    rnd = random.Random(77)
+    m = Model(); box(m, (-1.3, 0, 0), (1.3, .75, .7), 'wood_d', .015, hull=True, pen=PW); box(m, (-1.15, .75, .02), (-.2, 1.5, .5), 'metal', .02); box(m, (-.1, .75, .02), (.6, 1.25, .45), 'crate', .02); [cyl(m, (-1.05+k*.17, 1.35, .5), .035, .03, 'z', 'canvas', 10) for k in range(5)]; cyl(m, (-.7, 1.0, .5), .14, .015, 'z', 'steel', 20)
+    led(m, (-.05, 1.05, .45), (.2, 1.13, .465)); tube(m, [(.9, .77, .3), (.9, .95, .3), (.86, 1.05, .36)], .015, 'steel', 6); tube(m, [(-.6, 1.5, .2), (-.6, 3.8, .1)], .012, 'steel', 5); m.hull((-1.15, .75, .02), (.6, 1.5, .5), P); save(m, 'Radioset', ['glow'])
+    m = Model(); box(m, (-.4, .8, 0), (.4, 1.9, .22), 'hazard', .02, hull=True); box(m, (-.33, .88, .22), (.33, 1.6, .24), 'metal', .01); box(m, (-.03, 1.0, .24), (.03, 1.45, .36), 'steel', .01); cyl(m, (0, 1.45, .33), .06, .08, 'z', 'rust', 12); led(m, (-.25, 1.7, .22), (.25, 1.8, .235)); tube(m, [(0, 1.9, .1), (0, 11.4, .1)], .04, 'steel', 6); save(m, 'Roofswitch', ['glow'])
+    m = Model(); box(m, (-.8, .3, 0), (.8, 2.3, .4), 'metal', .03, hull=True); cyl(m, (-.15, 1.4, .4), .55, .04, 'z', 'steel', 28); [box(m, (-.68, 1.0+k*.13, .44), (.38, 1.03+k*.13, .455), 'plate', .004) for k in range(7)]; led(m, (.5, 1.9, .4), (.7, 1.98, .415)); cyl(m, (.6, 1.3, .4), .07, .07, 'z', 'rust', 12); tube(m, [(-.2, 2.3, .2), (-.2, 4, .2)], .22, 'corr_b', 12); save(m, 'Vent', ['glow'])
+    m = Model(); cyl(m, (0, 0, .7), .62, 1.0, 'y', 'metal', 28); cyl(m, (0, 1.0, .7), .5, .08, 'y', 'hazard', 28); cyl(m, (0, 1.08, .7), .3, .05, 'y', 'steel', 24); [cyl(m, (.56*math.cos(k*math.pi/4), .98, .7+.56*math.sin(k*math.pi/4)), .035, .08, 'y', 'steel', 8) for k in range(8)]; box(m, (-.35, .35, 1.27), (.35, .75, 1.33), 'hazard', .01); led(m, (-.15, .82, 1.27), (.15, .9, 1.325)); m.hull((-.55, 0, .15), (.55, 1.13, 1.25), P); save(m, 'Cask', ['glow'])
+    m = Model(); box(m, (-.35, 1.0, 0), (.35, 1.8, .25), 'crate', .02, hull=True); box(m, (-.3, 1.05, .25), (.3, 1.66, .27), 'canvas', .01); box(m, (-.06, 1.2, .27), (.06, 1.52, .28), 'rust', .003); box(m, (-.16, 1.3, .27), (.16, 1.42, .28), 'rust', .003); led(m, (-.2, 1.71, .25), (.2, 1.76, .262)); save(m, 'Maskbox', ['glow'])
+    m = Model()          # rupture: a black hole with broken concrete and bent bars round it
+    n = 22; ring = [((.85+.28*rnd.random())*math.cos(k*2*math.pi/n), 1.3+(.95+.25*rnd.random())*math.sin(k*2*math.pi/n)) for k in range(n)]
+    for k in range(n): a, b = ring[k], ring[(k+1) % n]; m.v.face([(0, 1.3, .03), (a[0], a[1], .03), (b[0], b[1], .03)], (0, 0, 1), '#(argb,8,8,3)color(0.01,0.01,0.012,1,co)', tx('rock')[1], [(0, 0), (0, 1), (1, 1)])
+    for k in range(n):
+        x, y = ring[k]; r = .14+.12*rnd.random(); m.v.blob((x*1.04, 1.3+(y-1.3)*1.04, .07), (r*1.3, r, .13), *tx('wall_b'), seed=k, n=8, m=6, rough=.5)
+        if k % 2: tube(m, [(x*1.02, y, .05), (x*.75, 1.3+(y-1.3)*.78, .12+.25*rnd.random()), (x*.6, 1.3+(y-1.3)*.62, .3*rnd.random()+.05)], .012, 'rust', 5)
+    for k in range(9): r = .1+.14*rnd.random(); m.v.blob((rnd.uniform(-1.1, 1.1), r*.5, rnd.uniform(.15, .8)), (r*1.2, r*.7, r), *tx('wall_b'), seed=60+k, n=8, m=6, rough=.5)
+    m.hull((-1.15, .1, 0), (1.15, 2.45, .1), P); save(m, 'Breach')
+    m = Model(); [box(m, (-1.0+k*.68, .35, .1+.02*(k % 2)), (-.34+k*.68, 2.3, .13+.02*(k % 2)), ('plate', 'rust', 'metal')[k], .008) for k in range(3)]; [box(m, (-1.15, y, .15), (1.15, y+.09, .2), 'steel', .01) for y in (.7, 1.8)]; [cyl(m, (x, y+.045, .2), .03, .03, 'z', 'rust', 8) for x in (-1.05, -.35, .35, 1.05) for y in (.7, 1.8)]; save(m, 'Breachplate')
+    m = Model(mass=20000)          # roof of the pad: two steel leaves
+    for x0, x1 in ((-6, -.03), (.03, 6)):
+        box(m, (x0, .02, -5.5), (x1, .2, 5.5), 'plate', .03, hull=True); [box(m, (x0+.3, -.18, z-.12), (x1-.3, .02, z+.12), 'rust', .02) for z in (-4.4, -2.2, 0, 2.2, 4.4)]
+    box(m, (-.25, -.03, -5.5), (-.03, .02, 5.5), 'hazard', .005); box(m, (.03, -.03, -5.5), (.25, .02, 5.5), 'hazard', .005); save(m, 'Padroof')
+    m = Model(); q = [(-6, 0, -5.5), (6, 0, -5.5), (6, 0, 5.5), (-6, 0, 5.5)]; m.v.face(q, (0, -1, 0), *LAMP, [(0, 0), (1, 0), (1, 1), (0, 1)], ('glow',)); [box(m, (-6, -.5-.1*(k % 2), z-.1), (6, -.3-.1*(k % 2), z+.1), 'rust', .02) for k, z in enumerate((-3.4, .4, 3.2))]; m.hull((-6, 0, -5.5), (6, .2, 5.5), P); save(m, 'Padsky', ['glow'])
+    m = Model()          # what the crash leaves round the wreck
+    for k in range(26):
+        a = rnd.uniform(0, 6.28); d = rnd.uniform(1.5, 3.1); r = .12+.3*rnd.random()**2; m.v.blob((d*2.3*math.cos(a), r*.4, d*math.sin(a)), (r*1.3, r*.7, r), *tx('wall_b'), seed=k, n=8, m=6, rough=.5)
+    for a, b in (((-7, .1, -2.6), (-1, 1.6, -3.1)), ((3, .05, 3.1), (8, .6, 2.2)), ((5.5, 0, -2.5), (6.2, 3.4, -2.9))): tube(m, [a, b], .09, 'rust', 6)
+    for k in range(7): x, z = rnd.uniform(-7, 7), rnd.choice((-1, 1))*rnd.uniform(2, 3.2); box(m, (x, .02, z), (x+.5+rnd.random(), .06+.1*rnd.random(), z+.4), rnd.choice(('plate', 'corr', 'yellow')), .01)
+    save(m, 'Padrubble')
     def item(cls, fn): m = Model(house=False, mass=5); fn(m); save(m, cls, [], 'item')
     H = lambda m, a, b: m.hull(a, b, P)
     def shaft(m): cyl(m, (-.35, .05, 0), .032, .7, 'x', 'steel', 14); cyl(m, (-.12, .05, 0), .05, .18, 'x', 'rust', 14); cyl(m, (.25, .05, 0), .042, .05, 'x', 'steel', 14); H(m, (-.35, 0, -.05), (.35, .1, .05))
@@ -377,4 +413,8 @@ def singles(save):
         def f(m): box(m, (-.045, 0, -.03), (.045, .006, .03), t, .001, .1); H(m, (-.045, 0, -.03), (.045, .012, .03))
         return f
     def core(m): m.v.blob((0, .12, 0), (.14, .12, .13), *fl, seed=9, rough=.35, n=18, m=12); H(m, (-.13, 0, -.12), (.13, .24, .12))
-    for c, f in (('TurbineShaft', shaft), ('TurbineBlades', bl), ('TurbineRotor', rotor), ('IgnitionCoil', coil), ('CableSpool', spool), ('SampleVial', vial('steel')), ('SampleVialFull', vial('flesh')), ('BioMarker', cart), ('KeycardBlank', card('tile_w')), ('KeycardRaw', card('steel')), ('LabKeycard', card('hazard')), ('FleshCore', core)): item(c, f)
+    def tubei(m): m.v.cyl((0, .03, 0), .025, .09, 'y', *GLASS, n=14); cyl(m, (0, 0, 0), .024, .03, 'y', 'steel', 12); cyl(m, (0, .04, 0), .009, .06, 'y', 'rust', 8); H(m, (-.026, 0, -.026), (.026, .12, .026))
+    def platei(m): box(m, (-.45, 0, -.35), (.45, .025, .35), 'plate', .006, hull=True); [cyl(m, (x, .025, z), .02, .006, 'y', 'rust', 8) for x in (-.38, .38) for z in (-.28, .28)]
+    def isotope(m):
+        cyl(m, (0, 0, 0), .12, .34, 'y', 'yellow', 20); cyl(m, (0, .05, 0), .125, .03, 'y', 'hazard', 20); cyl(m, (0, .26, 0), .125, .03, 'y', 'hazard', 20); cyl(m, (0, .34, 0), .07, .04, 'y', 'steel', 14); tube(m, [(-.08, .34, 0), (-.08, .44, 0), (.08, .44, 0), (.08, .34, 0)], .012, 'steel', 6); H(m, (-.12, 0, -.12), (.12, .44, .12))
+    for c, f in (('RadioTube', tubei), ('SteelPlate', platei), ('Isotope', isotope), ('TurbineShaft', shaft), ('TurbineBlades', bl), ('TurbineRotor', rotor), ('IgnitionCoil', coil), ('CableSpool', spool), ('SampleVial', vial('steel')), ('SampleVialFull', vial('flesh')), ('BioMarker', cart), ('KeycardBlank', card('tile_w')), ('KeycardRaw', card('steel')), ('LabKeycard', card('hazard')), ('FleshCore', core)): item(c, f)

@@ -9,6 +9,7 @@ class DFB_Const
 
 	static const int RPC_CHAT = 91447201;
 	static const int RPC_GAS = 91447202;
+	static const int RPC_CUE = 91447203;
 	static const int VERSION = 1;
 }
 
@@ -58,6 +59,10 @@ class DFB_Config
 	float overrideSeconds = 75;
 	float centrifugeSeconds = 45;
 	float encoderSeconds = 30;
+	float ventSeconds = 40;
+	float breachWaveSeconds = 11;		// a rupture lets in three infected this often, one when it is only plated
+	float radiationPerSecond = 1.3;		// next to the canister; harm starts at 100, about 77 s. The walk to the cask is 156 m, 47 s at a jog
+	float gasDamagePerSecond = 1.2;		// in the bunker after the crash, without a mask
 	float resetMinutesAfterEscape = 45;
 	int resetWhenEmpty = 0;
 
@@ -186,6 +191,9 @@ class DFB_StateData
 	ref array<int> generators;
 	ref array<int> poweredRooms;
 	ref array<int> valves;
+	ref array<int> patches;		// ruptures: 0 open, 1 plated, 2 bolted
+	ref array<string> masked;
+	int canister;				// 1 = sealed in the cask
 	ref array<string> suited;
 	int escaped;
 	float resetTimer;
@@ -194,6 +202,12 @@ class DFB_StateData
 	{
 		if (!poweredRooms)
 			poweredRooms = new array<int>;
+		if (!patches)
+			patches = new array<int>;
+		if (!masked)
+			masked = new array<string>;
+		while (patches.Count() < 3)
+			patches.Insert(0);
 		if (!suited)
 			suited = new array<string>;
 		if (!generators)

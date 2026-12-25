@@ -776,3 +776,140 @@ class DFB_Hatch extends DFB_Station
 		return "Enter the bunker";
 	}
 }
+
+// --------------------------------------------------------------------------------------------- helipad
+class DFB_Radioset extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.RADIO;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (item.GetType() == "DFB_RadioTube")
+			return "Fit the radio tube";
+		return "";
+	}
+}
+
+class DFB_Roofswitch extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.ROOF;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "";
+		return "Open the helipad roof";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Siren_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Vent extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.VENT;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "";
+		return "Start the ventilation";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Vent_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Cask extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.CASK;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (item.GetType() == "DFB_Isotope")
+			return "Seal the canister in the cask";
+		return "";
+	}
+}
+
+class DFB_Maskbox extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.MASKS;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Take an emergency gas mask";
+		return "";
+	}
+}
+
+//! IDLE = open, BUSY = plate is on but loose, READY = bolted
+class DFB_Breach extends DFB_Station
+{
+	protected Particle m_Gas;
+
+	void ~DFB_Breach()
+	{
+		if (m_Gas && g_Game)
+			m_Gas.Stop();
+	}
+
+	override int Kind()
+	{
+		return DFB_StationKind.BREACH;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (m_State == DFB_StationState.IDLE && item.GetType() == "DFB_SteelPlate")
+			return "Put the plate over the hole";
+		return "";
+	}
+
+	override void OnVariablesSynchronized()
+	{
+		super.OnVariablesSynchronized();
+		if (g_Game.IsDedicatedServer())
+			return;
+		if (m_State == DFB_StationState.IDLE && !m_Gas)
+			m_Gas = Particle.PlayOnObject(ParticleList.CONTAMINATED_AREA_GAS_TINY, this, "0 1.2 0.6");
+		else if (m_State != DFB_StationState.IDLE && m_Gas)
+		{
+			m_Gas.Stop();
+			m_Gas = null;
+		}
+	}
+}
+
+//! grey daylight at the top of the silo
+class DFB_Padsky extends DFB_Lamp
+{
+	override protected typename LightType()
+	{
+		return DFB_SkyLight;
+	}
+}

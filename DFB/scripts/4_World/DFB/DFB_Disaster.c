@@ -1,0 +1,351 @@
+// The middle of the quest: the rescue helicopter comes down through the roof of the helipad.
+// Three ruptures let gas and infected in, a cracked isotope canister lies in the wreck, and most of the power is gone.
+class DFB_Disaster
+{
+	static const int OPEN = 0;
+	static const int PLATED = 1;
+	static const int BOLTED = 2;
+	static const float FLIGHT = 26;		// length of the helicopter sound
+
+	protected DFB_Core m_Core;
+	protected DFB_Instance m_Inst;
+	protected Object m_Roof;
+	protected DFB_Padsky m_Sky;
+	protected Object m_Wreck;
+	protected Object m_Rubble;
+	protected ref array<DFB_Station> m_Holes = new array<DFB_Station>;
+	protected ref map<int, Object> m_Plates = new map<int, Object>;
+	protected ref array<float> m_Wave = new array<float>;
+	protected ref map<PlayerBase, float> m_Dose = new map<PlayerBase, float>;
+	protected float m_Inbound = -1;
+	protected bool m_Warned;
+
+	void DFB_Disaster(DFB_Core core, DFB_Instance inst)
+	{
+		m_Core = core;
+		m_Inst = inst;
+		for (int i = 0; i < 3; i++)
+			m_Wave.Insert(0);
+	}
+
+	vector PadCenter()
+	{
+		return m_Inst.ToWorld(Vector(DFB_LayoutData.PAD_X, DFB_LayoutData.PAD_Y, DFB_LayoutData.PAD_Z));
+	}
+
+	bool IsInbound()
+	{
+		return m_Inbound >= 0;
+	}
+
+	protected void Remove(Object obj)
+	{
+		if (obj)
+			g_Game.ObjectDelete(obj);
+	}
+
+	//! makes the world match the quest stage: after a restart, a reset or an admin command
+	void Sync(int stage)
+	{
+		if (stage != DFB_Stage.ROOF)
+			m_Inbound = -1;
+		if (stage < DFB_Stage.BREACH)
+		{
+			ClearCrash();
+			if (!m_Roof)
+				m_Roof = m_Inst.Place("DFB_Padroof", Vector(DFB_LayoutData.PAD_X, DFB_LayoutData.PAD_ROOF, DFB_LayoutData.PAD_Z), 0);
+			return;
+		}
+		if (stage > DFB_Stage.BREACH)
+		{
+			m_Core.m_State.canister = 1;
+			for (int i = 0; i < 3; i++)
+				m_Core.m_State.patches.Set(i, BOLTED);
+		}
+		if (!m_Wreck)
+			BuildCrash();
+		for (int k = 0; k < 3; k++)
+			ShowPlate(k);
+	}
+
+	protected void OpenRoof()
+	{
+		Remove(m_Roof);
+		m_Roof = null;
+		if (m_Sky)
+			return;
+		m_Sky = DFB_Padsky.Cast(m_Inst.Place("DFB_Padsky", Vector(DFB_LayoutData.PAD_X, DFB_LayoutData.PAD_SKY, DFB_LayoutData.PAD_Z), 0));
+		if (m_Sky)
+			m_Sky.SetGlow(DFB_Glow.LAMP);
+	}
+
+	protected void BuildCrash()
+	{
+		OpenRoof();
+		vector mid = Vector(DFB_LayoutData.PAD_X, DFB_LayoutData.PAD_Y, DFB_LayoutData.PAD_Z);
+		m_Rubble = m_Inst.Place("DFB_Padrubble", mid, 0);
+		m_Wreck = m_Inst.Place("Wreck_UH1Y", mid, 90);
+		if (m_Wreck)
+		{
+			// stand it on the floor, wherever the origin of the vanilla model is
+			vector box[2];
+			m_Wreck.ClippingInfo(box);
+			vector at = m_Wreck.GetPosition();
+			at[1] = PadCenter()[1] - box[0][1] - 0.1;
+			m_Wreck.SetPosition(at);
+			m_Wreck.Update();
+		}
+		foreach (DFB_StationDef def : m_Inst.m_Layout.m_Stations)
+		{
+			if (def.m_Kind != DFB_StationKind.BREACH)
+				continue;
+			DFB_Station hole = m_Inst.PlaceStation(def);
+			if (hole)
+				m_Holes.Insert(hole);
+		}
+	}
+
+	protected void ClearCrash()
+	{
+		Remove(m_Wreck);
+		Remove(m_Rubble);
+		Remove(m_Sky);
+		m_Wreck = null;
+		m_Rubble = null;
+		m_Sky = null;
+		foreach (DFB_Station hole : m_Holes)
+		{
+			m_Inst.m_Stations.RemoveItem(hole);
+			Remove(hole);
+		}
+		m_Holes.Clear();
+		for (int i = 0; i < m_Plates.Count(); i++)
+			Remove(m_Plates.GetElement(i));
+		m_Plates.Clear();
+	}
+
+	protected void ShowPlate(int idx)
+	{
+		if (m_Core.m_State.patches.Get(idx) == OPEN || m_Plates.Contains(idx))
+			return;
+		foreach (DFB_StationDef def : m_Inst.m_Layout.m_Stations)
+		{
+			if (def.m_Kind == DFB_StationKind.BREACH && def.m_Index == idx)
+				m_Plates.Set(idx, m_Inst.Place("DFB_Breachplate", def.m_Pos, def.m_Yaw));
+		}
+	}
+
+	// ------------------------------------------------------------------ the approach
+	void CallIn()
+	{
+		if (m_Inbound >= 0)
+			return;
+		m_Inbound = 0;
+		m_Warned = false;
+		OpenRoof();
+		m_Core.CueAll(DFB_Cue.HELI);
+		m_Core.TellAll("The roof grinds open. Rotors, coming in low. Stay out of the yellow circle.");
+	}
+
+	protected void Impact()
+	{
+		m_Inbound = -1;
+		vector mid = PadCenter();
+		array<PlayerBase> people = new array<PlayerBase>;
+		m_Core.PlayersInside(people);
+		foreach (PlayerBase p : people)
+		{
+			DFB_Cue.Send(p, DFB_Cue.CRASH, mid + "0 1 0");
+			float d = vector.Distance(p.GetPosition(), mid);
+			if (d < 5.5)
+				p.SetHealth("", "", 0);
+			else if (d < 12)
+			{
+				p.DecreaseHealth("", "Health", 45 - d * 3);
+				p.DecreaseHealth("", "Shock", 60);
+			}
+		}
+		m_Core.OnImpact();
+		// plates are heavy and there are only a few: put them out right away
+		int put = 0;
+		foreach (DFB_SpotDef spot : m_Inst.m_Layout.m_Spots)
+		{
+			if (spot.m_Item != "DFB_SteelPlate" || put >= 3)
+				continue;
+			DFB_Util.SpawnItem("DFB_SteelPlate", m_Inst.ToWorld(spot.m_Pos) + "0 0.05 0");
+			put++;
+		}
+		foreach (DFB_Station hole : m_Holes)
+			Pour(hole, 6);
+	}
+
+	// ------------------------------------------------------------------ ruptures
+	protected void Pour(DFB_Station hole, int count)
+	{
+		vector local = m_Inst.ToLocal(hole.GetPosition() + hole.GetDirection() * 1.3);
+		vector side = hole.GetDirection().Perpend();
+		for (int i = 0; i < count; i++)
+		{
+			vector at = local + side * Math.RandomFloat(-0.8, 0.8);
+			at[1] = m_Inst.Area(hole.m_AreaIdx).FloorY(at[0], at[2]) + 0.05;
+			DFB_SpawnJob job = m_Core.m_Director.Enqueue(DFB_Config.Get().hallZombies.GetRandomElement(), at);
+			job.m_Target = m_Core.m_Director.NearestPlayer(at);
+		}
+	}
+
+	int Missing()
+	{
+		int n = 0;
+		foreach (int p : m_Core.m_State.patches)
+		{
+			if (p == OPEN)
+				n++;
+		}
+		return n;
+	}
+
+	bool AllClosed()
+	{
+		foreach (int p : m_Core.m_State.patches)
+		{
+			if (p != BOLTED)
+				return false;
+		}
+		return true;
+	}
+
+	void Plate(DFB_Station hole)
+	{
+		m_Core.m_State.patches.Set(hole.GetIndex(), PLATED);
+		ShowPlate(hole.GetIndex());
+		hole.PlaySfx(DFB_Sfx.BREAK);
+	}
+
+	void Bolt(DFB_Station hole)
+	{
+		m_Core.m_State.patches.Set(hole.GetIndex(), BOLTED);
+		hole.PlaySfx(DFB_Sfx.OK);
+		m_Core.CueAll(DFB_Cue.CHIME);
+		int left = 0;
+		foreach (int p : m_Core.m_State.patches)
+		{
+			if (p != BOLTED)
+				left++;
+		}
+		if (left > 0)
+			m_Core.TellAll("Rupture closed. " + left.ToString() + " still open.");
+		else
+			m_Core.TellAll("All ruptures are closed. Get the gas out: ventilation, in the pump room.");
+	}
+
+	//! the crash filled the helipad and the works end of the line with gas
+	bool GasAt(int area)
+	{
+		if (m_Core.m_State.stage != DFB_Stage.BREACH || area < 0)
+			return false;
+		string n = m_Inst.Area(area).m_Name;
+		return n == "pad" || n == "m5" || n == "m6" || n == "s2" || n == "p2" || n == "c8" || n == "car2";
+	}
+
+	// ------------------------------------------------------------------ once a second
+	void Tick(float dt, array<PlayerBase> inside)
+	{
+		if (m_Inbound >= 0)
+		{
+			m_Inbound += dt;
+			if (!m_Warned && m_Inbound > 18)
+			{
+				m_Warned = true;
+				m_Core.TellAll("Mayday, mayday. Something has hold of the tail rotor.");
+				m_Core.CueAll(DFB_Cue.ALARM);
+			}
+			if (m_Inbound >= FLIGHT)
+				Impact();
+		}
+		if (m_Core.m_State.stage == DFB_Stage.BREACH)
+			TickHoles(dt);
+		TickRadiation(dt, inside);
+	}
+
+	protected void TickHoles(float dt)
+	{
+		foreach (DFB_Station hole : m_Holes)
+		{
+			int i = hole.GetIndex();
+			int state = m_Core.m_State.patches.Get(i);
+			if (state == BOLTED)
+				continue;
+			m_Wave.Set(i, m_Wave.Get(i) - dt);
+			if (m_Wave.Get(i) > 0)
+				continue;
+			// nobody near: no need to fill the tunnels
+			if (m_Core.m_Director.NearestPlayerDistance(m_Inst.ToLocal(hole.GetPosition())) > 55)
+				continue;
+			m_Wave.Set(i, DFB_Config.Get().breachWaveSeconds);
+			int count = 3;
+			if (state == PLATED)
+				count = 1;
+			if (m_Core.m_Director.Living() + count <= DFB_Config.Get().maxBunkerZombies)
+				Pour(hole, count);
+		}
+	}
+
+	protected void TickRadiation(float dt, array<PlayerBase> inside)
+	{
+		array<vector> hot = new array<vector>;
+		array<Man> carriers = new array<Man>;
+		foreach (DFB_QuestItem q : DFB_QuestItem.s_All)
+		{
+			if (!q || q.GetType() != "DFB_Isotope")
+				continue;
+			Man who = q.GetHierarchyRootPlayer();
+			carriers.Insert(who);
+			if (who)
+				hot.Insert(who.GetPosition());
+			else
+				hot.Insert(q.GetPosition());
+		}
+		foreach (PlayerBase p : inside)
+		{
+			if (!p || !p.IsAlive())
+				continue;
+			float dose = 0;
+			m_Dose.Find(p, dose);
+			float near = 1000;
+			for (int i = 0; i < hot.Count(); i++)
+			{
+				float d = vector.Distance(hot.Get(i), p.GetPosition());
+				if (carriers.Get(i) == p)
+					d = 0;
+				near = Math.Min(near, d);
+			}
+			float rate = DFB_Config.Get().radiationPerSecond;
+			if (near < 5)
+				dose += rate * (1 - near / 5) * dt;
+			else
+				dose -= rate * 0.5 * dt;
+			dose = Math.Clamp(dose, 0, 130);
+			m_Dose.Set(p, dose);
+
+			if (near < 5)
+				DFB_Cue.Send(p, DFB_Cue.GEIGER2);
+			else if (near < 14)
+				DFB_Cue.Send(p, DFB_Cue.GEIGER1);
+			if (dose > 60 && Math.RandomFloat01() < 0.04 && p.GetSymptomManager())
+				p.GetSymptomManager().QueueUpPrimarySymptom(SymptomIDs.SYMPTOM_VOMIT);
+			if (dose > 100)
+				p.DecreaseHealth("", "Health", 1.5 * dt);
+		}
+	}
+
+	void Forget(PlayerBase player)
+	{
+		m_Dose.Remove(player);
+	}
+
+	void Reset()
+	{
+		m_Dose.Clear();
+		m_Inbound = -1;
+	}
+}

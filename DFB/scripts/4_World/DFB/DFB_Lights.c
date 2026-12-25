@@ -42,3 +42,17 @@ class DFB_PanelLight extends PointLightBase
 		SetFadeOutTime(0.2);
 	}
 }
+
+class DFB_SkyLight extends PointLightBase
+{
+	void DFB_SkyLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(32);
+		SetBrightnessTo(6);
+		SetAmbientColor(0.45, 0.6, 0.8);
+		SetDiffuseColor(0.45, 0.6, 0.8);
+		SetFlareVisible(false);
+		SetCastShadow(true);
+	}
+}

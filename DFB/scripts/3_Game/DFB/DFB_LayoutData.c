@@ -3,8 +3,13 @@ class DFB_LayoutData
 {
 	static const int INTRO_SLOTS = 3;
 	static const float INTRO_PITCH = 24;
+	static const float PAD_X = 112.5;
+	static const float PAD_Z = 113;
+	static const float PAD_Y = 1.5;
+	static const float PAD_ROOF = 13.5;
+	static const float PAD_SKY = 22.5;
 	static const float MIN_Y = -12;
-	static const float MAX_Y = 11;
+	static const float MAX_Y = 13.5;
 	static const float MIN_X = -10;
 	static const float MIN_Z = 3;
 	static const float MAX_X = 262;
@@ -121,6 +126,7 @@ class DFB_LayoutData
 		l.AddArea("m4", 0, 86, 3, 114, 8.2, 0, 0, -1.1, 0);
 		l.AddSlope(74, false, 88, 110, -1.1, 4);
 		l.AddArea("m3", 3, 111, 10, 114, 3, 0, 0, 4, 0);
+		l.AddArea("pad", 98, 102.8, 126, 123, 12, 11, 2, 1.5, 2);
 		l.AddPortal(12, 0, 41, 0, 80, 0, 1.4, DFB_PortalKind.TRAM);
 		l.AddPortal(13, 1, 131, 0, 80, 0, 1.4, DFB_PortalKind.TRAM);
 		l.AddPortal(14, 2, 211, 0, 80, 0, 1.4, DFB_PortalKind.TRAM);
@@ -145,11 +151,11 @@ class DFB_LayoutData
 		l.AddPortal(20, 21, 26, 0, 44, 90, 1.6, DFB_PortalKind.DOOR);
 		l.AddPortal(20, 22, 54, 0, 44, 270, 2.4, DFB_PortalKind.OPEN);
 		l.AddPortal(22, 23, 74, 0, 46, 270, 1.6, DFB_PortalKind.OPEN);
-		l.AddPortal(20, 24, 39.2, 0, 28, 0, 1.6, DFB_PortalKind.OPEN);
 	}
 
 	protected static void Main1(DFB_Layout l)
 	{
+		l.AddPortal(20, 24, 39.2, 0, 28, 0, 1.6, DFB_PortalKind.OPEN);
 		l.AddPortal(24, 25, 39.2, -3, 14, 0, 1.6, DFB_PortalKind.OPEN);
 		l.AddPortal(25, 26, 10, -3, 12.8, 90, 1.6, DFB_PortalKind.OPEN);
 		l.AddPortal(26, 21, 8.8, 0, 36, 180, 1.6, DFB_PortalKind.DOOR);
@@ -202,6 +208,7 @@ class DFB_LayoutData
 		l.AddPortal(68, 69, 95, 1.5, 101.4, 270, 2, DFB_PortalKind.OPEN);
 		l.AddPortal(68, 71, 60, 4, 101.5, 90, 2.2, DFB_PortalKind.OPEN);
 		l.AddPortal(68, 72, 72, 4, 103, 180, 2, DFB_PortalKind.OPEN);
+		l.AddPortal(69, 76, 112, 1.5, 102.8, 180, 2.6, DFB_PortalKind.OPEN);
 		l.AddPortal(71, 73, 36, 4, 106, 90, 2, DFB_PortalKind.OPEN);
 		l.AddPortal(73, 75, 10, 4, 112.5, 90, 2, DFB_PortalKind.OPEN);
 		l.AddPortal(75, 74, 3, 4, 112.5, 90, 2, DFB_PortalKind.OPEN);
@@ -232,6 +239,15 @@ class DFB_LayoutData
 		l.AddStation("DFB_Locker", 66, 242, -12, 118.3, 180, DFB_StationKind.LOCKER, 0);
 		l.AddStation("DFB_Locker", 66, 243.4, -12, 118.3, 180, DFB_StationKind.LOCKER, 1);
 		l.AddStation("DFB_Lever", 66, 249.8, -12, 112, 270, DFB_StationKind.EXIT, 0);
+		l.AddStation("DFB_Radioset", 56, 221, 2, 16.3, 0, DFB_StationKind.RADIO, 0);
+		l.AddStation("DFB_Roofswitch", 76, 98.2, 1.5, 108, 90, DFB_StationKind.ROOF, 0);
+		l.AddStation("DFB_Vent", 43, 135.8, 0, 47.6, 270, DFB_StationKind.VENT, 0);
+		l.AddStation("DFB_Cask", 38, 130.4, -3, 17, 0, DFB_StationKind.CASK, 0);
+		l.AddStation("DFB_Maskbox", 76, 98.2, 1.5, 105, 90, DFB_StationKind.MASKS, 0);
+		l.AddStation("DFB_Maskbox", 13, 126.4, 0, 70.2, 0, DFB_StationKind.MASKS, 1);
+		l.AddStation("DFB_Breach", 76, 104, 1.5, 122.8, 180, DFB_StationKind.BREACH, 0);
+		l.AddStation("DFB_Breach", 7, 119, -1.1, 85.8, 180, DFB_StationKind.BREACH, 1);
+		l.AddStation("DFB_Breach", 13, 134.6, 0, 70.2, 0, DFB_StationKind.BREACH, 2);
 		l.AddStation("DFB_Trampanel", 0, 39.8, 0, 82.3, 180, DFB_StationKind.TRAM, 1);
 		l.AddStation("DFB_Trampanel", 0, 42.2, 0, 82.3, 180, DFB_StationKind.TRAM, 2);
 		l.AddStation("DFB_Trampanel", 1, 129.8, 0, 82.3, 180, DFB_StationKind.TRAM, 2);
@@ -259,6 +275,10 @@ class DFB_LayoutData
 		l.AddLamp(38, 128, 1.38, 27, false);
 		l.AddLamp(42, 107, 3.98, 49, false);
 		l.AddLamp(42, 114, 3.98, 49, false);
+	}
+
+	protected static void Main2(DFB_Layout l)
+	{
 		l.AddLamp(43, 129, 3.98, 50, false);
 		l.AddLamp(44, 147, 4.38, 48, false);
 		l.AddLamp(45, 111, 3.98, 64, false);
@@ -270,10 +290,6 @@ class DFB_LayoutData
 		l.AddLamp(55, 195, 5.98, 24, false);
 		l.AddLamp(55, 203, 5.98, 24, false);
 		l.AddLamp(56, 221, 5.98, 24, false);
-	}
-
-	protected static void Main2(DFB_Layout l)
-	{
 		l.AddLamp(73, 19, 8.48, 107, false);
 		l.AddLamp(73, 28, 8.48, 107, false);
 		l.AddLamp(71, 48, 8.38, 105, false);
@@ -287,6 +303,10 @@ class DFB_LayoutData
 		l.AddLamp(0, 41, 2.68, 81.3, false);
 		l.AddLamp(1, 131, 2.68, 81.3, false);
 		l.AddLamp(2, 211, 2.68, 81.3, false);
+		l.AddLamp(76, 102, 5.88, 106, false);
+		l.AddLamp(76, 122, 5.88, 106, false);
+		l.AddLamp(76, 102, 5.88, 120, false);
+		l.AddLamp(76, 122, 5.88, 120, false);
 		l.AddLamp(58, 183, 3.38, 96, false);
 		l.AddLamp(64, 198, -7.02, 109, false);
 		l.AddLamp(64, 208, -7.02, 115, false);
@@ -379,6 +399,10 @@ class DFB_LayoutData
 		l.AddLoot(23, 80.00, 0.82, 40.80);
 		l.AddLoot(23, 74.82, 0.17, 42.60);
 		l.AddLoot(23, 74.82, 0.17, 41.40);
+	}
+
+	protected static void Main3(DFB_Layout l)
+	{
 		l.AddLoot(23, 74.82, 0.80, 42.60);
 		l.AddLoot(23, 74.82, 0.80, 41.40);
 		l.AddLoot(23, 74.82, 1.45, 42.60);
@@ -394,10 +418,6 @@ class DFB_LayoutData
 		l.AddLoot(27, 19.28, -2.20, 9.60);
 		l.AddLoot(27, 19.28, -1.55, 8.40);
 		l.AddLoot(27, 19.28, -1.55, 9.60);
-	}
-
-	protected static void Main3(DFB_Layout l)
-	{
 		l.AddLoot(27, 13.30, -2.36, 10.63);
 		l.AddLoot(28, 23.10, -2.40, 4.20);
 		l.AddLoot(28, 27.30, -2.40, 4.20);
@@ -442,6 +462,7 @@ class DFB_LayoutData
 		l.AddLoot(31, 53.30, -2.36, 10.63);
 		l.AddLoot(32, 18.00, -2.18, 25.10);
 		l.AddLoot(32, 25.00, -2.18, 25.10);
+		l.AddQuestSpot("DFB_RadioTube", 50.00, -2.27, 18.60);
 		l.AddLoot(33, 50.00, -2.27, 18.60);
 		l.AddLoot(33, 53.00, -2.27, 18.60);
 		l.AddLoot(33, 53.00, -2.27, 21.20);
@@ -491,6 +512,7 @@ class DFB_LayoutData
 		l.AddLoot(38, 133.18, -2.20, 23.60);
 		l.AddLoot(38, 133.18, -1.55, 22.40);
 		l.AddLoot(38, 133.18, -1.55, 23.60);
+		l.AddQuestSpot("DFB_SteelPlate", 112.00, -2.16, 36.90);
 		l.AddLoot(38, 112.60, -2.16, 36.90);
 		l.AddLoot(38, 111.35, -2.16, 36.90);
 		l.AddLoot(38, 115.81, -2.36, 20.65);
@@ -500,6 +522,11 @@ class DFB_LayoutData
 		l.AddQuestSpot("DFB_TurbineShaft", 106.00, 0.84, 54.90);
 		l.AddLoot(42, 106.60, 0.84, 54.90);
 		l.AddLoot(42, 105.35, 0.84, 54.90);
+		l.AddQuestSpot("DFB_SteelPlate", 114.80, 0.84, 54.90);
+	}
+
+	protected static void Main4(DFB_Layout l)
+	{
 		l.AddLoot(42, 115.40, 0.84, 54.90);
 		l.AddLoot(42, 114.15, 0.84, 54.90);
 		l.AddLoot(42, 117.28, 0.17, 44.40);
@@ -518,10 +545,6 @@ class DFB_LayoutData
 		l.AddLoot(42, 103.40, 0.64, 52.20);
 		l.AddLoot(42, 110.00, 0.98, 48.70);
 		l.AddLoot(42, 108.00, 1.90, 42.60);
-	}
-
-	protected static void Main4(DFB_Layout l)
-	{
 		l.AddLoot(43, 134.79, 0.64, 54.53);
 		l.AddLoot(43, 135.28, 0.17, 49.40);
 		l.AddLoot(43, 135.28, 0.17, 50.60);
@@ -547,6 +570,7 @@ class DFB_LayoutData
 		l.AddLoot(45, 108.40, 0.80, 69.28);
 		l.AddLoot(45, 109.60, 1.45, 69.28);
 		l.AddLoot(45, 108.40, 1.45, 69.28);
+		l.AddQuestSpot("DFB_SteelPlate", 111.60, 0.80, 69.28);
 		l.AddLoot(45, 112.20, 0.17, 69.28);
 		l.AddLoot(45, 111.00, 0.17, 69.28);
 		l.AddLoot(45, 112.20, 0.80, 69.28);
@@ -589,6 +613,7 @@ class DFB_LayoutData
 		l.AddLoot(53, 188.82, 3.45, 48.40);
 		l.AddLoot(53, 204.60, 3.90, 45.00);
 		l.AddLoot(53, 204.60, 3.90, 48.40);
+		l.AddQuestSpot("DFB_RadioTube", 196.00, 2.84, 49.70);
 		l.AddLoot(53, 195.40, 2.84, 49.70);
 		l.AddLoot(53, 196.65, 2.84, 49.70);
 		l.AddLoot(53, 204.75, 2.64, 56.07);
@@ -622,6 +647,10 @@ class DFB_LayoutData
 		l.AddLoot(54, 226.10, 2.95, 45.10);
 		l.AddLoot(54, 217.00, 2.82, 41.80);
 		l.AddLoot(54, 230.60, 3.90, 44.00);
+	}
+
+	protected static void Main5(DFB_Layout l)
+	{
 		l.AddLoot(55, 190.75, 2.36, 19.70);
 		l.AddLoot(55, 190.75, 2.36, 19.00);
 		l.AddLoot(55, 190.75, 2.36, 18.30);
@@ -642,10 +671,6 @@ class DFB_LayoutData
 		l.AddLoot(55, 207.25, 2.36, 25.70);
 		l.AddLoot(55, 194.40, 2.17, 16.72);
 		l.AddLoot(55, 195.60, 2.17, 16.72);
-	}
-
-	protected static void Main5(DFB_Layout l)
-	{
 		l.AddLoot(55, 194.40, 2.80, 16.72);
 		l.AddLoot(55, 195.60, 2.80, 16.72);
 		l.AddLoot(55, 194.40, 3.45, 16.72);
@@ -670,7 +695,6 @@ class DFB_LayoutData
 		l.AddLoot(56, 220.00, 2.90, 24.00);
 		l.AddLoot(56, 222.00, 2.90, 23.70);
 		l.AddLoot(56, 221.00, 2.90, 24.40);
-		l.AddLoot(56, 220.10, 2.78, 17.00);
 		l.AddLoot(56, 212.82, 2.17, 22.60);
 		l.AddLoot(56, 212.82, 2.17, 21.40);
 		l.AddLoot(56, 212.82, 2.80, 22.60);
@@ -727,6 +751,7 @@ class DFB_LayoutData
 		l.AddLoot(71, 50.60, 5.45, 115.18);
 		l.AddLoot(71, 49.40, 5.45, 115.18);
 		l.AddLoot(72, 72.00, 4.05, 112.30);
+		l.AddQuestSpot("DFB_RadioTube", 72.50, 5.01, 115.35);
 		l.AddLoot(72, 71.40, 5.01, 115.35);
 		l.AddLoot(64, 202.10, -11.16, 108.10);
 		l.AddLoot(64, 202.10, -11.16, 106.85);
@@ -746,6 +771,10 @@ class DFB_LayoutData
 		l.AddLoot(64, 206.10, -10.55, 101.72);
 		l.AddLoot(64, 215.28, -11.83, 116.40);
 		l.AddLoot(64, 215.28, -11.83, 117.60);
+	}
+
+	protected static void Main6(DFB_Layout l)
+	{
 		l.AddLoot(64, 215.28, -11.20, 116.40);
 		l.AddLoot(64, 215.28, -11.20, 117.60);
 		l.AddLoot(64, 215.28, -10.55, 116.40);
@@ -766,10 +795,6 @@ class DFB_LayoutData
 		l.AddLoot(64, 202.60, -11.83, 118.28);
 		l.AddLoot(64, 201.40, -11.83, 118.28);
 		l.AddLoot(64, 202.60, -11.20, 118.28);
-	}
-
-	protected static void Main6(DFB_Layout l)
-	{
 		l.AddLoot(64, 201.40, -11.20, 118.28);
 		l.AddLoot(64, 202.60, -10.55, 118.28);
 		l.AddLoot(64, 201.40, -10.55, 118.28);
@@ -870,6 +895,10 @@ class DFB_LayoutData
 		l.AddLoot(55, 204.08, 2.80, 26.00);
 		l.AddLoot(55, 204.08, 3.45, 24.80);
 		l.AddLoot(55, 204.08, 3.45, 26.00);
+	}
+
+	protected static void Main7(DFB_Layout l)
+	{
 		l.AddLoot(55, 198.80, 2.64, 20.42);
 		l.AddLoot(55, 201.01, 2.64, 29.45);
 		l.AddLoot(55, 196.60, 2.64, 29.83);
@@ -890,10 +919,6 @@ class DFB_LayoutData
 		l.AddLoot(54, 228.40, 2.60, 50.30);
 		l.AddLoot(54, 219.50, 2.84, 47.00);
 		l.AddLoot(54, 219.50, 2.84, 45.75);
-	}
-
-	protected static void Main7(DFB_Layout l)
-	{
 		l.AddLoot(54, 212.97, 2.64, 42.20);
 		l.AddLoot(54, 228.92, 2.95, 46.10);
 		l.AddLoot(32, 15.40, -2.36, 18.80);
@@ -936,6 +961,29 @@ class DFB_LayoutData
 		l.AddLoot(13, 146.50, 0.60, 71.60);
 		l.AddLoot(14, 196.00, 0.60, 71.50);
 		l.AddLoot(14, 221.80, 0.64, 72.03);
+		l.AddLoot(76, 105.81, 2.14, 121.85);
+		l.AddLoot(76, 114.57, 2.14, 122.10);
+		l.AddLoot(76, 115.82, 2.14, 122.20);
+		l.AddLoot(76, 99.20, 2.14, 112.03);
+		l.AddLoot(76, 124.43, 2.14, 104.80);
+		l.AddLoot(76, 124.57, 2.14, 107.20);
+		l.AddLoot(76, 119.60, 1.67, 122.28);
+		l.AddLoot(76, 118.40, 1.67, 122.28);
+		l.AddLoot(76, 119.60, 2.30, 122.28);
+		l.AddLoot(76, 118.40, 2.30, 122.28);
+		l.AddLoot(76, 119.60, 2.95, 122.28);
+		l.AddLoot(76, 118.40, 2.95, 122.28);
+		l.AddLoot(76, 122.20, 1.67, 122.28);
+		l.AddLoot(76, 121.00, 1.67, 122.28);
+		l.AddLoot(76, 122.20, 2.30, 122.28);
+		l.AddLoot(76, 121.00, 2.30, 122.28);
+		l.AddLoot(76, 122.20, 2.95, 122.28);
+		l.AddLoot(76, 121.00, 2.95, 122.28);
+		l.AddLoot(76, 99.00, 3.40, 119.00);
+		l.AddQuestSpot("DFB_SteelPlate", 101.00, 2.34, 103.90);
+		l.AddLoot(76, 100.40, 2.34, 103.90);
+		l.AddLoot(76, 101.65, 2.34, 103.90);
+		l.AddLoot(76, 123.50, 1.55, 114.30);
 		l.AddStart(11, 41);
 		l.AddStart(19, 41);
 		l.AddStart(11, 47.4);
@@ -1019,9 +1067,9 @@ class DFB_LayoutData
 		n.Row("000000000e000d7ffffe000070007ffffffe07ffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
 		n.Row("000000000e007ffffffe000070007ffffffe07ffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
 		n.Row("000000000e007fea1ffe000070003ffffffe07ffffff0000000000000007fffffffffffe00000000000000000000000000007e060607e00400e07ffe0000000000000000");
-		n.Row("000000000e007fea5ffe000070003ffffff807ffffffe0000000000000047ffffffffffe00000000000000000000000000007fffffffe00400e07ffe0000000000000000");
-		n.Row("000000000e000fe01ffe000070003c30c3f807ffffffe0000000000000047fe3fffe7ffe00000000000000000000000000003fffffffc007fffffffe0000000000000000");
-		n.Row("000000000e000fe01ffe000070003c30c3fe07e07e03e0000000000000047fe3fffe1ffe00000000000000000000000000003fffffffc007fffffe060000000000000000");
+		n.Row("000000000e007fea5ffe000070003ffffff807ffffffe0000000000000047ffffffffe3e00000000000000000000000000007fffffffe00400fffffe0000000000000000");
+		n.Row("000000000e000fe01ffe000070003c30c3f807ffffffe0000000000000047fe3fffe7e3e00000000000000000000000000003fffffffc007fffffffe0000000000000000");
+		n.Row("000000000e000fe01ffe000070003c30c3fe07e07e03e0000000000000047fe3fffe1e3e00000000000000000000000000003fffffffc007fffffe060000000000000000");
 		n.Row("000000000e000ffffffe000070003c30c3fe07e07e03e0000000000000047fe3ffff9ffc00000000000000000000000000003fffffffc007fffffe060000000000000000");
 		n.Row("000000000e000fffffce000070003ffffffe07ffffffe000000000000007ffe3fffffffc00000000000000000000000000003fffffffc007fffffffe0000000000000000");
 		n.Row("000000000e007fffffce000070003ffffffe07ffffffe000000000000007f9fffffff9fc00000000000000000000000000003f1f0fc7c007fffffffe0000000000000000");
@@ -1082,10 +1130,10 @@ class DFB_LayoutData
 		n.Row("000000007ffe7ffffe7ffffffffffffe7c0700e03e7fffffffffffe07ffffffc1861fff8607fffffffc00100000000000703fffff8f20003ff8ffe7fe0e0000000000000");
 		n.Row("000000007ffffffffe7ffffffffffffe7c0700e03fffc1fe7ffffe607ffffffc1861fff8607ffff8ffc00100000000000703fffffff20003ff8ffe70e0e0000000000000");
 		n.Row("000000007ffffffffe7ffffff03ffffe7fffffffffffc1fe000000007ffffffc187fffffe07ffff8ffc0010000000000070381fffffe0003ff8ff270e0e0000000000000");
-		n.Row("000000007ffffffffe7ffffff03ffffe7ffffffffe7ffffe000000007ffffffc187fffffe07ffff8ffe0010000000000070381fffffe0003ff8ff270c0e0000000000000");
-		n.Row("000000003ffffffffe3deffffe7b9ffe7ffffffffe7ffffe000000007ffffffc187fffffe07ffff8ffe0070000000000070381fffffe0003ff8ffff0c0e0000000000000");
-		n.Row("000000003ffffffffe030041fe0400c27ffffffffe7ffffe000000007ffffffc187ff0ffe07ffff8ffe00700000000000703fffffff20003fffffff0c0e0000000000000");
-		n.Row("000000003ffffffffe07e0fdfe0fc1fa7c0700e03e7ffffe000000007ff81e7c187ff0ffe07ffff8ffe00700000000000703fffffff20003fffff81fc0e0000000000000");
+		n.Row("000000007ffffffffe7ffffff03ffffe7ffffffffe7ffffe000000007ffffffc187fffffc07ffff8ffe0010000000000070381fffffe0003ff8ff270c0e0000000000000");
+		n.Row("000000003ffffffffe3deffffe7b9ffe7ffffffffe7ffffe000000007ffffffc187fffffc07ffff8ffe0070000000000070381fffffe0003ff8ffff0c0e0000000000000");
+		n.Row("000000003ffffffffe030041fe0400c27ffffffffe7ffffe000000007ffffffc187ff0ffc07ffff8ffe00700000000000703fffffff20003fffffff0c0e0000000000000");
+		n.Row("000000003ffffffffe07e0fdfe0fc1fa7c0700e03e7ffffe000000007ff81e7c187ff0ffc07ffff8ffe00700000000000703fffffff20003fffff81fc0e0000000000000");
 		n.Row("00000000379efbdf7e07e0fdfe0fc1fa7c0700e03e7ffffe000000007ff81e7c187fffffc07ffffffce00700000000000703fffffff20003fff81fffc0e0000000000000");
 		n.Row("00000000379efbdf7e3f87f1fe7f0fe27c0700e03e7ffffe000000007ffffe7c1861ffffc07ffffffce00700000000000703ff81fff20003fff81fffc0e0000000000000");
 		n.Row("0000000034028a51603f87f1fe7f0fe27c0700e03e7ffffe000000007ffffe7e1861ffffc07ffffffce00700000000000703ff81fffe0007ffffffe0e0e0000000000000");
@@ -1201,47 +1249,47 @@ class DFB_LayoutData
 		n.Row("00000780007f00fc03f00fe7fffffffffffffffffffffffffffffffffffffffffffffe000000000000007ffffffffffffffe000000000000000000000000000000000000");
 		n.Row("00000780007f00fc03f00fe7fffffffffffffffffffffffffffffffffffffffffffffe000000000000007ffffffffffffffe000000000000000000000000000000000000");
 		n.Row("00000780007fffffffffffe7ffffffffe7fffffffffffffffffffffffffffffffffffe00000000000000300000000000000043fffff001ffe7fffffffffe000000000000");
-		n.Row("00000780007fffffffffffe7ffffffffffffffffffffffffffff9fff9ffff9fff9ff9e0000000000000030000000000000007fffffffffffe7fffffffffe000000000000");
-		n.Row("00000780007fffffffffffe781ffffffffe000001800000000000000000000000000000000000000000079ffffffffffff9e7ffe07ffffffe7fff81fff80000000000000");
-		n.Row("00000780007fffffffffffe781ffffffffe000001800000000000000000000000000000000000000000079fffffffc7fff9e7ffe07ffffffe600f81fff80000000000000");
-		n.Row("00000780007fffffffffffe781bdffffffe007ffffffe00000000000000000000000000000000000000079fe3ffffc7fff9e7fffffffffffe6f0ffffff80000000000000");
-		n.Row("00000780007fffffffffffe781bdffffe7e007ffffffe00000000000000000000000000000000000000079f03ffffc7fff9e7fffffffffffe6f0ffffff80000000000000");
-		n.Row("00000780007f00fc03f00fe781ffffffffe007ffffffe00000000000000000000000000000000000000079f03ffffc7fff9e3fffffffffffe6f0ffffff80000000000000");
-		n.Row("00000780007f00fc03f00fe781ffc3ffffe007ffffffe00000000000000000000000000000000000000079f03ffffffffffe3fffffffffffe6f7fff81f80000000000000");
-		n.Row("00000780007fffffffffffffffffc3ffffe007ffffffe00000000000000000000000000000000000000079f0fffffffffffe7ffffffff1ffe7fffff81ffe43fc0e000000");
-		n.Row("00000780007fffffffffffffffffc3ffffe0067fffffe00000000000000000000000000000000000000079fffffffffffffe7f0ffe7ff1ffe7fffff81ffe43fffe000000");
-		n.Row("00000780007fffffffffffe7ffffc3ffffe0067fffffe00000000000000000000000000000000000000079fffffffffffffe7f0ffe7ff1ff87fffff81ffe43fffc000000");
-		n.Row("00000780007fffffffffffe7ffffffffffe0067fffffe00000000000000000000000000000000000000079fffffffff0ff9e7f0ffe7ff1ff87fffffffffe43fffc000000");
-		n.Row("00000780007fffffffffffe7ffffffbdffe0067fffffe00000000000000000000000000000000000000079fffffffff0ff9e7f0ffe7ff1ff87fffffffffe7ffffc000000");
-		n.Row("00000780007fffffffffffe7ffffffbdffe007ffffffe00000000000000000000000000000000000000079fffffffff0ff9e7ffffe7ff1ff87fffffffffe7ffffc000000");
-		n.Row("00000780007f00fc03f00fe7fffffffff86007ffffffe00000000000000000000000000000000000000079fffffffff0ff9e7ffffe7fffffe7fffffffffe7ffffc000000");
-		n.Row("00000780007f00fc03f00fe7fffffffff86007ffffffe00000000000000000000000000000000000000079fffff00fffff9e7fffffffffffe7fffffffffe7ffffe000000");
-		n.Row("00000780007fffffffffffe7fffffffff86007ffffffe00000000000000000000000000000000000000079ff81f00fffff9e7fff3ffc3fffe7fffffffffe7ffffe000000");
-		n.Row("00000780007fffffffffffe7fc3f9ffff86007ffffffe00000000000000000000000000000000000000079ff81f00fffff9e7fff3ffc3fffe7fffffffffe7ffffe000000");
-		n.Row("00000780007fffffffffffe7fc3fffffffe007ffffffe00000000000000000000000000000000000000079ffbdf00fffff9e7fff3ffc3fffe7fffffffffe7ffffe000000");
-		n.Row("00000780007fffffffffffe7fc3fffffffe007ffffffe00000000000000000000000000000000000000079ffbdf00fffff9e7f0f3ffc3fffe7fffffffffe7ffffe000000");
-		n.Row("0000079ffe7fffffffffffe7fc39ffffffe007ffffffe00000000000000000000000000000000000000079ffbdf00ffe7f9fff0f3ffc3ffffffffffffffffffffe000000");
-		n.Row("000007ffffffffffffffffe7fffffffff0e007ffffffe00000000000000000000000000000000000000079ffbdf00ffe7f9fff0ffffc3ffffffffffffffffffffe000000");
-		n.Row("000007ffffff00fc03f00fe7fffffffff0e007ffffffe00000000000000000000000000000000000000079fffff00ffe7f9e7f0ffffffff807fffffffffe7ffffe000000");
-		n.Row("0000079ffe7f00fc03f00fe7fffffffff0e007ffffffe00000000000000000000000000000000000000079fffffffffe7f9e7ffffffffff807fffffffffe7ffffe000000");
-		n.Row("00000000007fffffffffffe7fffffffff0e007ffffffe00000000000000000000000000000000000000079fffffffffe7f9e7ffffe7ffff807fffffffffe7ffffe000000");
-		n.Row("00000000007fffffffffffe79fffffffffe007ffffffe00000000000000000000000000000000000000079fffffffffe7f9e7ffffe7ffff807fffffffffe7ffffe000000");
-		n.Row("00000000007fffffffffffe79fffffffffe007ffffffe00000000000000000000000000000000000000079ffffffffffff9e7ffffe7ffff8040ffffffffe7ffffe000000");
-		n.Row("000000000043ffffffffffe7fffff81fffe007ff81ffe00000000000000000000000000000000000000079e7fffffffffffe7ffffe7fffffe40ffffff0fe7ffffe000000");
-		n.Row("000000000043fffffffffe0000000000000007ff81ffe00000000000000000000000000000000000000079e7fffffffffffe7ffffe7fffffc40ffffff0fe7ffffe000000");
-		n.Row("000000000043fffffffffe0000000000000007ff81ffe00000000000000000000000000000000000000079e7fffffffffffe7f0ffe7fffffc40ffffff0fe7ffffe000000");
-		n.Row("000000000043fffffffffe0000000000000000000000000000000000000000000000000000000000000079e7ffffff0ffffe7f0fffffffffc40ffffff0fe7ffffe000000");
-		n.Row("00000000007fffe0fffffe0000000000000000000000000000000000000000000000000000000000000079ffffffff0fff9e7f0fffffffffc40ffffffff87ffffe000000");
-		n.Row("00000000000000000000000000000000000000000000000000000000000000000000000000000000000079ffffffff0fff9e7f0fffffffffc7fffffffff87e0ffe000000");
-		n.Row("00000000000000000000000000000000000000000000000000000000000000000000000000000000000079fffe7fff0fff9e7fffd81ffc3fc7fffffffff87e0ffe000000");
-		n.Row("00000000000000000000000000000000000000000000000000000000000000000000000000000000000079fffe1fffffff9e3fffd81ffc3fe7fc0ffffff8000000000000");
-		n.Row("00000000000000000000000000000000000000000000000000000000000000000000000000000000000079ffff9fffffff9e3fffd81ffc3fe7fc0fff80fe000000000000");
-		n.Row("000000000000000000000000000000000000000000000000000000000000000000000000000000000000780000000000000c7fffdffffc3fe7fc0fff80fe000000000000");
-		n.Row("000000000000000000000000000000000000000000000000000000000000000000000000000000000000780000000000000c7fffdfffffffe7fc0e0780fe000000000000");
-		n.Row("00000000000000000000000000000000000000000000000000000000000000000000000000000000000079fffffffffffffe607fdffffffe07fc0e0780fe000000000000");
-		n.Row("0000000000000000000000000000000000000000000000000000000000000000000000000000000000007ffffffffffffffe6f7ffffffffe07fffe0780fe000000000000");
-		n.Row("0000000000000000000000000000000000000000000000000000000000000000000000000000000000007ffffffffffffffe6f7ffffffffe07fffe0780fe000000000000");
-		n.Row("00000000000000000000000000000000000000000000000000000000000000000000000000000000000079fffffffffffffe6f7fffe7fffe07ffffff80fe000000000000");
+		n.Row("00000780007fffffffffffe7ffffffffffffffffffffffffffff9f9fff9ffffff9ff9e0000000000000030000000000000007fffffffffffe7fffffffffe000000000000");
+		n.Row("00000780007fffffffffffe781ffffffffe00000180000000000000000003c000000000000000000000079ffffffffffff9e7ffe07ffffffe7fff81fff80000000000000");
+		n.Row("00000780007fffffffffffe781ffffffffe00000180000000000000000003c000000000000000000000079fffffffc7fff9e7ffe07ffffffe600f81fff80000000000000");
+		n.Row("00000780007fffffffffffe781bdffffffe007ffffffe000000000607ffffffffffe000000000000000079fe3ffffc7fff9e7fffffffffffe6f0ffffff80000000000000");
+		n.Row("00000780007fffffffffffe781bdffffe7e007ffffffe000000000607e07ffe07fe2000000000000000079f03ffffc7fff9e7fffffffffffe6f0ffffff80000000000000");
+		n.Row("00000780007f00fc03f00fe781ffffffffe007ffffffe0000000007ffe07ffe07fe2000000000000000079f03ffffc7fff9e3fffffffffffe6f0ffffff80000000000000");
+		n.Row("00000780007f00fc03f00fe781ffc3ffffe007ffffffe0000000007fffffffffffe2000000000000000079f03ffffffffffe3fffffffffffe6f7fff81f80000000000000");
+		n.Row("00000780007fffffffffffffffffc3ffffe007ffffffe0000000007fffffffffffe2000000000000000079f0fffffffffffe7ffffffff1ffe7fffff81ffe43fc0e000000");
+		n.Row("00000780007fffffffffffffffffc3ffffe0067fffffe0000000007ffffffffffff0000000000000000079fffffffffffffe7f0ffe7ff1ffe7fffff81ffe43fffe000000");
+		n.Row("00000780007fffffffffffe7ffffc3ffffe0067fffffe0000000007ffffffffffff0000000000000000079fffffffffffffe7f0ffe7ff1ff87fffff81ffe43fffc000000");
+		n.Row("00000780007fffffffffffe7ffffffffffe0067fffffe0000000007ffffffffffff0000000000000000079fffffffff0ff9e7f0ffe7ff1ff87fffffffffe43fffc000000");
+		n.Row("00000780007fffffffffffe7ffffffbdffe0067fffffe0000000007ffffffffffff0000000000000000079fffffffff0ff9e7f0ffe7ff1ff87fffffffffe7ffffc000000");
+		n.Row("00000780007fffffffffffe7ffffffbdffe007ffffffe0000000007ffffffffffffe000000000000000079fffffffff0ff9e7ffffe7ff1ff87fffffffffe7ffffc000000");
+		n.Row("00000780007f00fc03f00fe7fffffffff86007ffffffe0000000007ffffffffffffe000000000000000079fffffffff0ff9e7ffffe7fffffe7fffffffffe7ffffc000000");
+		n.Row("00000780007f00fc03f00fe7fffffffff86007ffffffe0000000007ffffffffffffe000000000000000079fffff00fffff9e7fffffffffffe7fffffffffe7ffffe000000");
+		n.Row("00000780007fffffffffffe7fffffffff86007ffffffe0000000007fe000000007fe000000000000000079ff81f00fffff9e7fff3ffc3fffe7fffffffffe7ffffe000000");
+		n.Row("00000780007fffffffffffe7fc3f9ffff86007ffffffe0000000007fe000000007e0000000000000000079ff81f00fffff9e7fff3ffc3fffe7fffffffffe7ffffe000000");
+		n.Row("00000780007fffffffffffe7fc3fffffffe007ffffffe0000000001fe000000007e0000000000000000079ffbdf00fffff9e7fff3ffc3fffe7fffffffffe7ffffe000000");
+		n.Row("00000780007fffffffffffe7fc3fffffffe007ffffffe00000000007e000000007e0000000000000000079ffbdf00fffff9e7f0f3ffc3fffe7fffffffffe7ffffe000000");
+		n.Row("0000079ffe7fffffffffffe7fc39ffffffe007ffffffe00000000007e000000007e0000000000000000079ffbdf00ffe7f9fff0f3ffc3ffffffffffffffffffffe000000");
+		n.Row("000007ffffffffffffffffe7fffffffff0e007ffffffe00000000007e000000007fe000000000000000079ffbdf00ffe7f9fff0ffffc3ffffffffffffffffffffe000000");
+		n.Row("000007ffffff00fc03f00fe7fffffffff0e007ffffffe00000000007e000000007fe000000000000000079fffff00ffe7f9e7f0ffffffff807fffffffffe7ffffe000000");
+		n.Row("0000079ffe7f00fc03f00fe7fffffffff0e007ffffffe00000000063e000000007fe000000000000000079fffffffffe7f9e7ffffffffff807fffffffffe7ffffe000000");
+		n.Row("00000000007fffffffffffe7fffffffff0e007ffffffe00000000063e00000000606000000000000000079fffffffffe7f9e7ffffe7ffff807fffffffffe7ffffe000000");
+		n.Row("00000000007fffffffffffe79fffffffffe007ffffffe00000000063e000000006f6000000000000000079fffffffffe7f9e7ffffe7ffff807fffffffffe7ffffe000000");
+		n.Row("00000000007fffffffffffe79fffffffffe007ffffffe00000000063e000000006f6000000000000000079ffffffffffff9e7ffffe7ffff8040ffffffffe7ffffe000000");
+		n.Row("000000000043ffffffffffe7fffff81fffe007ff81ffe0000000007fe000000006f6000000000000000079e7fffffffffffe7ffffe7fffffe40ffffff0fe7ffffe000000");
+		n.Row("000000000043fffffffffe0000000000000007ff81ffe0000000007fe000000006f6000000000000000079e7fffffffffffe7ffffe7fffffc40ffffff0fe7ffffe000000");
+		n.Row("000000000043fffffffffe0000000000000007ff81ffe0000000007fe000000007fe000000000000000079e7fffffffffffe7f0ffe7fffffc40ffffff0fe7ffffe000000");
+		n.Row("000000000043fffffffffe000000000000000000000000000000007ffffffffffffe000000000000000079e7ffffff0ffffe7f0fffffffffc40ffffff0fe7ffffe000000");
+		n.Row("00000000007fffe0fffffe000000000000000000000000000000007ffffffffffffe000000000000000079ffffffff0fff9e7f0fffffffffc40ffffffff87ffffe000000");
+		n.Row("0000000000000000000000000000000000000000000000000000007ffffffffffffe000000000000000079ffffffff0fff9e7f0fffffffffc7fffffffff87e0ffe000000");
+		n.Row("0000000000000000000000000000000000000000000000000000001ffffffffffffe000000000000000079fffe7fff0fff9e7fffd81ffc3fc7fffffffff87e0ffe000000");
+		n.Row("0000000000000000000000000000000000000000000000000000001ffffffffffff8000000000000000079fffe1fffffff9e3fffd81ffc3fe7fc0ffffff8000000000000");
+		n.Row("0000000000000000000000000000000000000000000000000000001fffffffffffe0000000000000000079ffff9fffffff9e3fffd81ffc3fe7fc0fff80fe000000000000");
+		n.Row("0000000000000000000000000000000000000000000000000000001fffffffffffe00000000000000000780000000000000c7fffdffffc3fe7fc0fff80fe000000000000");
+		n.Row("0000000000000000000000000000000000000000000000000000007ffffffffffff80000000000000000780000000000000c7fffdfffffffe7fc0e0780fe000000000000");
+		n.Row("00000000000000000000000000000000000000000000000000000007fffffffffffe000000000000000079fffffffffffffe607fdffffffe07fc0e0780fe000000000000");
+		n.Row("00000000000000000000000000000000000000000000000000000007fc3fff07fffe00000000000000007ffffffffffffffe6f7ffffffffe07fffe0780fe000000000000");
+		n.Row("00000000000000000000000000000000000000000000000000000007fc03ff07fffe00000000000000007ffffffffffffffe6f7ffffffffe07fffe0780fe000000000000");
+		n.Row("00000000000000000000000000000000000000000000000000000007fc03ff06003e000000000000000079fffffffffffffe6f7fffe7fffe07ffffff80fe000000000000");
 		n.Row("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
 	}
 }

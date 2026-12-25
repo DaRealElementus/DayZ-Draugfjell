@@ -24,7 +24,13 @@ enum DFB_StationKind
 	LOCKER,
 	EXIT,
 	HATCH,
-	TRAM
+	TRAM,
+	RADIO,
+	ROOF,
+	BREACH,
+	MASKS,
+	VENT,
+	CASK
 }
 
 class DFB_Room
