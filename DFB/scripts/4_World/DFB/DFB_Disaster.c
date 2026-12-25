@@ -5,7 +5,7 @@ class DFB_Disaster
 	static const int OPEN = 0;
 	static const int PLATED = 1;
 	static const int BOLTED = 2;
-	static const float FLIGHT = 26;		// length of the helicopter sound
+	static const float FLIGHT = 26;		// seconds until the impact in dfb_heli.ogg, see tools/sounds.py
 
 	protected DFB_Core m_Core;
 	protected DFB_Instance m_Inst;
@@ -19,6 +19,7 @@ class DFB_Disaster
 	protected ref map<PlayerBase, float> m_Dose = new map<PlayerBase, float>;
 	protected float m_Inbound = -1;
 	protected bool m_Warned;
+	protected float m_Howl;
 
 	void DFB_Disaster(DFB_Core core, DFB_Instance inst)
 	{
@@ -150,6 +151,7 @@ class DFB_Disaster
 	protected void Impact()
 	{
 		m_Inbound = -1;
+		m_Howl = 5;
 		vector mid = PadCenter();
 		array<PlayerBase> people = new array<PlayerBase>;
 		m_Core.PlayersInside(people);
@@ -247,21 +249,31 @@ class DFB_Disaster
 		return n == "pad" || n == "m5" || n == "m6" || n == "s2" || n == "p2" || n == "c8" || n == "car2";
 	}
 
+	//! ten times a second, so that the explosion lands on the impact in the sound
+	void TickFlight(float dt)
+	{
+		if (m_Howl > 0)
+		{
+			// let the wreck settle before the horde answers
+			m_Howl -= dt;
+			if (m_Howl <= 0)
+				m_Core.CueAll(DFB_Cue.HOWL);
+		}
+		if (m_Inbound < 0)
+			return;
+		m_Inbound += dt;
+		if (!m_Warned && m_Inbound > FLIGHT - 4.2)
+		{
+			m_Warned = true;
+			m_Core.TellAll("Mayday, mayday. Something has hold of the tail rotor.");
+		}
+		if (m_Inbound >= FLIGHT)
+			Impact();
+	}
+
 	// ------------------------------------------------------------------ once a second
 	void Tick(float dt, array<PlayerBase> inside)
 	{
-		if (m_Inbound >= 0)
-		{
-			m_Inbound += dt;
-			if (!m_Warned && m_Inbound > 18)
-			{
-				m_Warned = true;
-				m_Core.TellAll("Mayday, mayday. Something has hold of the tail rotor.");
-				m_Core.CueAll(DFB_Cue.ALARM);
-			}
-			if (m_Inbound >= FLIGHT)
-				Impact();
-		}
 		if (m_Core.m_State.stage == DFB_Stage.BREACH)
 			TickHoles(dt);
 		TickRadiation(dt, inside);
@@ -346,6 +358,7 @@ class DFB_Disaster
 	void Reset()
 	{
 		m_Dose.Clear();
+		m_Howl = 0;
 		m_Inbound = -1;
 	}
 }

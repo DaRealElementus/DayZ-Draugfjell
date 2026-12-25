@@ -1,6 +1,8 @@
 // Sounds everybody hears wherever they are: the bunker's intercom, the helicopter, the horde.
 class DFB_Cue
 {
+	protected static float s_HeliUntil;		// client: the helicopter sound has the crash in it
+
 	static const int CHIME = 0;
 	static const int POWERUP = 1;
 	static const int POWERDOWN = 2;
@@ -49,9 +51,16 @@ class DFB_Cue
 		string set = SoundSet(id);
 		if (set == "")
 			return;
-		EffectSound snd = SEffectManager.PlaySoundOnObject(set, player);
-		if (snd)
-			snd.SetAutodestroy(true);
+		float now = g_Game.GetTickTime();
+		if (id == HELI)
+			s_HeliUntil = now + 34;
+		// whoever came in after the call has not heard the flight and gets the impact alone
+		if (id != CRASH || now > s_HeliUntil)
+		{
+			EffectSound snd = SEffectManager.PlaySoundOnObject(set, player);
+			if (snd)
+				snd.SetAutodestroy(true);
+		}
 		if (id != CRASH)
 			return;
 		float d = vector.Distance(player.GetPosition(), where);

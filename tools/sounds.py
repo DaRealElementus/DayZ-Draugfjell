@@ -49,11 +49,6 @@ def sounds(SND):
         a = t(26); up = np.minimum(1, (a/19)**2); bad = np.clip((a-18.5)/7, 0, 1); f = 10.4*(1-.35*bad)+1.6*bad*np.sin(2*np.pi*.9*a); ph = np.cumsum(f)/R; q = np.mod(ph, 1)
         blade = np.exp(-q*7)*np.sin(2*np.pi*62*q/10.4*1.0+.3)+np.exp(-q*14)*lp(rng.standard_normal(len(a)), 12)*2.2; whine = glide(1180-520*bad+60*bad*np.sin(2*np.pi*2.3*a))*.09+glide(2350-1000*bad)*.04
         x = (blade+whine+lp(rng.standard_normal(len(a)), 70)*1.3)*up; g = (np.mod(a, .5) < .25)*np.sin(2*np.pi*930*a)*.3*(bad > .05); return verb(fade(x+g*bad, .5, .05), 1.4, .25)[:len(a)]
-    def crash():
-        a = t(7); n = rng.standard_normal(len(a)); boom = glide(70*np.exp(-a*1.2)+22)*np.exp(-a*1.1)*2.2+lp(n, 28)*5*np.exp(-a*1.5)+n*np.exp(-a*16)
-        scr = sum(glide(f*(1-.12*a/7)+14*np.sin(2*np.pi*w*a)) for f, w in ((410, 5), (633, 7.3), (977, 3.1)))*np.exp(-((a-1.5)/.8)**2)*.45; x = boom+scr
-        for k in range(26): i = int((.7+5*rng.random()**1.6)*R); y = bang(int(rng.integers(0, 3)))*rng.uniform(.1, .5); x[i:i+len(y)] += y[:len(x)-i]
-        return verb(np.tanh(1.4*x), 3.5, .4)
     def voice(a, f0, seed):           # throat: buzzing pitch through two formants
         r = np.random.default_rng(seed); f = f0*(1+.05*np.sin(2*np.pi*r.uniform(3, 6)*a)+.4*np.sin(np.pi*np.clip(a/a[-1], 0, 1))); p = 2*np.pi*np.cumsum(f)/R; b = np.tanh(4*np.sin(p)+2*np.sin(.5*p)); h = lp(b, 14)-lp(b, 70); return h+.25*lp(r.standard_normal(len(a)), 5)*np.abs(h)
     def howl():
@@ -71,7 +66,15 @@ def sounds(SND):
         for i in (rng.random(rate)*(len(x)-300)).astype(int): x[i:i+len(q)] += q
         return x
     def vent(): a = t(5.2); return loop(lp(rng.standard_normal(len(a)), 18)*2.2*(1+.12*np.sin(2*np.pi*7*a))+np.sin(2*np.pi*47*a)*.4+np.sin(2*np.pi*94*a)*.2)
-    S = {'chime': chime(), 'powerup': powerup(), 'powerdown': powerdown(), 'alarm': alarm(), 'radio': radio(), 'heli': heli(), 'crash': crash(), 'howl': howl(), 'horde': horde(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'vent': vent(), 'tram': tram(), 'bell': bell(), 'siren': siren(), 'bang1': bang(0), 'bang2': bang(1), 'bang3': bang(2), 'hum': hum(), 'break': breakd(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'roar': roar(), 'drone': drone()}
+    # the recording supplied for the mod: rotor from .4 s, something snaps at 2.6, impact at 6.8, debris until the end
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'helicopter_crash.ogg'), '-ac', '1', '-ar', str(R), '-f', 's16le', '-'], check=True, capture_output=True).stdout
+    clip = np.frombuffer(raw, '<i2')/32768.; clip = clip/np.abs(clip).max(); HIT = 6.8; FLIGHT = 26       # FLIGHT is also in DFB_Disaster.c
+    def flight():       # far rotors, heard through the rock, then the recording in one piece so that the impact has no gap
+        far = lp(heli(), 40); i = int((FLIGHT-HIT)*R); x = np.zeros(i+len(clip)); a = np.arange(len(far))/R
+        far = far/np.maximum(.05, np.minimum(1, a/19))**1.35      # audible from the start, still growing
+        x[:len(far)] = far/np.abs(far[:i]).max()*.4*np.clip((FLIGHT-HIT+3-a)/2.6, 0, 1); x[i:] += clip; return x
+    def impact(): y = clip[int((HIT-.05)*R):].copy(); y[:1500] *= np.linspace(0, 1, 1500); return y
+    S = {'chime': chime(), 'powerup': powerup(), 'powerdown': powerdown(), 'alarm': alarm(), 'radio': radio(), 'heli': flight(), 'crash': impact(), 'howl': howl(), 'horde': horde(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'vent': vent(), 'tram': tram(), 'bell': bell(), 'siren': siren(), 'bang1': bang(0), 'bang2': bang(1), 'bang3': bang(2), 'hum': hum(), 'break': breakd(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'roar': roar(), 'drone': drone()}
     for k, x in S.items():
         x = np.asarray(x, float); x = x/np.abs(x).max()*.85
         w = os.path.join(SND, k+'.wav')

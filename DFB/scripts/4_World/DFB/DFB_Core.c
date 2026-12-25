@@ -178,6 +178,7 @@ class DFB_Core
 			intro.Tick(step);
 		TickStations(step);
 		TickRide(step);
+		m_Disaster.TickFlight(step);
 
 		m_Slow += step;
 		if (m_Slow < 1)
@@ -813,7 +814,6 @@ class DFB_Core
 		}
 		SetStage(DFB_Stage.BREACH);
 		TellAll("The helicopter came through the roof. Three ruptures, gas, no power, and something hot in the wreck. Steel plates, a wrench, masks.");
-		CueAll(DFB_Cue.HOWL);
 	}
 
 	protected bool VentReady()
