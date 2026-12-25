@@ -122,11 +122,14 @@ class Lod:
         self.sel.setdefault(name, (set(), set()))[0].add(len(self.pts)-1)
 
     def dump(self):
+        # DayZ wants the corners the other way round, and the stored normals pointing INTO the solid (measured on Bohemia's samples, all LODs).
+        # Everything above works with outward normals, the turn happens only here.
+        nor = [(-n[0], -n[1], -n[2]) for n in self.nor]; faces = [(f[0][::-1], f[1], f[2], f[3][::-1] if f[3] else f[3]) for f in self.faces]
         o = [struct.pack('<4sIIIIII', b'P3DM', 28, 256, len(self.pts), len(self.nor), len(self.faces), 0)]
         o += [struct.pack('<fffI', *p, 0) for p in self.pts]
-        o += [struct.pack('<fff', *n) for n in self.nor]
+        o += [struct.pack('<fff', *n) for n in nor]
         nv = 0
-        for idx, t, m, _ in self.faces:
+        for idx, t, m, _ in faces:
             o.append(struct.pack('<I', len(idx))); nv += len(idx)
             for q in range(4):
                 o.append(struct.pack('<IIff', *(idx[q] if q < len(idx) else (0, 0, 0, 0))))
@@ -143,9 +146,9 @@ class Lod:
             tag('#Property#', k.encode().ljust(64, b'\0')+v.encode().ljust(64, b'\0'))
         if self.mass:
             tag('#Mass#', struct.pack('<%df' % len(self.pts), *([self.mass/len(self.pts)]*len(self.pts))))
-        tag('#UVSet#', struct.pack('<I', 0)+b''.join(struct.pack('<ff', i[2], i[3]) for idx, _, _, _ in self.faces for i in idx))
+        tag('#UVSet#', struct.pack('<I', 0)+b''.join(struct.pack('<ff', i[2], i[3]) for idx, _, _, _ in faces for i in idx))
         if self.res < 1e12:
-            tag('#UVSet#', struct.pack('<I', 1)+b''.join(struct.pack('<ff', *t) for f in self.faces for t in f[3]))
+            tag('#UVSet#', struct.pack('<I', 1)+b''.join(struct.pack('<ff', *t) for f in faces for t in f[3]))
         tag('#EndOfFile#', b'')
         o.append(struct.pack('<f', self.res))
         return b''.join(o)

@@ -19,7 +19,7 @@ def visual(path):
         if n == b'#UVSet#' and struct.unpack_from('<I', d, o)[0] == 1: uv2 = struct.unpack_from('<%df' % ((sz-4)//4), d, o+4)
         if n == b'#EndOfFile#': break
         o += sz
-    return pts, nor, F, uv2
+    return pts, [(-a, -b, -c) for a, b, c in nor], F, uv2         # stored pointing inwards, see p3d.py
 
 
 CRASH = os.environ.get('CRASH') == '1'
