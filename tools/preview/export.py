@@ -28,7 +28,7 @@ def main(out):
         c = ((a[0]+a[2])/2, 0, (a[1]+a[3])/2); P.append(('dfb_area_'+n, c, 0)); i = 0
         while os.path.exists(os.path.join(MOD, 'dfb_set_%s_%d.p3d' % (n, i))): P.append(('dfb_set_%s_%d' % (n, i), c, 0)); i += 1
     for m, a, x, z, yaw, *_ in L.STATIONS: P.append(('dfb_'+m, (x, L.floor_y(a, x, z), z), yaw))
-    for a, x, z in L.LAMPS: t = L.FLOOR[a]+L.AREAS[a][4]; P.append(('dfb_lamp', (x, (4.4 if t > 5.5 or a == 'chapel' else t)-.02, z), 0))
+    for a, x, z in L.LAMPS: t = L.AREAS[a][4]; P.append(('dfb_lamp', (x, L.FLOOR[a]+(4.4 if t > 5.5 or a == 'chapel' else t)-.02, z), 0))
     for a, b, x, z, ax, w, k in L.PORTALS:
         if k == 'open': continue
         A = L.AREAS[a]; c = ((A[0]+A[2])/2-x, (A[1]+A[3])/2-z); yaw = (90 if c[0] > 0 else 270) if ax == 'x' else (0 if c[1] > 0 else 180); P.append(('dfb_tramdoor' if k == 'tram' else 'dfb_door', (x, L.floor_y(a, x, z), z), 0 if k == 'tram' else yaw))

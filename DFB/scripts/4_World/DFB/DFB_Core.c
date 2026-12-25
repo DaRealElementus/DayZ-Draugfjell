@@ -132,8 +132,8 @@ class DFB_Core
 	{
 		float lx = DFB_LayoutData.MAX_X - DFB_LayoutData.MIN_X;
 		float lz = DFB_LayoutData.MAX_Z - DFB_LayoutData.MIN_Z;
-		vector mid = m_Bunker.m_Origin + Vector(DFB_LayoutData.MIN_X + lx * 0.5, 4, DFB_LayoutData.MIN_Z + lz * 0.5);
-		AddTrigger(mid, Vector(lx + 6, 22, lz + 6), DFB_Config.Get().bunkerEyeAccommodation);
+		vector mid = m_Bunker.m_Origin + Vector(DFB_LayoutData.MIN_X + lx * 0.5, (DFB_LayoutData.MIN_Y + DFB_LayoutData.MAX_Y) * 0.5, DFB_LayoutData.MIN_Z + lz * 0.5);
+		AddTrigger(mid, Vector(lx + 6, DFB_LayoutData.MAX_Y - DFB_LayoutData.MIN_Y + 4, lz + 6), DFB_Config.Get().bunkerEyeAccommodation);
 		if (m_Intros.Count() == 0)
 			return;
 		vector im = DFB_SiteData.ToVector(m_Site.intro) + Vector(23, 2, 5 + DFB_LayoutData.INTRO_PITCH * (DFB_LayoutData.INTRO_SLOTS - 1) * 0.5);
@@ -844,7 +844,7 @@ class DFB_Core
 	{
 		DFB_SpawnJob job = new DFB_SpawnJob();
 		job.m_Type = "DFB_Hulk";
-		job.m_Pos = m_Bunker.m_Layout.m_Areas.Get(LabArea()).Center() + "4 0.05 0";
+		job.m_Pos = m_Bunker.m_Layout.m_Areas.Get(LabArea()).FloorCenter() + "4 0.05 0";
 		if (!m_Bunker.m_Nav.Free(job.m_Pos))
 			job.m_Pos = m_Bunker.FreePoint(LabArea(), 3);
 		job.m_Target = m_Director.NearestPlayer(job.m_Pos);
@@ -862,7 +862,7 @@ class DFB_Core
 		DFB_Station burner = m_Bunker.Station(DFB_StationKind.INCINERATOR, 0);
 		if (burner && burner.m_Timer > 0)
 			return;
-		vector lab = m_Bunker.m_Layout.m_Areas.Get(LabArea()).Center();
+		vector lab = m_Bunker.m_Layout.m_Areas.Get(LabArea()).FloorCenter();
 		if (m_Director.NearestPlayerDistance(lab) < 60)
 			SpawnHulk();
 	}

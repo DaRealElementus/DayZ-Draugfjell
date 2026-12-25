@@ -130,11 +130,6 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_area_s3.p3d";
 	};
-	class DFB_Set_s3_0: DFB_SetBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_set_s3_0.p3d";
-	};
 	class DFB_Area_t3: DFB_AreaBase
 	{
 		scope = 1;
@@ -264,11 +259,6 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_area_c2.p3d";
-	};
-	class DFB_Set_c2_0: DFB_SetBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_set_c2_0.p3d";
 	};
 	class DFB_Area_c3: DFB_AreaBase
 	{
@@ -490,11 +480,6 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_area_c11.p3d";
 	};
-	class DFB_Set_c11_0: DFB_SetBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_set_c11_0.p3d";
-	};
 	class DFB_Area_c12: DFB_AreaBase
 	{
 		scope = 1;
@@ -594,6 +579,36 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_area_airlock.p3d";
+	};
+	class DFB_Area_sh_s: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_sh_s.p3d";
+	};
+	class DFB_Area_sh_w: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_sh_w.p3d";
+	};
+	class DFB_Area_sh_n: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_sh_n.p3d";
+	};
+	class DFB_Area_sh_e: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_sh_e.p3d";
+	};
+	class DFB_Area_pit: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_pit.p3d";
+	};
+	class DFB_Set_pit_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_pit_0.p3d";
 	};
 	class DFB_Area_laba: DFB_AreaBase
 	{
@@ -714,6 +729,11 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_area_m4.p3d";
+	};
+	class DFB_Area_m3: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_m3.p3d";
 	};
 	class DFB_Area_i_ready: DFB_AreaBase
 	{

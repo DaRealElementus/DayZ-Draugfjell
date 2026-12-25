@@ -286,12 +286,27 @@ def shell(name, areas, portals, windows, cuts):
         if th == 'station':             # platform edge and vaulted ceiling panels
             box(m, (X0+W, -.02, Z1-.62), (X1-W, .015, Z1-.34), 'yellow', .004)
             for k in range(7): u = X0+4+k*(X1-X0-8)/6; box(m, (u-.17, top-.55, Z0+W), (u+.17, top, Z1-W), 'steel', .03)
+    # ---- ramps: tread strips and a handrail that follows the floor
+    if sl and not rock and th != 'tunnel':
+        lx = sl[0] == 'x'; o = cx if lx else cz; u0, u1 = sl[1]-o, sl[2]-o; S0, S1 = (Z0+W, Z1-W) if lx else (X0+W, X1-W); g = (lambda u: fl(u, 0)) if lx else (lambda u: fl(0, u)); at = (lambda u, y, v: (u, y, v)) if lx else (lambda u, y, v: (v, y, u))
+        n = int((u1-u0)/.6)
+        for k in range(n+1): u = u0+(u1-u0)*k/max(1, n); box(m, at(u-.03, g(u)-.03, S0+.3), at(u+.03, g(u)+.014, S1-.3), 'yellow' if k in (0, n) else 'plate', .004)
+        for v, d, hs in ((S0, 1, H['-z' if lx else '-x']), (S1, -1, H['+z' if lx else '+x'])):
+            p = u0
+            for ha, hb, *_ in sorted(hs)+[(u1, u1)]:
+                q = min(ha-.25, u1) if ha < u1 else u1
+                if q-p > .8:
+                    tube(m, [at(p, g(p)+.95, v+d*.07), at(q, g(q)+.95, v+d*.07)], .024, 'steel', 8); c = max(1, round((q-p)/1.8))
+                    for k in range(c): u = p+(k+.5)*(q-p)/c; tube(m, [at(u, g(u)+.95, v+d*.07), at(u, g(u)+.9, v)], .012, 'steel', 5)
+                p = max(p, hb+.25)
     # ---- wear: stains, blood, writing
     if th != 'car':
         area_ = (X1-X0)*(Z1-Z0); dens = 14 if room == L.LAB else 30 if room in (L.HALL, L.MED) else 50
         if th != 'rock' and th != 'tunnel':
             for _ in range(max(1, int(area_/dens))):
-                x, z = R.uniform(X0+.9, X1-.9), R.uniform(Z0+.9, Z1-.9); decal(m, (x, fl(x, z)+.004, z), (0, 1, 0), R.uniform(.7, 1.9), 0, R.uniform(0, 6))
+                x, z = R.uniform(X0+.9, X1-.9), R.uniform(Z0+.9, Z1-.9)
+                if abs(fl(x+.6, z)-fl(x-.6, z))+abs(fl(x, z+.6)-fl(x, z-.6)) > .01: continue
+                decal(m, (x, fl(x, z)+.004, z), (0, 1, 0), R.uniform(.7, 1.9), 0, R.uniform(0, 6))
         for side, holes in H.items():
             alongx = side[1] == 'z'; sg = 1 if side[0] == '-' else -1; inner = {'-x': X0, '+x': X1, '-z': Z0, '+z': Z1}[side]+sg*W; lo, hi = (X0+1.2, X1-1.2) if alongx else (Z0+1.2, Z1-1.2)
             if rock or hi-lo < 1: continue

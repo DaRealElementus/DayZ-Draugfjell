@@ -67,7 +67,9 @@ class DFB_SiteFinder
 			}
 		}
 		best = MinSurface(bestX, bestZ, bestX + w, bestZ + h, 10);
-		vector bunker = Vector(bestX - DFB_LayoutData.MIN_X, FloorFor(best), bestZ - DFB_LayoutData.MIN_Z);
+		// the deepest rooms have to stay above sea level
+		float level = Math.Max(3 - DFB_LayoutData.MIN_Y, best - DEPTH);
+		vector bunker = Vector(bestX - DFB_LayoutData.MIN_X, level, bestZ - DFB_LayoutData.MIN_Z);
 
 		// the intro runs out of everybody's way, under the south-west corner of the map
 		float low = MinSurface(120, 120, 200, 220, 10);
@@ -78,7 +80,7 @@ class DFB_SiteFinder
 		site.bunker = DFB_SiteData.ToArray(bunker);
 		site.intro = DFB_SiteData.ToArray(intro);
 		FindExit(site, bestX, bestZ, w, h);
-		Print("[DFB] bunker at " + bunker.ToString() + ", rock above the floor: " + (best - bunker[1]).ToString() + " m");
+		Print("[DFB] bunker at " + bunker.ToString() + ", rock above the highest ceiling: " + (best - bunker[1] - DFB_LayoutData.MAX_Y).ToString() + " m");
 	}
 
 	//! gentle slope a little way off the bunker for the surface hatch

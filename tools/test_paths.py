@@ -5,10 +5,14 @@ s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'DFB', '
 F = lambda n: [[float(x) if re.match(r'-?[\d.]+$', x.strip()) else x.strip().strip('"') for x in m.split(',')] for m in re.findall(r'l\.%s\((.*?)\);' % n, s)]
 A, P, ST = F('AddArea'), F('AddPortal'), F('AddStation'); X0, Z0, W, H = [float(x) for x in re.search(r'n\.Setup\((.*?)\)', s).group(1).split(',')]; W, H = int(W), int(H)
 G = [[int(b) for c in r for b in '{:04b}'.format(int(c, 16))][:W] for r in re.findall(r'n\.Row\("(\w+)"', s)]; assert len(G) == H
-N = len(A); C = [((a[1]+a[3])/2, (a[2]+a[4])/2) for a in A]; INF = 1e5
+N = len(A); C = [((a[1]+a[3])/2, (a[2]+a[4])/2) for a in A]; INF = 1e5; SL = {int(q[0]): q[1:] for q in F('AddSlope')}
+def fy(i, x, z):
+    if i not in SL: return A[i][8]
+    ax, a, b, ya, yb = SL[i]; return ya+(yb-ya)*min(1, max(0, ((x if ax == 'true' else z)-a)/(b-a)))
+FC = [(c[0], fy(i, *c), c[1]) for i, c in enumerate(C)]
 D = [[0 if i == j else INF for j in range(N)] for i in range(N)]; NX = [[-1]*N for _ in range(N)]
 for k, p in enumerate(P):
-    a, b = int(p[0]), int(p[1]); l = math.dist(C[a], (p[2], p[4]))+math.dist(C[b], (p[2], p[4]))+(0 if p[7].endswith('OPEN') else 6)
+    a, b = int(p[0]), int(p[1]); l = math.dist(FC[a], p[2:5])+math.dist(FC[b], p[2:5])+(0 if p[7].endswith('OPEN') else 6)
     if l < D[a][b]: D[a][b] = D[b][a] = l; NX[a][b] = NX[b][a] = k
 for k in range(N):
     for i in range(N):
@@ -51,12 +55,14 @@ def spot(a):
     while True:
         x, z = R.uniform(A[a][1]+.8, A[a][3]-.8), R.uniform(A[a][2]+.8, A[a][4]-.8)
         if free(x, z): return x, z
-bad = []; runs = 0; blocked = 0; total = 0
+bad = []; falls = []; runs = 0; blocked = 0; total = 0
 for a in rooms:
     for ga in R.sample(rooms, 6):
         p = spot(a); g = spot(ga); cur = a; lane = R.uniform(-1, 1); st = None; tm = 0; T = 0; runs += 1
         while T < 400:
-            T += .1; tm -= .1; cur = area(*p, cur); aim = way(p, cur, g, ga, lane)
+            T += .1; tm -= .1; cur = area(*p, cur); y = fy(cur, *p)
+            if T > .15 and cur != was[0] and abs(y-was[1]) > .6: falls.append((A[was[0]][0], A[cur][0], round(was[1], 1), round(y, 1)))
+            was = cur, y; aim = way(p, cur, g, ga, lane)
             if cur == ga and math.dist(p, g) < .8: break
             if math.dist(p, aim) >= 1.6:
                 if tm > 0 and (not st or math.dist(p, st) > .45): aim = st or aim
@@ -66,5 +72,5 @@ for a in rooms:
             if not free(*n): blocked += 1
             p = n
         else: bad.append((A[a][0], A[ga][0], 'stuck in', A[cur][0], tuple(round(v, 1) for v in p)))
-print(runs, 'walks,', len(bad), 'did not arrive;', '%.2f%% of the steps brush an obstacle' % (100*blocked/total)); print(*bad[:25], sep='\n')
-sys.exit(bool(bad))
+print(runs, 'walks,', len(bad), 'did not arrive;', '%.2f%% of the steps brush an obstacle' % (100*blocked/total)); print('walked over a drop:', falls[:9] or 'never'); print(*bad[:25], sep='\n')
+sys.exit(bool(bad or falls))

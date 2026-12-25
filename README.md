@@ -46,7 +46,7 @@ Every step is something you do with an item or a machine. The numbers are on the
 3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
 4. **Centrifuge** (Medical powered): take a sample from a dead zombie with the empty vial and spin it. It drops a biomarker.
 5. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
-6. **Lab door** (Labs and Security both powered): use the card.
+6. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the labs.
 7. **Three purge valves** in Lab A. Each one lets protozombies out.
 8. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
 9. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
@@ -67,6 +67,12 @@ The quest resets 45 minutes after someone escapes.
 | `!bunker resite` | Pick a new place in the mountain at the next start |
 
 Admins are the SteamID64 numbers in `adminSteamIds`.
+
+## Levels
+
+The commons and the tram stops are at 0. Homes, chapel and turbine hall lie 3 m lower, the citadel 2 m higher, the old mine and
+farm 4 m higher, and the labs 12 m down. Ramps connect them all, nothing needs a ladder. After an update from the first version, use
+`!bunker resite` once, so the bunker is placed again for its new depth.
 
 ## Settings
 

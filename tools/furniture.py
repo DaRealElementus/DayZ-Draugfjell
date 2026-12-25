@@ -189,6 +189,21 @@ def ductrun(m, R):
     for x in range(-9, 10, 3): box(m, (x-.05, 5.55, -.5), (x+.05, 6.45, .5), 'steel', .01); tube(m, [(x, 6.4, 0), (x, 8, 0)], .015, 'steel', 4)
     return [], None
 @piece
+def lift(m, R):
+    """the old goods lift in the shaft: lattice mast, dead cabin half way up, slack cables"""
+    H = 15.9; c = [(-1.6, -1.6), (1.6, -1.6), (1.6, 1.6), (-1.6, 1.6)]
+    for x, z in c: box(m, (x-.1, 0, z-.1), (x+.1, H, z+.1), 'rust', .015)
+    for k in range(6):
+        y = .2+k*2.6
+        for i in range(4):
+            (ax, az), (bx, bz) = c[i], c[(i+1) % 4]; tube(m, [(ax, y+2.4, az), (bx, y+2.4, bz)], .05, 'steel', 6)
+            if k or i != 2: tube(m, [(ax, y, az), (bx, y+2.4, bz)], .035, 'steel', 5)
+    box(m, (-1.4, 6.1, -1.4), (1.4, 6.25, 1.4), 'plate', .02); box(m, (-1.4, 8.6, -1.4), (1.4, 8.7, 1.4), 'corr_b', .02)
+    for x in (-1.38, 1.34): box(m, (x, 6.25, -1.4), (x+.04, 7.3, 1.4), 'corr', .01)
+    for x, z in ((-1.35, -1.35), (1.35, -1.35), (1.35, 1.35), (-1.35, 1.35)): box(m, (x-.04, 6.25, z-.04), (x+.04, 8.6, z+.04), 'steel', .008)
+    for x in (-.3, .3): tube(m, [(x, 8.7, 0), (x, H, 0)], .02, 'steel', 5)
+    tube(m, [(-.8, 6.1, .4), (-.8, .5, .4)], .02, 'steel', 5); m.hull((-1.7, 0, -1.7), (1.7, H, 1.7), P); return [], None
+@piece
 def gantry(m, R):
     for x in (-8, 8): [box(m, (x-.1, 0, z-.1), (x+.1, 4.2, z+.1), 'yellow', .02, hull=True) for z in (-.6, .6)]
     for z in (-.6, .6): box(m, (-8.2, 4.2, z-.1), (8.2, 4.5, z+.1), 'yellow', .02)

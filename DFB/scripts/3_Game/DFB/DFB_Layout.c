@@ -101,6 +101,14 @@ class DFB_AreaDef
 		return Vector((m_X0 + m_X1) * 0.5, 0, (m_Z0 + m_Z1) * 0.5);
 	}
 
+	//! middle of the room, on its floor
+	vector FloorCenter()
+	{
+		vector c = Center();
+		c[1] = FloorY(c[0], c[2]);
+		return c;
+	}
+
 	bool IsCar()
 	{
 		return m_Name.IndexOf("car") == 0;
@@ -319,8 +327,8 @@ class DFB_Layout
 		for (int p = 0; p < m_Portals.Count(); p++)
 		{
 			DFB_PortalDef def = m_Portals.Get(p);
-			float len = vector.Distance(m_Areas.Get(def.m_A).Center(), def.m_Pos);
-			len += vector.Distance(m_Areas.Get(def.m_B).Center(), def.m_Pos);
+			float len = vector.Distance(m_Areas.Get(def.m_A).FloorCenter(), def.m_Pos);
+			len += vector.Distance(m_Areas.Get(def.m_B).FloorCenter(), def.m_Pos);
 			// through a door costs a little extra, so hallways are preferred
 			if (def.m_Kind != DFB_PortalKind.OPEN)
 				len += 6;
