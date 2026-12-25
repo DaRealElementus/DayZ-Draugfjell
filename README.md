@@ -98,7 +98,8 @@ farm 4 m higher, and the labs 12 m down. Ramps connect them all, nothing needs a
 
 Files appear in the server profile under `DraugfjellBunker` after the first start.
 
-- `config.json`: `hallCrowd` and `roomCrowd` (zombies per square metre), `startCrowd` (share of them around the barracks, where players start), `maxBunkerZombies` (server load), `maxPoweredRooms`,
+- `config.json`: `hallCrowd` and `roomCrowd` (zombies per square metre), `startCrowd` (share of them around the barracks, where players start),
+  `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `maxBunkerZombies` (server load), `maxPoweredRooms`,
   `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `ventSeconds`, `introHordeSize`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `scratchProtection`.
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.

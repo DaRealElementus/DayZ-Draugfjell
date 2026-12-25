@@ -27,7 +27,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 1;
+	int version = 2;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -43,7 +43,11 @@ class DFB_Config
 	int scriptedPathing = 1;
 	float hallCrowd = 0.11;			// infected per square metre of corridor near players
 	float roomCrowd = 0.05;			// the same for tunnels and the settlement's open rooms
-	float startCrowd = 0.35;		// share of that crowd around the barracks, where players start: wide before the first power, close by later
+	float startCrowd = 0.2;			// share of that crowd around the barracks, where players start: wide before the first power, close by later
+	float openingCrowd = 0.5;		// share of it everywhere else until the first power is on
+	int openingHunters = 3;			// until then no more than this many chase one player at a time, 0 = no limit
+	float openingRefill = 6;		// until then a cleared stretch takes this many times longer to fill up again
+	ref array<string> openingZombies;	// who walks the halls until then: no soldiers, no armour
 	float crowdRange = 65;			// walking distance from a player inside which the bunker is populated
 	float crowdRefillSeconds = 100;	// how long a cleared stretch takes to fill up again
 	int maxBunkerZombies = 90;
@@ -99,6 +103,9 @@ class DFB_Config
 		if (!hallZombies || hallZombies.Count() == 0)
 			hallZombies = {"ZmbM_SoldierNormal", "ZmbM_usSoldier_normal_Woodland", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_PatrolNormal_Autumn", "ZmbM_HeavyIndustryWorker", "ZmbM_PatientSkinny", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbM_NBC_Grey"};
 
+		if (!openingZombies || openingZombies.Count() == 0)
+			openingZombies = {"ZmbM_PatientSkinny", "ZmbF_PatientOld", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbF_NurseFat", "ZmbM_ClerkFat_Grey", "ZmbF_Clerk_Normal_White", "ZmbM_VillagerOld_Blue", "ZmbF_VillagerOld_White", "ZmbM_Jacket_grey"};
+
 		if (!outsideZombies || outsideZombies.Count() == 0)
 			outsideZombies = {"ZmbM_NBC_Yellow", "ZmbM_NBC_White", "ZmbM_NBC_Grey", "ZmbM_SoldierNormal", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_HeavyIndustryWorker"};
 
@@ -153,6 +160,12 @@ class DFB_Config
 				s_Instance.SetDefaults();
 				return;
 			}
+		}
+		// files written by an older version hold on to the old, much harder start
+		if (s_Instance.version < 2)
+		{
+			s_Instance.startCrowd = 0.2;
+			s_Instance.version = 2;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

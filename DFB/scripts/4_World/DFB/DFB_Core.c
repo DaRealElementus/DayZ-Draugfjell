@@ -494,7 +494,7 @@ class DFB_Core
 		if (suppressed)
 			range = DFB_Config.Get().suppressedRange;
 		else if (m_State.stage == DFB_Stage.POWER)
-			range *= 0.6;		// everybody is still on pistols
+			range *= 0.4;		// everybody is still on pistols
 		m_Director.Noise(shooter, range);
 	}
 

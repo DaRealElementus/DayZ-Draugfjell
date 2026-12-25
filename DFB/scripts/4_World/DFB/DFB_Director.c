@@ -101,6 +101,8 @@ class DFB_Director
 		z.SetOrientation(Vector(Math.RandomFloat(0, 360), 0, 0));
 		DFB_Brain brain = new DFB_Brain(z, m_Inst);
 		brain.m_Fixed = job.m_Fixed;
+		if (IsOpening() && Math.RandomFloat01() < 0.6)
+			brain.m_MaxSpeed = 2;
 		brain.m_Area = m_Inst.AreaAt(pos);
 		if (job.m_Target)
 			brain.Hunt(job.m_Target, 45);
@@ -190,6 +192,42 @@ class DFB_Director
 		return false;
 	}
 
+	//! until the first power is on, the bunker holds back
+	protected bool IsOpening()
+	{
+		return m_Crowd && DFB_Core.Get() && DFB_Core.Get().m_State.stage == DFB_Stage.POWER;
+	}
+
+	protected int HunterLimit()
+	{
+		if (!m_Crowd || !DFB_Core.Get())
+			return 0;
+		int limit = DFB_Config.Get().openingHunters;
+		if (DFB_Core.Get().m_State.stage == DFB_Stage.POWER)
+			return limit;
+		// the next step is half way to normal
+		if (DFB_Core.Get().m_State.stage == DFB_Stage.OVERRIDE)
+			return limit * 2;
+		return 0;
+	}
+
+	protected bool MayHunt(DFB_Brain hunter, PlayerBase prey)
+	{
+		int limit = HunterLimit();
+		if (limit <= 0 || (hunter.m_Mode == DFB_Mode.HUNT && hunter.m_Target == prey))
+			return true;
+		// nobody walks past a player they could touch
+		if (vector.Distance(hunter.m_Z.GetPosition(), prey.GetPosition()) < 3)
+			return true;
+		int count = 0;
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (b && b.m_Z && b.m_Z.IsAlive() && b.m_Mode == DFB_Mode.HUNT && b.m_Target == prey)
+				count++;
+		}
+		return count < limit;
+	}
+
 	//! a shot: everything in earshot starts moving
 	void Noise(PlayerBase source, float range)
 	{
@@ -205,8 +243,11 @@ class DFB_Director
 			if (straight > range)
 				continue;
 			if (m_Inst.m_Layout.AreNeighbours(b.m_Area, area))
-				b.Hunt(source, 15);
-			else if (m_Inst.m_Layout.RouteLength(b.m_Area, area) < range * 1.6 && b.m_Mode != DFB_Mode.RAID)
+			{
+				if (MayHunt(b, source))
+					b.Hunt(source, 15);
+			}
+			else if (!IsOpening() && m_Inst.m_Layout.RouteLength(b.m_Area, area) < range * 1.6 && b.m_Mode != DFB_Mode.RAID)
 				b.SetGoal(lpos, area, DFB_Mode.GOTO, 40);
 		}
 	}
@@ -252,7 +293,7 @@ class DFB_Director
 			bestD = d;
 			best = p;
 		}
-		if (best)
+		if (best && MayHunt(b, best))
 			b.Hunt(best, 15);
 	}
 
@@ -357,8 +398,20 @@ class DFB_Director
 
 		int startArea = m_Inst.m_Layout.AreaIndex("barracks");
 		float calm = 35;
-		if (DFB_Core.Get() && DFB_Core.Get().m_State.stage == DFB_Stage.POWER)
+		float refill = cfg.crowdRefillSeconds;
+		float forget = 300;
+		int cap = cfg.maxBunkerZombies;
+		bool opening = IsOpening();
+		array<string> types = cfg.hallZombies;
+		if (opening)
+		{
 			calm = 60;
+			refill *= cfg.openingRefill;
+			forget *= cfg.openingRefill;
+			types = cfg.openingZombies;
+			// the ones that drift off into other rooms must not add up
+			cap = Math.Min(cap, 18 + 8 * m_Players.Count());
+		}
 
 		int total = Living();
 		array<int> order = new array<int>;
@@ -380,31 +433,37 @@ class DFB_Director
 			int want = Math.Min(Math.Ceil(def.Size() * density), 14);
 			if (m_Inst.m_Layout.RouteLength(startArea, area) < calm)
 				want = Math.Ceil(want * cfg.startCrowd);
+			else if (opening)
+				want = Math.Ceil(want * cfg.openingCrowd);
 			if (want <= 0)
 				continue;
 
 			// first visit after a while: fill it at once. Otherwise one at a time.
-			bool fresh = now - m_LastActive.Get(area) > 300;
+			bool fresh = now - m_LastActive.Get(area) > forget;
 			m_LastActive.Set(area, now);
 			int missing = want - m_Count.Get(area);
 			if (missing <= 0)
+			{
+				// the clock starts when somebody goes missing, not when the last one came
+				m_RefillAt.Set(area, now + refill / want);
 				continue;
+			}
 			if (!fresh)
 			{
 				if (now < m_RefillAt.Get(area) || SeenByPlayer(area))
 					continue;
 				missing = 1;
 			}
-			m_RefillAt.Set(area, now + cfg.crowdRefillSeconds / want);
+			m_RefillAt.Set(area, now + refill / want);
 
 			for (int n = 0; n < missing; n++)
 			{
-				if (total >= cfg.maxBunkerZombies)
+				if (total >= cap)
 					return;
 				vector at = m_Inst.FreePoint(area, 0.6);
 				if (NearestPlayerDistance(at) < 13)
 					continue;
-				Enqueue(cfg.hallZombies.GetRandomElement(), at);
+				Enqueue(types.GetRandomElement(), at);
 				total++;
 			}
 		}
