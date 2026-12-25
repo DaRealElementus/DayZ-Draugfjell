@@ -1,7 +1,7 @@
 // The opening scene. Each slot is its own copy of the set, so several players can go through it at once.
 class DFB_Intro
 {
-	DFB_Instance m_Inst;
+	ref DFB_Instance m_Inst;	// the only owner of this copy, without ref it is deleted right after start-up
 	ref DFB_Director m_Dir;
 	PlayerBase m_Player;
 	string m_Uid;
