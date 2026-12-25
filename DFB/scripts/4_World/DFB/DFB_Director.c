@@ -1,0 +1,427 @@
+// Fills the bunker with infected, tells them what they heard, and cleans up after them.
+class DFB_SpawnJob
+{
+	string m_Type;
+	vector m_Pos;		// local
+	int m_GoalArea = -1;
+	vector m_Goal;
+	bool m_Fixed;
+	PlayerBase m_Target;
+}
+
+class DFB_Director
+{
+	DFB_Instance m_Inst;
+	ref array<ref DFB_Brain> m_Brains = new array<ref DFB_Brain>;
+	ref array<ref DFB_SpawnJob> m_Queue = new array<ref DFB_SpawnJob>;
+	ref array<int> m_Count = new array<int>;			// living infected per area
+	protected ref array<float> m_LastActive = new array<float>;
+	protected ref array<float> m_RefillAt = new array<float>;
+	protected ref array<PlayerBase> m_Players = new array<PlayerBase>;
+	protected float m_SpawnTimer;
+	protected float m_CrowdTimer;
+	protected float m_RaidTimer;
+	bool m_Crowd;		// keep the halls populated (main bunker only)
+
+	void DFB_Director(DFB_Instance inst, bool crowd)
+	{
+		m_Inst = inst;
+		m_Crowd = crowd;
+		m_RaidTimer = DFB_Config.Get().generatorRaidMinutes * 60;
+		for (int i = 0; i < inst.m_Layout.m_Areas.Count(); i++)
+		{
+			m_Count.Insert(0);
+			m_LastActive.Insert(-100000);
+			m_RefillAt.Insert(0);
+		}
+	}
+
+	int Living()
+	{
+		return m_Brains.Count() + m_Queue.Count();
+	}
+
+	void Clear()
+	{
+		m_Queue.Clear();
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (b && b.m_Z)
+			{
+				b.m_Z.m_DfbBrain = null;
+				g_Game.ObjectDelete(b.m_Z);
+			}
+		}
+		m_Brains.Clear();
+	}
+
+	DFB_SpawnJob Enqueue(string type, vector local)
+	{
+		DFB_SpawnJob job = new DFB_SpawnJob();
+		job.m_Type = type;
+		job.m_Pos = local;
+		m_Queue.Insert(job);
+		return job;
+	}
+
+	ZombieBase Spawn(DFB_SpawnJob job)
+	{
+		vector pos = m_Inst.ToWorld(job.m_Pos);
+		int flags = ECE_INITAI | ECE_KEEPHEIGHT | ECE_NOSURFACEALIGN | ECE_CREATEPHYSICS | ECE_EQUIP_ATTACHMENTS;
+		ZombieBase z = ZombieBase.Cast(g_Game.CreateObjectEx(job.m_Type, pos, flags));
+		if (!z)
+			return null;
+		z.SetPosition(pos);
+		z.SetOrientation(Vector(Math.RandomFloat(0, 360), 0, 0));
+		DFB_Brain brain = new DFB_Brain(z, m_Inst);
+		brain.m_Fixed = job.m_Fixed;
+		brain.m_Area = m_Inst.AreaAt(pos);
+		if (job.m_Target)
+			brain.Hunt(job.m_Target, 45);
+		else if (job.m_GoalArea >= 0)
+			brain.SetGoal(job.m_Goal, job.m_GoalArea, DFB_Mode.GOTO, 60);
+		else
+			brain.PickWander();
+		m_Brains.Insert(brain);
+		return z;
+	}
+
+	//! a group that comes running from the rooms around `area`
+	void Surge(int area, int count)
+	{
+		array<int> from = new array<int>;
+		int i;
+		for (i = 0; i < m_Inst.m_Layout.m_Areas.Count(); i++)
+		{
+			float d = m_Inst.m_Layout.RouteLength(i, area);
+			int room = m_Inst.Area(i).m_Room;
+			if (d > 18 && d < 75 && room == DFB_Room.HALL && !SeenByPlayer(i))
+				from.Insert(i);
+		}
+		if (from.Count() == 0)
+			return;
+		for (i = 0; i < count; i++)
+		{
+			int src = from.GetRandomElement();
+			DFB_SpawnJob job = Enqueue(DFB_Config.Get().hallZombies.GetRandomElement(), m_Inst.FreePoint(src, 0.6));
+			job.m_GoalArea = area;
+			job.m_Goal = m_Inst.FreePoint(area, 1);
+		}
+	}
+
+	//! mutated infected break out inside an area and go straight for the nearest player
+	void Release(string type, int area, int count)
+	{
+		for (int i = 0; i < count; i++)
+		{
+			vector p = m_Inst.FreePoint(area, 1.5);
+			for (int t = 0; t < 8 && NearestPlayerDistance(p) < 6; t++)
+				p = m_Inst.FreePoint(area, 1.5);
+			DFB_SpawnJob job = Enqueue(type, p);
+			job.m_Target = NearestPlayer(p);
+		}
+	}
+
+	PlayerBase NearestPlayer(vector local)
+	{
+		PlayerBase best;
+		float bestD = 1000000;
+		vector w = m_Inst.ToWorld(local);
+		foreach (PlayerBase p : m_Players)
+		{
+			if (!p || !p.IsAlive())
+				continue;
+			float d = vector.Distance(p.GetPosition(), w);
+			if (d < bestD)
+			{
+				bestD = d;
+				best = p;
+			}
+		}
+		return best;
+	}
+
+	float NearestPlayerDistance(vector local)
+	{
+		PlayerBase p = NearestPlayer(local);
+		if (!p)
+			return 1000000;
+		return vector.Distance(p.GetPosition(), m_Inst.ToWorld(local));
+	}
+
+	protected bool SeenByPlayer(int area)
+	{
+		foreach (PlayerBase p : m_Players)
+		{
+			if (!p)
+				continue;
+			int a = m_Inst.AreaAt(p.GetPosition());
+			if (a == area)
+				return true;
+			if (m_Inst.m_Layout.AreNeighbours(a, area))
+				return true;
+		}
+		return false;
+	}
+
+	//! a shot: everything in earshot starts moving
+	void Noise(PlayerBase source, float range)
+	{
+		int area = m_Inst.AreaAt(source.GetPosition());
+		if (area < 0)
+			return;
+		vector local = m_Inst.ToLocal(source.GetPosition());
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Area < 0 || b.m_Mode == DFB_Mode.HUNT)
+				continue;
+			float straight = vector.Distance(b.m_Z.GetPosition(), source.GetPosition());
+			if (straight > range)
+				continue;
+			if (m_Inst.m_Layout.AreNeighbours(b.m_Area, area))
+				b.Hunt(source, 15);
+			else if (m_Inst.m_Layout.RouteLength(b.m_Area, area) < range * 1.6 && b.m_Mode != DFB_Mode.RAID)
+				b.SetGoal(local, area, DFB_Mode.GOTO, 40);
+		}
+	}
+
+	protected void Notice(DFB_Brain b)
+	{
+		if (b.m_Fixed || b.m_Area < 0)
+			return;
+		vector zp = b.m_Z.GetPosition();
+		float bestD = 1000;
+		PlayerBase best;
+		foreach (PlayerBase p : m_Players)
+		{
+			if (!p || !p.IsAlive())
+				continue;
+			float d = vector.Distance(p.GetPosition(), zp);
+			float reach = DFB_Config.Get().detectRange;
+			if (d > reach * 1.5 || d > bestD)
+				continue;
+			int stance = p.m_MovementState.m_iStanceIdx;
+			if (stance == DayZPlayerConstants.STANCEIDX_CROUCH || stance == DayZPlayerConstants.STANCEIDX_RAISEDCROUCH)
+				reach *= 0.6;
+			else if (stance == DayZPlayerConstants.STANCEIDX_PRONE || stance == DayZPlayerConstants.STANCEIDX_RAISEDPRONE)
+				reach *= 0.35;
+			if (p.m_MovementState.m_iMovement >= 2)
+				reach *= 1.4;
+			else if (p.m_MovementState.m_iMovement == 0)
+				reach *= 0.75;
+			if (b.m_Mode == DFB_Mode.HUNT)
+				reach *= 1.5;
+			if (d > reach)
+				continue;
+			int theirs = m_Inst.AreaAt(p.GetPosition());
+			if (theirs != b.m_Area)
+			{
+				if (!m_Inst.m_Layout.AreNeighbours(b.m_Area, theirs))
+					continue;
+				// nothing is noticed through a closed door
+				DFB_Door door = m_Inst.DoorOf(m_Inst.m_Layout.NextPortal(b.m_Area, theirs));
+				if (door && !door.IsPassable())
+					continue;
+			}
+			bestD = d;
+			best = p;
+		}
+		if (best)
+			b.Hunt(best, 15);
+	}
+
+	void Tick(float dt, array<PlayerBase> players)
+	{
+		int i;
+		m_Players.Clear();
+		foreach (PlayerBase p : players)
+		{
+			if (p && m_Inst.AreaAt(p.GetPosition()) >= 0)
+				m_Players.Insert(p);
+		}
+		DFB_Brain.s_PathBudget = 3;
+
+		m_SpawnTimer -= dt;
+		if (m_SpawnTimer <= 0)
+		{
+			m_SpawnTimer = 0.25;
+			for (int s = 0; s < 3 && m_Queue.Count() > 0; s++)
+			{
+				Spawn(m_Queue.Get(0));
+				m_Queue.RemoveOrdered(0);
+			}
+		}
+
+		for (i = 0; i < m_Count.Count(); i++)
+			m_Count.Set(i, 0);
+		for (i = m_Brains.Count() - 1; i >= 0; i--)
+		{
+			DFB_Brain b = m_Brains.Get(i);
+			if (!b || !b.m_Z)
+			{
+				m_Brains.Remove(i);
+				continue;
+			}
+			if (!b.m_Z.IsAlive())
+			{
+				DFB_Core.Get().OnZombieDead(b.m_Z, m_Inst);
+				b.m_Z.m_DfbBrain = null;
+				m_Brains.Remove(i);
+				continue;
+			}
+			b.m_Think -= dt;
+			if (b.m_Think <= 0)
+			{
+				b.m_Think = 0.5;
+				Notice(b);
+				b.Think(0.5);
+			}
+			if (b.m_Area >= 0)
+				m_Count.Set(b.m_Area, m_Count.Get(b.m_Area) + 1);
+		}
+
+		if (!m_Crowd)
+			return;
+		m_CrowdTimer -= dt;
+		if (m_CrowdTimer <= 0)
+		{
+			m_CrowdTimer = 2;
+			TickCrowd();
+		}
+		m_RaidTimer -= dt;
+		if (m_RaidTimer <= 0)
+		{
+			m_RaidTimer = DFB_Config.Get().generatorRaidMinutes * 60 * Math.RandomFloat(0.7, 1.3);
+			Raid();
+		}
+	}
+
+	//! people nearby -> the corridors around them are full
+	protected void TickCrowd()
+	{
+		DFB_Config cfg = DFB_Config.Get();
+		float now = g_Game.GetTickTime();
+		array<float> dist = new array<float>;
+		array<int> here = new array<int>;
+		foreach (PlayerBase p : m_Players)
+			here.Insert(m_Inst.AreaAt(p.GetPosition()));
+
+		int i;
+		for (i = 0; i < m_Count.Count(); i++)
+		{
+			float best = 100000;
+			foreach (int a : here)
+				best = Math.Min(best, m_Inst.m_Layout.RouteLength(a, i));
+			dist.Insert(best);
+		}
+
+		for (i = m_Brains.Count() - 1; i >= 0; i--)
+		{
+			DFB_Brain b = m_Brains.Get(i);
+			if (b.m_Fixed || b.m_Mode != DFB_Mode.WANDER)
+				continue;
+			// lost somewhere in the walls, or far away from everybody
+			if (b.m_Area < 0 || dist.Get(b.m_Area) > cfg.crowdRange + 45)
+			{
+				g_Game.ObjectDelete(b.m_Z);
+				b.m_Z = null;
+				m_Brains.Remove(i);
+			}
+		}
+
+		int total = Living();
+		array<int> order = new array<int>;
+		for (i = 0; i < m_Count.Count(); i++)
+			order.Insert(i);
+		order.ShuffleArray();
+		foreach (int area : order)
+		{
+			DFB_AreaDef def = m_Inst.Area(area);
+			if (def.IsCar() || (def.m_Room != DFB_Room.HALL && def.m_Room != DFB_Room.COMMON && def.m_Room != DFB_Room.TRAM))
+				continue;
+			if (dist.Get(area) > cfg.crowdRange)
+				continue;
+
+			bool narrow = Math.Min(def.m_X1 - def.m_X0, def.m_Z1 - def.m_Z0) < 4;
+			float density = cfg.roomCrowd;
+			if (narrow)
+				density = cfg.hallCrowd;
+			int want = Math.Min(Math.Ceil(def.Size() * density), 14);
+
+			// first visit after a while: fill it at once. Otherwise one at a time.
+			bool fresh = now - m_LastActive.Get(area) > 300;
+			m_LastActive.Set(area, now);
+			int missing = want - m_Count.Get(area);
+			if (missing <= 0)
+				continue;
+			if (!fresh)
+			{
+				if (now < m_RefillAt.Get(area) || SeenByPlayer(area))
+					continue;
+				missing = 1;
+			}
+			m_RefillAt.Set(area, now + cfg.crowdRefillSeconds / want);
+
+			for (int n = 0; n < missing; n++)
+			{
+				if (total >= cfg.maxBunkerZombies)
+					return;
+				vector at = m_Inst.FreePoint(area, 0.6);
+				if (NearestPlayerDistance(at) < 13)
+					continue;
+				Enqueue(cfg.hallZombies.GetRandomElement(), at);
+				total++;
+			}
+		}
+	}
+
+	//! a pack goes for one of the running generators
+	void Raid()
+	{
+		if (m_Players.Count() == 0)
+			return;
+		array<DFB_GeneratorBase> running = new array<DFB_GeneratorBase>;
+		foreach (DFB_Station st : m_Inst.m_Stations)
+		{
+			DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(st);
+			if (gen && gen.IsRunning())
+				running.Insert(gen);
+		}
+		if (running.Count() == 0)
+			return;
+		DFB_GeneratorBase target = running.GetRandomElement();
+		vector goal = StandingSpot(target);
+		int sent = 0;
+		for (int pass = 0; pass < 2; pass++)
+		{
+			float range = 60;
+			if (pass == 1)
+				range = 140;
+			foreach (DFB_Brain b : m_Brains)
+			{
+				if (sent >= DFB_Config.Get().generatorRaidSize)
+					break;
+				if (!b || b.m_Fixed || b.m_Mode != DFB_Mode.WANDER || b.m_Area < 0)
+					continue;
+				if (m_Inst.m_Layout.RouteLength(b.m_Area, target.m_AreaIdx) > range)
+					continue;
+				b.SetGoal(goal, target.m_AreaIdx, DFB_Mode.RAID, 150);
+				b.m_Raid = target;
+				sent++;
+			}
+		}
+	}
+
+	//! a free spot in front of a machine
+	vector StandingSpot(DFB_Station st)
+	{
+		vector p;
+		for (float d = 1.0; d < 3.5; d += 0.25)
+		{
+			p = m_Inst.ToLocal(st.GetPosition() + st.GetDirection() * d);
+			if (!m_Inst.m_Nav || m_Inst.m_Nav.Free(p))
+				return p;
+		}
+		return p;
+	}
+}

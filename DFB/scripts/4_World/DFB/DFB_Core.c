@@ -1,0 +1,1318 @@
+enum DFB_Stage
+{
+	POWER,		// build the rotor, start the turbine
+	OVERRIDE,	// security console
+	SAMPLE,		// tissue sample through the centrifuge
+	KEYCARD,	// bond and encode the keycard
+	READER,		// open the lab airlock
+	PURGE,		// three valves
+	BOSS,		// kill it, burn the core
+	OUT			// NBC suits and the way up
+}
+
+// Server-side heart of the mod: power, quest, tram, players.
+class DFB_Core
+{
+	protected static ref DFB_Core s_Core;
+
+	ref DFB_SiteData m_Site;
+	ref DFB_StateData m_State;
+	ref DFB_PlayersData m_People;
+	ref DFB_Instance m_Bunker;
+	ref DFB_Director m_Director;
+	ref DFB_LootSpawner m_Loot;
+	ref DFB_Surface m_Surface;
+	ref array<ref DFB_Intro> m_Intros = new array<ref DFB_Intro>;
+	DFB_Hatch m_Hatch;
+
+	protected ref array<PlayerBase> m_All = new array<PlayerBase>;
+	protected ref array<PlayerBase> m_Inside = new array<PlayerBase>;
+	protected ref array<PlayerBase> m_Outside = new array<PlayerBase>;
+	protected ref map<string, float> m_IntroAsked = new map<string, float>;
+	protected ref map<string, int> m_Missing = new map<string, int>;
+	protected ref map<ZombieBase, float> m_Corpses = new map<ZombieBase, float>;
+	protected ZombieBase m_Hulk;
+	protected float m_Fast;
+	protected float m_Slow;
+	protected float m_ItemTimer;
+	protected float m_SaveTimer;
+	protected int m_SurgeStep;
+
+	// tram
+	protected int m_RideFrom = -1;
+	protected int m_RideTo = -1;
+	protected float m_RideTimer;
+	protected bool m_RideFlicker;
+
+	static DFB_Core Get()
+	{
+		return s_Core;
+	}
+
+	static void Start()
+	{
+		s_Core = new DFB_Core();
+		s_Core.Init();
+	}
+
+	static void Stop()
+	{
+		if (s_Core)
+			s_Core.Save();
+		s_Core = null;
+	}
+
+	// ------------------------------------------------------------------ start-up
+	protected void Init()
+	{
+		string err;
+		string world;
+		g_Game.GetWorldName(world);
+		DFB_Config.Get();
+
+		m_Site = new DFB_SiteData();
+		if (FileExist(DFB_Const.FILE_SITE))
+			JsonFileLoader<DFB_SiteData>.LoadFile(DFB_Const.FILE_SITE, m_Site, err);
+		if (m_Site.found == 0 || m_Site.world != world || !m_Site.bunker || !m_Site.intro || !m_Site.surfaceExit)
+		{
+			m_Site = new DFB_SiteData();
+			DFB_SiteFinder.Find(m_Site);
+			JsonFileLoader<DFB_SiteData>.SaveFile(DFB_Const.FILE_SITE, m_Site, err);
+		}
+
+		m_State = new DFB_StateData();
+		if (FileExist(DFB_Const.FILE_STATE))
+			JsonFileLoader<DFB_StateData>.LoadFile(DFB_Const.FILE_STATE, m_State, err);
+		m_State.EnsureArrays();
+
+		m_People = new DFB_PlayersData();
+		if (FileExist(DFB_Const.FILE_PLAYERS))
+			JsonFileLoader<DFB_PlayersData>.LoadFile(DFB_Const.FILE_PLAYERS, m_People, err);
+		if (!m_People.introSeen)
+			m_People.introSeen = new array<string>;
+
+		m_Bunker = new DFB_Instance(DFB_LayoutData.Main(), DFB_SiteData.ToVector(m_Site.bunker));
+		m_Bunker.m_Nav = new DFB_Nav();
+		DFB_LayoutData.Nav(m_Bunker.m_Nav);
+		m_Bunker.Build();
+		m_Director = new DFB_Director(m_Bunker, true);
+		m_Loot = new DFB_LootSpawner(m_Bunker);
+		m_Surface = new DFB_Surface();
+
+		if (DFB_Config.Get().introEnabled)
+		{
+			for (int i = 0; i < DFB_LayoutData.INTRO_SLOTS; i++)
+			{
+				vector origin = DFB_SiteData.ToVector(m_Site.intro) + Vector(0, 0, i * DFB_LayoutData.INTRO_PITCH);
+				DFB_Instance stage = new DFB_Instance(DFB_LayoutData.Intro(), origin);
+				stage.Build();
+				m_Intros.Insert(new DFB_Intro(stage));
+			}
+		}
+
+		vector exitPos = DFB_SiteData.ToVector(m_Site.surfaceExit);
+		m_Hatch = DFB_Hatch.Cast(g_Game.CreateObjectEx("DFB_Hatch", exitPos, DFB_Util.FLAGS_STATIC, RF_IGNORE));
+		if (m_Hatch)
+		{
+			m_Hatch.SetPosition(exitPos);
+			m_Hatch.SetOrientation(Vector(m_Site.surfaceExitYaw, 0, 0));
+			vector shift = exitPos - m_Hatch.ModelToWorld(vector.Zero);
+			m_Hatch.SetPosition(m_Hatch.GetPosition() + shift);
+			m_Hatch.Update();
+			m_Hatch.SetGlow(DFB_Glow.GREEN);
+		}
+
+		AddDarkness();
+		ApplyStage();
+		Print("[DFB] bunker ready, stage " + m_State.stage.ToString());
+	}
+
+	//! vanilla underground triggers switch off sky light and the eyes' night adaptation
+	protected void AddDarkness()
+	{
+		float lx = DFB_LayoutData.MAX_X - DFB_LayoutData.MIN_X;
+		float lz = DFB_LayoutData.MAX_Z - DFB_LayoutData.MIN_Z;
+		vector mid = m_Bunker.m_Origin + Vector(DFB_LayoutData.MIN_X + lx * 0.5, 4, DFB_LayoutData.MIN_Z + lz * 0.5);
+		AddTrigger(mid, Vector(lx + 6, 22, lz + 6), DFB_Config.Get().bunkerEyeAccommodation);
+		if (m_Intros.Count() == 0)
+			return;
+		vector im = DFB_SiteData.ToVector(m_Site.intro) + Vector(23, 2, 5 + DFB_LayoutData.INTRO_PITCH * (DFB_LayoutData.INTRO_SLOTS - 1) * 0.5);
+		AddTrigger(im, Vector(70, 12, DFB_LayoutData.INTRO_PITCH * DFB_LayoutData.INTRO_SLOTS), DFB_Config.Get().introEyeAccommodation);
+	}
+
+	protected void AddTrigger(vector pos, vector size, float eye)
+	{
+		if (!UndergroundAreaLoader.m_JsonData)
+			UndergroundAreaLoader.m_JsonData = new JsonUndergroundTriggers();
+		if (!UndergroundAreaLoader.m_JsonData.Triggers)
+			UndergroundAreaLoader.m_JsonData.Triggers = new array<ref JsonUndergroundAreaTriggerData>;
+		JsonUndergroundAreaTriggerData d = new JsonUndergroundAreaTriggerData();
+		d.Position = DFB_SiteData.ToArray(pos);
+		d.Orientation = DFB_SiteData.ToArray(vector.Zero);
+		d.Size = DFB_SiteData.ToArray(size);
+		d.EyeAccommodation = eye;
+		d.InterpolationSpeed = 1;
+		d.AmbientSoundSet = "";
+		d.Breadcrumbs = new array<ref JsonUndergroundAreaBreadcrumb>;
+		int idx = UndergroundAreaLoader.m_JsonData.Triggers.Insert(d);
+		UndergroundAreaLoader.SpawnTriggerCarrierEx(idx, d);
+	}
+
+	// ------------------------------------------------------------------ update
+	void Update(float dt)
+	{
+		m_Fast += dt;
+		if (m_Fast < 0.1)
+			return;
+		float step = m_Fast;
+		m_Fast = 0;
+
+		m_Director.Tick(step, m_Inside);
+		foreach (DFB_Intro intro : m_Intros)
+			intro.Tick(step);
+		TickStations(step);
+		TickRide(step);
+
+		m_Slow += step;
+		if (m_Slow < 1)
+			return;
+		float sec = m_Slow;
+		m_Slow = 0;
+
+		TickPlayers();
+		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
+			door.TickServer(sec);
+		m_Loot.Tick(m_Inside);
+		m_Surface.Tick(sec, m_Outside);
+		TickCorpses();
+		TickBoss();
+		TickReset(sec);
+
+		m_ItemTimer += sec;
+		if (m_ItemTimer > 20)
+		{
+			m_ItemTimer = 0;
+			CheckItems();
+		}
+		m_SaveTimer += sec;
+		if (m_SaveTimer > 120)
+			Save();
+	}
+
+	void Save()
+	{
+		m_SaveTimer = 0;
+		string err;
+		JsonFileLoader<DFB_StateData>.SaveFile(DFB_Const.FILE_STATE, m_State, err);
+	}
+
+	bool AnyoneNear(vector pos, float range)
+	{
+		foreach (PlayerBase p : m_All)
+		{
+			if (p && vector.Distance(p.GetPosition(), pos) < range)
+				return true;
+		}
+		foreach (DFB_Brain b : m_Director.m_Brains)
+		{
+			if (b && b.m_Z && vector.Distance(b.m_Z.GetPosition(), pos) < range)
+				return true;
+		}
+		return false;
+	}
+
+	void TellAll(string text)
+	{
+		foreach (PlayerBase p : m_Inside)
+			DFB_Util.Tell(p, text);
+	}
+
+	// ------------------------------------------------------------------ players
+	DFB_Intro IntroOf(string uid)
+	{
+		foreach (DFB_Intro intro : m_Intros)
+		{
+			if (intro.m_Uid == uid)
+				return intro;
+		}
+		return null;
+	}
+
+	protected DFB_Intro FreeIntro()
+	{
+		foreach (DFB_Intro intro : m_Intros)
+		{
+			if (intro.IsFree())
+				return intro;
+		}
+		return null;
+	}
+
+	vector StartPosition()
+	{
+		return m_Bunker.ToWorld(m_Bunker.m_Layout.m_Starts.GetRandomElement());
+	}
+
+	//! where a brand new character appears
+	vector SpawnPosition(PlayerIdentity identity)
+	{
+		if (!identity)
+			return StartPosition();
+		string uid = identity.GetId();
+		if (m_People.introSeen.Find(uid) < 0)
+		{
+			DFB_Intro intro = FreeIntro();
+			if (intro)
+			{
+				intro.Reserve(uid);
+				return intro.StartPosition();
+			}
+		}
+		return StartPosition();
+	}
+
+	void OnNewCharacter(PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		DFB_Intro intro = IntroOf(uid);
+		if (intro && !intro.m_Player)
+		{
+			MarkSeen(uid);
+			intro.Begin(player);
+			return;
+		}
+		MarkSeen(uid);
+		GiveStarterKit(player);
+	}
+
+	//! a character loaded from the database
+	void OnReturning(PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		vector pos = player.GetPosition();
+		if (m_Bunker.AreaAt(pos) >= 0)
+			return;
+		bool known = m_People.introSeen.Find(uid) >= 0;
+		// people from before the mod was installed, and people who logged out in the middle of the intro
+		if (!known || InIntroSpace(pos))
+		{
+			MarkSeen(uid);
+			if (InIntroSpace(pos))
+			{
+				player.RemoveAllItems();
+				GiveStarterKit(player);
+			}
+			DFB_Util.Teleport(player, StartPosition());
+		}
+	}
+
+	protected bool InIntroSpace(vector pos)
+	{
+		if (m_Intros.Count() == 0)
+			return false;
+		vector d = pos - DFB_SiteData.ToVector(m_Site.intro);
+		return d[0] > -20 && d[0] < 70 && d[2] > -15 && d[2] < DFB_LayoutData.INTRO_PITCH * DFB_LayoutData.INTRO_SLOTS && Math.AbsFloat(d[1]) < 12;
+	}
+
+	protected void MarkSeen(string uid)
+	{
+		if (uid == "" || m_People.introSeen.Find(uid) >= 0)
+			return;
+		m_People.introSeen.Insert(uid);
+		string err;
+		JsonFileLoader<DFB_PlayersData>.SaveFile(DFB_Const.FILE_PLAYERS, m_People, err);
+	}
+
+	protected void GiveStarterKit(PlayerBase player)
+	{
+		EntityAI torch = player.GetHumanInventory().CreateInHands("Flashlight");
+		if (torch)
+			torch.GetInventory().CreateAttachment("Battery9V");
+		DFB_Util.GiveOrDrop(player, "Chemlight_White");
+		DFB_Util.GiveOrDrop(player, "MakarovIJ70");
+		DFB_Util.GiveOrDrop(player, "Mag_IJ70_8Rnd");
+		DFB_Util.GiveOrDrop(player, "Mag_IJ70_8Rnd");
+		DFB_Util.GiveOrDrop(player, "WaterBottle");
+	}
+
+	protected void TickPlayers()
+	{
+		array<Man> men = new array<Man>;
+		g_Game.GetPlayers(men);
+		m_All.Clear();
+		m_Inside.Clear();
+		m_Outside.Clear();
+		foreach (Man man : men)
+		{
+			PlayerBase p = PlayerBase.Cast(man);
+			if (!p)
+				continue;
+			m_All.Insert(p);
+			if (!p.IsAlive())
+				continue;
+			vector pos = p.GetPosition();
+			if (m_Bunker.AreaAt(pos) >= 0)
+			{
+				m_Inside.Insert(p);
+				m_Surface.SetGas(p, false);
+				continue;
+			}
+			DFB_Intro intro = IntroOf(DFB_Util.Uid(p));
+			if (intro && intro.m_Player == p)
+			{
+				m_Surface.SetGas(p, false);
+				continue;
+			}
+			// below ground but in no room: fell out of the bunker, or stranded in the intro set
+			if (pos[1] < g_Game.SurfaceY(pos[0], pos[2]) - 6)
+			{
+				if (!p.IsUnconscious())
+					DFB_Util.Teleport(p, StartPosition());
+				continue;
+			}
+			m_Outside.Insert(p);
+			m_Surface.SetGas(p, DFB_Config.Get().gasOutside == 1);
+		}
+	}
+
+	void OnShot(PlayerBase shooter, bool suppressed)
+	{
+		float range = DFB_Config.Get().gunshotRange;
+		if (suppressed)
+			range = DFB_Config.Get().suppressedRange;
+		m_Director.Noise(shooter, range);
+	}
+
+	// ------------------------------------------------------------------ power
+	int Capacity()
+	{
+		int n = 0;
+		foreach (int g : m_State.generators)
+		{
+			if (g == 1)
+				n++;
+		}
+		return Math.Min(n, DFB_Config.Get().maxPoweredRooms);
+	}
+
+	bool IsPowered(int room)
+	{
+		return m_State.poweredRooms.Find(room) >= 0;
+	}
+
+	protected void PowerChanged()
+	{
+		// too much load for what is left: the room switched on last goes dark
+		while (m_State.poweredRooms.Count() > Capacity())
+		{
+			int last = m_State.poweredRooms.Count() - 1;
+			int lost = m_State.poweredRooms.Get(last);
+			m_State.poweredRooms.RemoveOrdered(last);
+			TellAll("Power failure: " + DFB_Room.Name(lost) + " has gone dark.");
+		}
+		Refresh();
+		Save();
+	}
+
+	protected void ToggleBreaker(DFB_Station st, PlayerBase player)
+	{
+		int room = st.GetIndex();
+		int at = m_State.poweredRooms.Find(room);
+		if (at >= 0)
+		{
+			m_State.poweredRooms.RemoveOrdered(at);
+			st.PlaySfx(DFB_Sfx.SWITCH);
+			PowerChanged();
+			return;
+		}
+		if (m_State.poweredRooms.Count() >= Capacity())
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			if (Capacity() == 0)
+				DFB_Util.Tell(player, "The board is dead. Something has to turn that turbine.");
+			else
+				DFB_Util.Tell(player, "Overload. " + Capacity().ToString() + " circuit(s) at most, cut another room first.");
+			return;
+		}
+		m_State.poweredRooms.Insert(room);
+		st.PlaySfx(DFB_Sfx.SWITCH);
+		PowerChanged();
+	}
+
+	void OnGeneratorHit(DFB_GeneratorBase gen, float damage)
+	{
+		if (!gen.IsRunning())
+			return;
+		gen.m_HP -= damage;
+		gen.SetPercent(100 * gen.m_HP / DFB_Config.Get().generatorHealth);
+		gen.PlaySfx(DFB_Sfx.BANG);
+		if (gen.m_HP > 0)
+			return;
+		gen.PlaySfx(DFB_Sfx.BREAK);
+		m_State.generators.Set(gen.GetIndex(), 2);
+		PowerChanged();
+	}
+
+	void OnRepaired(Object obj)
+	{
+		DFB_Door door = DFB_Door.Cast(obj);
+		if (door)
+		{
+			door.Restore();
+			door.PlaySfx(DFB_Sfx.SWITCH);
+			return;
+		}
+		DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(obj);
+		if (!gen)
+			return;
+		gen.m_HP = DFB_Config.Get().generatorHealth;
+		gen.SetPercent(100);
+		if (m_State.generators.Get(gen.GetIndex()) == 2)
+			m_State.generators.Set(gen.GetIndex(), 1);
+		gen.PlaySfx(DFB_Sfx.OK);
+		PowerChanged();
+	}
+
+	//! brings every lamp, door and machine in line with power and quest state
+	void Refresh()
+	{
+		foreach (DFB_Lamp lamp : m_Bunker.m_Lamps)
+		{
+			int room = m_Bunker.Area(lamp.m_AreaIdx).m_Room;
+			int glow = DFB_Glow.OFF;
+			if (IsPowered(room))
+				glow = DFB_Glow.LAMP;
+			else if (room == DFB_Room.POWER)
+			{
+				glow = DFB_Glow.RED;
+				if (Capacity() > 0)
+					glow = DFB_Glow.LAMP;
+			}
+			lamp.SetGlow(glow);
+		}
+
+		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
+		{
+			DFB_PortalDef p = m_Bunker.m_Layout.m_Portals.Get(idx);
+			door.SetProtected(IsPowered(m_Bunker.Area(p.m_A).m_Room) || IsPowered(m_Bunker.Area(p.m_B).m_Room));
+		}
+
+		foreach (DFB_Station st : m_Bunker.m_Stations)
+			RefreshStation(st);
+	}
+
+	protected void Set(DFB_Station st, int state, int glow)
+	{
+		st.SetState(state);
+		st.SetGlow(glow);
+	}
+
+	protected void RefreshStation(DFB_Station st)
+	{
+		int i = st.GetIndex();
+		int stage = m_State.stage;
+		bool lab = IsPowered(DFB_Room.LAB);
+		switch (st.Kind())
+		{
+			case DFB_StationKind.GENERATOR:
+			{
+				int g = m_State.generators.Get(i);
+				if (g == 0)
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				else if (g == 1)
+					Set(st, DFB_StationState.BUSY, DFB_Glow.GREEN);
+				else
+					Set(st, DFB_StationState.BROKEN, DFB_Glow.RED);
+				break;
+			}
+			case DFB_StationKind.BREAKER:
+			{
+				if (IsPowered(i))
+					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+				else if (Capacity() > 0)
+					Set(st, DFB_StationState.IDLE, DFB_Glow.RED);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+			case DFB_StationKind.CONSOLE:
+			{
+				if (!IsPowered(DFB_Room.SECURITY))
+				{
+					// the override starts over when the power goes
+					st.m_Timer = 0;
+					st.SetPercent(0);
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				}
+				else if (stage != DFB_Stage.OVERRIDE)
+					Set(st, DFB_StationState.IDLE, DFB_Glow.SCREEN);
+				else if (st.m_Timer > 0)
+					Set(st, DFB_StationState.BUSY, DFB_Glow.RED);
+				else
+					Set(st, DFB_StationState.READY, DFB_Glow.SCREEN);
+				break;
+			}
+			case DFB_StationKind.CENTRIFUGE:
+			{
+				RefreshMachine(st, IsPowered(DFB_Room.MEDICAL), stage == DFB_Stage.SAMPLE || stage == DFB_Stage.KEYCARD);
+				break;
+			}
+			case DFB_StationKind.ENCODER:
+			{
+				RefreshMachine(st, IsPowered(DFB_Room.WORKSHOP), stage == DFB_Stage.SAMPLE || stage == DFB_Stage.KEYCARD);
+				break;
+			}
+			case DFB_StationKind.READER:
+			{
+				if (stage > DFB_Stage.READER)
+					Set(st, DFB_StationState.BUSY, DFB_Glow.GREEN);
+				else if (lab && IsPowered(DFB_Room.SECURITY))
+					Set(st, DFB_StationState.READY, DFB_Glow.SCREEN);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.RED);
+				break;
+			}
+			case DFB_StationKind.VALVE:
+			{
+				if (m_State.valves.Get(i) == 1)
+					Set(st, DFB_StationState.IDLE, DFB_Glow.GREEN);
+				else if (stage == DFB_Stage.PURGE && lab)
+					Set(st, DFB_StationState.READY, DFB_Glow.RED);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+			case DFB_StationKind.INCINERATOR:
+			{
+				RefreshMachine(st, lab, stage == DFB_Stage.BOSS);
+				break;
+			}
+			case DFB_StationKind.LOCKER:
+			case DFB_StationKind.EXIT:
+			{
+				if (stage >= DFB_Stage.OUT)
+					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+			case DFB_StationKind.TRAM:
+			{
+				if (m_RideFrom >= 0)
+					Set(st, DFB_StationState.BUSY, DFB_Glow.RED);
+				else if (IsPowered(DFB_Room.TRAM))
+					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+		}
+	}
+
+	protected void RefreshMachine(DFB_Station st, bool powered, bool wanted)
+	{
+		if (!powered)
+			Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+		else if (st.m_Timer > 0)
+			Set(st, DFB_StationState.BUSY, DFB_Glow.RED);
+		else if (wanted)
+			Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+		else
+			Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+	}
+
+	// ------------------------------------------------------------------ quest
+	protected void SetStage(int stage)
+	{
+		m_State.stage = stage;
+		ApplyStage();
+		Save();
+	}
+
+	//! doors that belong to the quest
+	protected void ApplyStage()
+	{
+		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
+		{
+			int needed = -1;
+			switch (m_Bunker.m_Layout.m_Portals.Get(idx).m_Kind)
+			{
+				case DFB_PortalKind.AIRLOCK: needed = DFB_Stage.PURGE; break;
+				case DFB_PortalKind.CONTAINMENT: needed = DFB_Stage.BOSS; break;
+				case DFB_PortalKind.DECON: needed = DFB_Stage.OUT; break;
+			}
+			if (needed < 0)
+				continue;
+			if (m_State.stage < needed)
+				door.SetSealed(true);
+			else if (!door.IsPassable())
+				door.ForceOpen();
+		}
+		foreach (DFB_Station st : m_Bunker.m_Stations)
+		{
+			DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(st);
+			if (!gen || gen.m_HP > 0)
+				continue;
+			int g = m_State.generators.Get(gen.GetIndex());
+			if (g == 1)
+			{
+				gen.m_HP = DFB_Config.Get().generatorHealth;
+				gen.SetPercent(100);
+			}
+		}
+		Refresh();
+	}
+
+	protected DFB_Door DoorOfKind(int kind)
+	{
+		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
+		{
+			if (m_Bunker.m_Layout.m_Portals.Get(idx).m_Kind == kind)
+				return door;
+		}
+		return null;
+	}
+
+	//! bare hands on a machine
+	void OnUse(DFB_Station st, PlayerBase player)
+	{
+		if (!st || !player || st.UseText(player) == "")
+			return;
+		if (st == m_Hatch)
+		{
+			DFB_Util.Teleport(player, StartPosition());
+			return;
+		}
+		switch (st.Kind())
+		{
+			case DFB_StationKind.BREAKER:
+				ToggleBreaker(st, player);
+				break;
+			case DFB_StationKind.CONSOLE:
+				st.m_Timer = DFB_Config.Get().overrideSeconds;
+				st.m_Duration = st.m_Timer;
+				m_SurgeStep = 0;
+				TellAll("Lockdown override running. Keep the power on Security.");
+				Refresh();
+				break;
+			case DFB_StationKind.VALVE:
+				UseValve(st);
+				break;
+			case DFB_StationKind.LOCKER:
+				TakeSuit(st, player);
+				break;
+			case DFB_StationKind.EXIT:
+				Leave(st, player);
+				break;
+			case DFB_StationKind.TRAM:
+				StartRide(st, player);
+				break;
+		}
+	}
+
+	//! an item goes into a machine. Returns true when the machine keeps it.
+	bool OnInsert(DFB_Station st, PlayerBase player, ItemBase item)
+	{
+		switch (st.Kind())
+		{
+			case DFB_StationKind.GENERATOR:
+			{
+				DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(st);
+				gen.m_HP = DFB_Config.Get().generatorHealth;
+				gen.SetPercent(100);
+				m_State.generators.Set(gen.GetIndex(), 1);
+				gen.PlaySfx(DFB_Sfx.OK);
+				if (gen.GetIndex() == 0 && m_State.stage == DFB_Stage.POWER)
+					SetStage(DFB_Stage.OVERRIDE);
+				PowerChanged();
+				m_Director.Noise(player, 60);
+				return true;
+			}
+			case DFB_StationKind.CENTRIFUGE:
+				return StartMachine(st, DFB_Config.Get().centrifugeSeconds);
+			case DFB_StationKind.ENCODER:
+				return StartMachine(st, DFB_Config.Get().encoderSeconds);
+			case DFB_StationKind.INCINERATOR:
+				return StartMachine(st, 12);
+			case DFB_StationKind.READER:
+			{
+				if (st.GetState() != DFB_StationState.READY)
+				{
+					st.PlaySfx(DFB_Sfx.BUZZ);
+					DFB_Util.Tell(player, "No response. The lock needs Labs and Security powered at the same time.");
+					return false;
+				}
+				st.PlaySfx(DFB_Sfx.OK);
+				SetStage(DFB_Stage.PURGE);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	protected bool StartMachine(DFB_Station st, float seconds)
+	{
+		if (st.GetState() != DFB_StationState.READY)
+			return false;
+		st.m_Timer = seconds;
+		st.m_Duration = seconds;
+		st.PlaySfx(DFB_Sfx.SWITCH);
+		RefreshStation(st);
+		return true;
+	}
+
+	protected void TickStations(float dt)
+	{
+		foreach (DFB_Station st : m_Bunker.m_Stations)
+		{
+			// without power the timer simply stands still
+			if (!st || st.m_Timer <= 0 || st.GetState() != DFB_StationState.BUSY || st.Kind() == DFB_StationKind.GENERATOR)
+				continue;
+			st.m_Timer -= dt;
+			float done = 1 - st.m_Timer / st.m_Duration;
+			st.SetPercent(done * 100);
+			if (st.Kind() == DFB_StationKind.CONSOLE && done * 3 >= m_SurgeStep)
+			{
+				m_SurgeStep++;
+				if (st.m_Timer > 0)
+					m_Director.Surge(st.m_AreaIdx, 9);
+			}
+			if (st.m_Timer <= 0)
+			{
+				st.m_Timer = 0;
+				st.SetPercent(0);
+				Finished(st);
+				break;
+			}
+		}
+	}
+
+	protected void Finished(DFB_Station st)
+	{
+		st.PlaySfx(DFB_Sfx.OK);
+		switch (st.Kind())
+		{
+			case DFB_StationKind.CONSOLE:
+				DFB_Util.SpawnItem("DFB_KeycardBlank", st.OutputPosition());
+				SetStage(DFB_Stage.SAMPLE);
+				break;
+			case DFB_StationKind.CENTRIFUGE:
+				DFB_Util.SpawnItem("DFB_BioMarker", st.OutputPosition());
+				// a second sample may finish late and must not turn the quest back
+				if (m_State.stage < DFB_Stage.KEYCARD)
+					SetStage(DFB_Stage.KEYCARD);
+				else
+					Refresh();
+				break;
+			case DFB_StationKind.ENCODER:
+				DFB_Util.SpawnItem("DFB_LabKeycard", st.OutputPosition());
+				SetStage(DFB_Stage.READER);
+				break;
+			case DFB_StationKind.INCINERATOR:
+				SetStage(DFB_Stage.OUT);
+				TellAll("The growth is screaming. Decontamination has unlocked.");
+				break;
+		}
+	}
+
+	protected void UseValve(DFB_Station st)
+	{
+		if (st.GetState() != DFB_StationState.READY)
+			return;
+		m_State.valves.Set(st.GetIndex(), 1);
+		st.PlaySfx(DFB_Sfx.SWITCH);
+		m_Director.Release("DFB_ProtoZombie", st.m_AreaIdx, DFB_Config.Get().protoPerValve);
+		int open = 0;
+		foreach (int v : m_State.valves)
+			open += v;
+		if (open >= 3)
+		{
+			SetStage(DFB_Stage.BOSS);
+			SpawnHulk();
+			return;
+		}
+		Refresh();
+		Save();
+	}
+
+	protected int LabArea()
+	{
+		return m_Bunker.m_Layout.AreaIndex("labb");
+	}
+
+	protected void SpawnHulk()
+	{
+		DFB_SpawnJob job = new DFB_SpawnJob();
+		job.m_Type = "DFB_Hulk";
+		job.m_Pos = m_Bunker.m_Layout.m_Areas.Get(LabArea()).Center() + "4 0.05 0";
+		if (!m_Bunker.m_Nav.Free(job.m_Pos))
+			job.m_Pos = m_Bunker.FreePoint(LabArea(), 3);
+		job.m_Target = m_Director.NearestPlayer(job.m_Pos);
+		m_Hulk = m_Director.Spawn(job);
+		DFB_Door gate = DoorOfKind(DFB_PortalKind.CONTAINMENT);
+		if (gate)
+			gate.PlaySfx(DFB_Sfx.ROAR);
+	}
+
+	//! after a restart in the middle of the fight the boss has to come back
+	protected void TickBoss()
+	{
+		if (m_State.stage != DFB_Stage.BOSS || m_Hulk || DFB_QuestItem.Exists("DFB_FleshCore"))
+			return;
+		DFB_Station burner = m_Bunker.Station(DFB_StationKind.INCINERATOR, 0);
+		if (burner && burner.m_Timer > 0)
+			return;
+		vector lab = m_Bunker.m_Layout.m_Areas.Get(LabArea()).Center();
+		if (m_Director.NearestPlayerDistance(lab) < 60)
+			SpawnHulk();
+	}
+
+	void OnZombieDead(ZombieBase z, DFB_Instance inst)
+	{
+		if (z == m_Hulk)
+		{
+			vector at = z.GetPosition() + "0 0.4 0";
+			DFB_Util.SpawnItem("DFB_FleshCore", at);
+			m_Hulk = null;
+			TellAll("It is down. Something in it is still beating.");
+		}
+		if (!m_Corpses.Contains(z))
+			m_Corpses.Insert(z, g_Game.GetTickTime() + 240);
+	}
+
+	protected void TickCorpses()
+	{
+		float now = g_Game.GetTickTime();
+		for (int i = m_Corpses.Count() - 1; i >= 0; i--)
+		{
+			ZombieBase z = m_Corpses.GetKey(i);
+			if (z && now < m_Corpses.GetElement(i))
+				continue;
+			m_Corpses.RemoveElement(i);
+			if (z)
+				g_Game.ObjectDelete(z);
+		}
+	}
+
+	//! the Hulk swings
+	void Slam(ZombieBase from, float range, float damage)
+	{
+		foreach (PlayerBase p : m_All)
+		{
+			if (!p || !p.IsAlive())
+				continue;
+			vector to = p.GetPosition() - from.GetPosition();
+			if (to.Length() > range || vector.Dot(to.Normalized(), from.GetDirection()) < 0.2)
+				continue;
+			p.DecreaseHealth("", "Health", damage);
+			p.DecreaseHealth("", "Shock", damage);
+		}
+	}
+
+	protected void TakeSuit(DFB_Station st, PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		if (m_State.suited.Find(uid) >= 0)
+		{
+			DFB_Util.Tell(player, "You already have your suit.");
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			return;
+		}
+		m_State.suited.Insert(uid);
+		st.PlaySfx(DFB_Sfx.SWITCH);
+		array<string> suit = {"NBCJacketGray", "NBCPantsGray", "NBCBootsGray", "NBCGlovesGray", "NBCHoodGray"};
+		foreach (string part : suit)
+			DFB_Util.GiveOrDrop(player, part);
+		ItemBase mask = DFB_Util.SpawnItem("GP5GasMask", st.OutputPosition());
+		if (mask)
+			mask.GetInventory().CreateAttachment("GasMask_Filter");
+		DFB_Util.SpawnItem("GasMask_Filter", st.OutputPosition());
+		Save();
+	}
+
+	bool WearsSuit(PlayerBase player)
+	{
+		EntityAI mask = player.FindAttachmentBySlotName("Mask");
+		EntityAI body = player.FindAttachmentBySlotName("Body");
+		EntityAI legs = player.FindAttachmentBySlotName("Legs");
+		if (!mask || !body || !legs)
+			return false;
+		string maskType = mask.GetType();
+		bool gas = maskType.IndexOf("GasMask") >= 0 || maskType.IndexOf("GP5") >= 0 || maskType.IndexOf("AirborneMask") >= 0;
+		return gas && body.GetType().IndexOf("NBC") == 0 && legs.GetType().IndexOf("NBC") == 0;
+	}
+
+	protected void Leave(DFB_Station st, PlayerBase player)
+	{
+		if (!WearsSuit(player))
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			DFB_Util.Tell(player, "The air outside kills. Put on the NBC suit and the mask first.");
+			return;
+		}
+		vector dir = m_Hatch.GetDirection();
+		vector pos = m_Hatch.GetPosition() + dir * 2.4;
+		pos[1] = Math.Max(g_Game.SurfaceY(pos[0], pos[2]), m_Hatch.GetPosition()[1] - 1) + 0.1;
+		DFB_Util.Teleport(player, pos);
+		if (m_State.escaped == 0)
+		{
+			m_State.escaped = 1;
+			m_State.resetTimer = DFB_Config.Get().resetMinutesAfterEscape * 60;
+			Save();
+		}
+	}
+
+	protected void TickReset(float dt)
+	{
+		if (m_State.escaped == 1 && DFB_Config.Get().resetMinutesAfterEscape > 0)
+		{
+			m_State.resetTimer -= dt;
+			// never pull the lab out from under somebody
+			if (m_State.resetTimer <= 0 && !SomeoneInLab())
+				ResetQuest();
+		}
+		else if (DFB_Config.Get().resetWhenEmpty == 1 && m_All.Count() == 0 && m_State.stage > 0)
+			ResetQuest();
+	}
+
+	protected bool SomeoneInLab()
+	{
+		foreach (PlayerBase p : m_Inside)
+		{
+			int a = m_Bunker.AreaAt(p.GetPosition());
+			if (a >= 0 && m_Bunker.Area(a).m_Room == DFB_Room.LAB)
+				return true;
+		}
+		return false;
+	}
+
+	void ResetQuest()
+	{
+		m_State = new DFB_StateData();
+		m_State.EnsureArrays();
+		DFB_QuestItem.DeleteAll();
+		m_Missing.Clear();
+		if (m_Hulk)
+			g_Game.ObjectDelete(m_Hulk);
+		m_Hulk = null;
+		foreach (DFB_Station st : m_Bunker.m_Stations)
+		{
+			st.m_Timer = 0;
+			st.SetPercent(0);
+			DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(st);
+			if (gen)
+				gen.m_HP = 0;
+		}
+		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
+			door.Restore();
+		m_Loot.RefillAll();
+		ApplyStage();
+		Save();
+		TellAll("The bunker groans. Everything is dark again.");
+	}
+
+	// ------------------------------------------------------------------ quest items
+	//! parts the players still need but that exist nowhere are put back, so nobody can lock the quest by losing one
+	protected void CheckItems()
+	{
+		int s = m_State.stage;
+		if (s == DFB_Stage.POWER && !DFB_QuestItem.Exists("DFB_TurbineRotor"))
+		{
+			Need("DFB_TurbineShaft", true);
+			Need("DFB_TurbineBlades", true);
+		}
+		Need("DFB_IgnitionCoil", m_State.generators.Get(1) == 0);
+		Need("DFB_CableSpool", m_State.generators.Get(2) == 0);
+
+		bool raw = DFB_QuestItem.Exists("DFB_KeycardRaw");
+		DFB_Station spin = m_Bunker.Station(DFB_StationKind.CENTRIFUGE, 0);
+		DFB_Station enc = m_Bunker.Station(DFB_StationKind.ENCODER, 0);
+		bool encoding = enc && enc.m_Timer > 0;
+		bool spinning = spin && spin.m_Timer > 0;
+		if (s == DFB_Stage.SAMPLE)
+			Need("DFB_SampleVial", !spinning && !DFB_QuestItem.Exists("DFB_SampleVialFull"));
+		if (s == DFB_Stage.SAMPLE || s == DFB_Stage.KEYCARD)
+			NeedAt("DFB_KeycardBlank", !raw && !encoding, m_Bunker.Station(DFB_StationKind.CONSOLE, 0));
+		if (s == DFB_Stage.KEYCARD)
+			NeedAt("DFB_BioMarker", !raw && !encoding, spin);
+		if (s == DFB_Stage.READER)
+			NeedAt("DFB_LabKeycard", true, enc);
+	}
+
+	protected bool Gone(string type, bool needed)
+	{
+		if (!needed || DFB_QuestItem.Exists(type))
+		{
+			m_Missing.Set(type, 0);
+			return false;
+		}
+		int n = 0;
+		m_Missing.Find(type, n);
+		n++;
+		m_Missing.Set(type, n);
+		// twice in a row, because items in the middle of a swap can be gone for a moment
+		return n >= 2;
+	}
+
+	protected void Need(string type, bool needed)
+	{
+		if (!Gone(type, needed))
+			return;
+		array<vector> spots = new array<vector>;
+		foreach (DFB_SpotDef d : m_Bunker.m_Layout.m_Spots)
+		{
+			if (d.m_Item == type)
+				spots.Insert(d.m_Pos);
+		}
+		if (spots.Count() > 0)
+			DFB_Util.SpawnItem(type, m_Bunker.ToWorld(spots.GetRandomElement()) + "0 0.05 0");
+	}
+
+	protected void NeedAt(string type, bool needed, DFB_Station st)
+	{
+		if (st && Gone(type, needed))
+			DFB_Util.SpawnItem(type, st.OutputPosition());
+	}
+
+	// ------------------------------------------------------------------ tram
+	protected void StartRide(DFB_Station panel, PlayerBase player)
+	{
+		if (m_RideFrom >= 0)
+			return;
+		if (!IsPowered(DFB_Room.TRAM))
+		{
+			panel.PlaySfx(DFB_Sfx.BUZZ);
+			DFB_Util.Tell(player, "Dead. The tram line has no power.");
+			return;
+		}
+		m_RideFrom = panel.m_AreaIdx;
+		m_RideTo = m_Bunker.m_Layout.AreaIndex("car" + (panel.GetIndex() + 1).ToString());
+		m_RideTimer = DFB_Config.Get().tramRideSeconds;
+		CarDoor(m_RideFrom, false);
+		CarDoor(m_RideTo, false);
+		panel.PlaySfx(DFB_Sfx.BELL);
+		Refresh();
+	}
+
+	protected void CarDoor(int car, bool open)
+	{
+		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
+		{
+			if (m_Bunker.m_Layout.m_Portals.Get(idx).m_B != car)
+				continue;
+			if (open)
+				door.ForceOpen();
+			else if (!door.IsBroken())
+				door.SetSealed(true);
+		}
+	}
+
+	protected void CarLamp(int car, int glow)
+	{
+		foreach (DFB_Lamp lamp : m_Bunker.m_Lamps)
+		{
+			if (lamp.m_AreaIdx == car)
+				lamp.SetGlow(glow);
+		}
+	}
+
+	// The cars never move: while the tunnel rushes past in the dark, everybody aboard changes places with the other car.
+	protected void TickRide(float dt)
+	{
+		if (m_RideFrom < 0)
+			return;
+		m_RideTimer -= dt;
+		if (m_RideTimer > 0)
+		{
+			if (Math.RandomFloat01() < 0.12)
+			{
+				m_RideFlicker = !m_RideFlicker;
+				int glow = DFB_Glow.LAMP;
+				if (m_RideFlicker)
+					glow = DFB_Glow.OFF;
+				CarLamp(m_RideFrom, glow);
+			}
+			return;
+		}
+
+		int from = m_RideFrom;
+		int to = m_RideTo;
+		m_RideFrom = -1;
+		m_RideTo = -1;
+		vector shift = m_Bunker.Area(to).Center() - m_Bunker.Area(from).Center();
+		array<EntityAI> forward = new array<EntityAI>;
+		array<EntityAI> backward = new array<EntityAI>;
+		foreach (PlayerBase p : m_All)
+		{
+			if (!p)
+				continue;
+			int a = m_Bunker.AreaAt(p.GetPosition());
+			if (a == from)
+				forward.Insert(p);
+			else if (a == to)
+				backward.Insert(p);
+		}
+		foreach (DFB_Brain b : m_Director.m_Brains)
+		{
+			if (!b || !b.m_Z)
+				continue;
+			int za = m_Bunker.AreaAt(b.m_Z.GetPosition());
+			if (za == from)
+				forward.Insert(b.m_Z);
+			else if (za == to)
+				backward.Insert(b.m_Z);
+		}
+		Shift(forward, shift);
+		Shift(backward, vector.Zero - shift);
+		CarDoor(from, true);
+		CarDoor(to, true);
+		Refresh();
+
+		// the bell carries down the platform
+		DFB_Station panel = PanelIn(to);
+		if (panel)
+			panel.PlaySfx(DFB_Sfx.BELL);
+		foreach (EntityAI rider : forward)
+		{
+			PlayerBase loud = PlayerBase.Cast(rider);
+			if (loud)
+			{
+				m_Director.Noise(loud, 30);
+				break;
+			}
+		}
+	}
+
+	protected DFB_Station PanelIn(int car)
+	{
+		foreach (DFB_Station st : m_Bunker.m_Stations)
+		{
+			if (st && st.Kind() == DFB_StationKind.TRAM && st.m_AreaIdx == car)
+				return st;
+		}
+		return null;
+	}
+
+	protected void Shift(array<EntityAI> who, vector by)
+	{
+		foreach (EntityAI e : who)
+		{
+			vector pos = e.GetPosition() + by + "0 0.03 0";
+			PlayerBase p = PlayerBase.Cast(e);
+			if (p)
+				DFB_Util.Teleport(p, pos);
+			else
+				e.SetPosition(pos);
+		}
+	}
+
+	// ------------------------------------------------------------------ chat commands
+	void OnChat(PlayerBase player, string text)
+	{
+		text.ToLower();
+		text.TrimInPlace();
+		if (text == "!intro")
+		{
+			AskIntro(player);
+			return;
+		}
+		if (text.IndexOf("!bunker") == 0)
+			Admin(player, text);
+	}
+
+	protected void AskIntro(PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		if (!player.IsAlive() || IntroOf(uid))
+			return;
+		DFB_Intro intro = FreeIntro();
+		if (!intro)
+		{
+			DFB_Util.Tell(player, "The intro is busy or switched off. Try again in a few minutes.");
+			return;
+		}
+		float now = g_Game.GetTickTime();
+		float asked = -1000;
+		m_IntroAsked.Find(uid, asked);
+		if (now - asked > 20)
+		{
+			m_IntroAsked.Set(uid, now);
+			DFB_Util.Tell(player, "The intro ends with your death. Your gear is left here on the floor. Type !intro again to start.");
+			return;
+		}
+		m_IntroAsked.Remove(uid);
+		DropEverything(player);
+		intro.Reserve(uid);
+		intro.Begin(player);
+	}
+
+	protected void DropEverything(PlayerBase player)
+	{
+		array<EntityAI> items = new array<EntityAI>;
+		player.GetInventory().EnumerateInventory(InventoryTraversalType.LEVELORDER, items);
+		foreach (EntityAI item : items)
+		{
+			// only what sits directly on the body, the contents come along
+			if (item && item != player && item.GetHierarchyParent() == player)
+				player.ServerDropEntity(item);
+		}
+	}
+
+	protected void Admin(PlayerBase player, string text)
+	{
+		string plain = "";
+		if (player.GetIdentity())
+			plain = player.GetIdentity().GetPlainId();
+		if (DFB_Config.Get().adminSteamIds.Find(plain) < 0)
+			return;
+		array<string> words = new array<string>;
+		text.Split(" ", words);
+		string cmd = "status";
+		string arg = "";
+		if (words.Count() > 1)
+			cmd = words.Get(1);
+		if (words.Count() > 2)
+			arg = words.Get(2);
+		switch (cmd)
+		{
+			case "tp":
+			{
+				int area = m_Bunker.m_Layout.AreaIndex(arg);
+				if (area < 0)
+					DFB_Util.Teleport(player, StartPosition());
+				else
+					DFB_Util.Teleport(player, m_Bunker.ToWorld(m_Bunker.FreePoint(area, 1)));
+				break;
+			}
+			case "stage":
+			{
+				int stage = Math.Clamp(arg.ToInt(), 0, DFB_Stage.OUT);
+				if (stage > DFB_Stage.POWER)
+					m_State.generators.Set(0, 1);
+				SetStage(stage);
+				break;
+			}
+			case "power":
+			{
+				for (int i = 0; i < 3; i++)
+					m_State.generators.Set(i, 1);
+				ApplyStage();
+				break;
+			}
+			case "reset":
+			{
+				ResetQuest();
+				break;
+			}
+			case "resite":
+			{
+				DeleteFile(DFB_Const.FILE_SITE);
+				DFB_Util.Tell(player, "A new site is picked at the next server start.");
+				return;
+			}
+		}
+		string msg = "stage " + m_State.stage.ToString() + ", circuits " + m_State.poweredRooms.Count().ToString() + "/" + Capacity().ToString();
+		msg += ", infected " + m_Director.Living().ToString() + ", inside " + m_Inside.Count().ToString() + ", outside " + m_Outside.Count().ToString();
+		DFB_Util.Tell(player, msg);
+	}
+}

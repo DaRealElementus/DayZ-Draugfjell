@@ -1,0 +1,99 @@
+# Draugfjell Bunker
+
+A DayZ mod: a pitch-black underground settlement inside the mountain, an opening scene that ends badly, and a quest to get out.
+
+**Status: never run in DayZ.** It was written without the game or DayZ Tools at hand. The scripts were checked against the
+1.30 vanilla scripts by a home-made checker (names, argument counts, overrides), not compiled. Expect a round of fixes. See
+"First start" below.
+
+![floor plan](docs/floorplan.png)
+
+Pictures are in `docs/previews`. They come from a stand-in renderer, not from DayZ.
+
+## Install
+
+1. Install DayZ Tools from Steam and mount the P: drive.
+2. Run `build.bat`. It packs to `build\@DraugfjellBunker` and makes a signing key. **Never share `Draugfjell.biprivatekey`.**
+3. Copy `@DraugfjellBunker` to the server **and** every client. Add `-mod=@DraugfjellBunker`, and put `Draugfjell.bikey` in the server's `keys`.
+4. Start the server on the Draugfjell map. The mod finds the spot with the most rock overhead by itself and writes it to `site.json`.
+
+Nothing has to be placed in the map editor. The mod decides where new characters spawn, so the map's own spawn points are not used.
+
+### Packing by hand
+If the script does not work with your version of DayZ Tools: copy `DFB` to `P:\DFB`, open Addon Builder, source `P:\DFB`,
+prefix `DFB`, **Binarize on** (the models are not usable without it), and paste the line in `include.txt` into "List of files to copy directly".
+
+## First start: what to check
+
+Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself admin (below) and go through this list:
+
+| Check | If it is wrong |
+|---|---|
+| Textures: colours and relief look right | The PAA files come from my own encoder. Convert the images again with TexView |
+| You can walk everywhere, bullets and hands stop at walls | Collision is in the models' Geometry, Fire and View LODs |
+| It is black without a light, for every weather and hour | `bunkerEyeAccommodation` in `config.json` |
+| Zombies walk through halls and round furniture | `scriptedPathing: 0` gives them back to vanilla AI |
+| Doors open, and close behind you when powered | `DFB_Door` in `config.cpp` |
+| The tram takes you to the other stop | `!bunker power`, then switch on Tram Line in the power station |
+
+## The quest
+
+Every step is something you do with an item or a machine. The numbers are on the floor plan.
+
+1. **Turbine.** Find the shaft and the blades, combine them, seat the rotor in the turbine (hold the rotor, use the machine).
+   One running generator feeds one room. The **ignition coil** (workshop generator) and the **cable spool** (storage generator) bring that to two and three. Three is the limit.
+2. **Switchboard** in the power station: choose which rooms get power. Powered doors cannot be broken. Packs of zombies go for the generators; repair them with a lug wrench or a hammer.
+3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
+4. **Centrifuge** (Medical powered): take a sample from a dead zombie with the empty vial and spin it. It drops a biomarker.
+5. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
+6. **Lab door** (Labs and Security both powered): use the card.
+7. **Three purge valves** in Lab A. Each one lets protozombies out.
+8. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
+9. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
+
+The tram line counts as a room: power it to ride between the three stops, or walk the tunnel. Parts that get lost come back.
+The quest resets 45 minutes after someone escapes.
+
+## Commands
+
+| Chat | Does |
+|---|---|
+| `!intro` | Plays the opening scene again. Type it twice: it drops your gear and ends with your death |
+| `!bunker status` | Quest stage, power, number of zombies (admins) |
+| `!bunker tp <area>` | Teleport, for example `tp power`, `tp laba`, `tp p2`. Area names are in `tools/layout.py` |
+| `!bunker stage <0-7>` | Jump to a stage |
+| `!bunker power` | All generators running |
+| `!bunker reset` | Start the quest over |
+| `!bunker resite` | Pick a new place in the mountain at the next start |
+
+Admins are the SteamID64 numbers in `adminSteamIds`.
+
+## Settings
+
+Files appear in the server profile under `DraugfjellBunker` after the first start.
+
+- `config.json`: `hallCrowd` and `roomCrowd` (zombies per square metre), `maxBunkerZombies` (server load), `maxPoweredRooms`,
+  `generatorRaidMinutes`, `introHordeSize`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `scratchProtection`.
+- `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles.
+- `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.
+
+### Protozombie look
+They use a vanilla zombie body for now. For the plain player look, set `model` under `DFB_ProtoZombie` in `DFB/config.cpp`
+to the path of a complete survivor model that you have the right to use, and pack again.
+
+## Changing the bunker
+
+`tools/layout.py` is the whole map: rooms, doors, furniture, machines. Then:
+
+```
+python3 tools/build_assets.py            # models, textures, sounds, config.cpp, layout script
+python3 tools/test_paths.py              # do the zombies get everywhere?
+python3 tools/check_scripts.py <vanilla scripts folder> <file with vanilla classnames>
+```
+
+`config.cpp` and `DFB_LayoutData.c` are generated; edit the templates in `tools/build_assets.py`. Needs Python 3 with numpy and Pillow, and ffmpeg.
+The first run downloads the source photos.
+
+## Credits
+
+Surface photos: [ambientCG](https://ambientcg.com), CC0. Models, sounds and scripts were made for this mod.

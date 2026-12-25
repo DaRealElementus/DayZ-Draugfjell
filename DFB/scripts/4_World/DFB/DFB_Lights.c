@@ -1,0 +1,44 @@
+class DFB_LampLight extends PointLightBase
+{
+	void DFB_LampLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(15);
+		SetBrightnessTo(4.5);
+		SetAmbientColor(0.85, 0.95, 0.88);
+		SetDiffuseColor(0.85, 0.95, 0.88);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		FadeIn(0.4);
+		SetFadeOutTime(0.3);
+	}
+}
+
+class DFB_BeaconLight extends PointLightBase
+{
+	void DFB_BeaconLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(11);
+		SetBrightnessTo(6);
+		SetAmbientColor(1.0, 0.06, 0.03);
+		SetDiffuseColor(1.0, 0.06, 0.03);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		SetBlinkingSpeed(1.1);
+	}
+}
+
+//! small coloured glow on machines, so they can be found in the dark once they run
+class DFB_PanelLight extends PointLightBase
+{
+	void DFB_PanelLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(2.2);
+		SetBrightnessTo(0.9);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		SetFadeOutTime(0.2);
+	}
+}

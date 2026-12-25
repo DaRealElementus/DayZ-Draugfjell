@@ -1,0 +1,213 @@
+class DFB_Const
+{
+	static const string DIR = "$profile:DraugfjellBunker/";
+	static const string FILE_CONFIG = "$profile:DraugfjellBunker/config.json";
+	static const string FILE_LOOT = "$profile:DraugfjellBunker/loot.json";
+	static const string FILE_SITE = "$profile:DraugfjellBunker/site.json";
+	static const string FILE_STATE = "$profile:DraugfjellBunker/state.json";
+	static const string FILE_PLAYERS = "$profile:DraugfjellBunker/players.json";
+
+	static const int RPC_CHAT = 91447201;
+	static const int RPC_GAS = 91447202;
+	static const int VERSION = 1;
+}
+
+class DFB_Protection
+{
+	string itemPrefix;
+	float chance;
+
+	void DFB_Protection(string p = "", float c = 0)
+	{
+		itemPrefix = p;
+		chance = c;
+	}
+}
+
+class DFB_Config
+{
+	int version = 1;
+	ref array<string> adminSteamIds;
+
+	// power
+	int maxPoweredRooms = 3;
+	float generatorHealth = 400;
+	float doorHealth = 600;
+	float zombieHitOnDoor = 10;
+	float zombieHitOnGenerator = 8;
+	float generatorRaidMinutes = 4;
+	int generatorRaidSize = 4;
+
+	// zombies
+	int scriptedPathing = 1;
+	float hallCrowd = 0.11;			// infected per square metre of corridor near players
+	float roomCrowd = 0.05;			// the same for tunnels and the settlement's open rooms
+	float crowdRange = 65;			// walking distance from a player inside which the bunker is populated
+	float crowdRefillSeconds = 100;	// how long a cleared stretch takes to fill up again
+	int maxBunkerZombies = 90;
+	float detectRange = 13;
+	float gunshotRange = 55;
+	float suppressedRange = 16;
+	float hulkHealth = 4000;
+	float protoHealth = 260;
+	int protoPerValve = 4;
+	ref array<string> hallZombies;
+	ref array<string> outsideZombies;
+
+	// quest
+	float overrideSeconds = 75;
+	float centrifugeSeconds = 45;
+	float encoderSeconds = 30;
+	float resetMinutesAfterEscape = 45;
+	int resetWhenEmpty = 0;
+
+	// surface
+	int gasOutside = 1;
+	int fogOutside = 1;
+	int outsideZombiesPerPlayer = 14;
+	int outsideZombiesMax = 60;
+
+	// tram
+	float tramRideSeconds = 7;
+
+	// intro
+	int introEnabled = 1;
+	float introForceDeathSeconds = 150;
+	int introHordeSize = 28;
+
+	// darkness: 0 is pitch black, 1 is normal light
+	float bunkerEyeAccommodation = 0;
+	float introEyeAccommodation = 0.5;
+
+	// loot
+	float lootRespawnMinutes = 25;
+	float lootFillChance = 0.62;
+	int infiniteAmmoBoxes = 1;
+	ref array<ref DFB_Protection> scratchProtection;
+
+	void SetDefaults()
+	{
+		if (!adminSteamIds)
+			adminSteamIds = new array<string>;
+
+		if (!hallZombies || hallZombies.Count() == 0)
+			hallZombies = {"ZmbM_SoldierNormal", "ZmbM_usSoldier_normal_Woodland", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_PatrolNormal_Autumn", "ZmbM_HeavyIndustryWorker", "ZmbM_PatientSkinny", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbM_NBC_Grey"};
+
+		if (!outsideZombies || outsideZombies.Count() == 0)
+			outsideZombies = {"ZmbM_NBC_Yellow", "ZmbM_NBC_White", "ZmbM_NBC_Grey", "ZmbM_SoldierNormal", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_HeavyIndustryWorker"};
+
+		if (!scratchProtection || scratchProtection.Count() == 0)
+		{
+			scratchProtection = new array<ref DFB_Protection>;
+			scratchProtection.Insert(new DFB_Protection("PlateCarrier", 0.95));
+			scratchProtection.Insert(new DFB_Protection("Mich2001Helmet", 0.9));
+			scratchProtection.Insert(new DFB_Protection("BallisticHelmet", 0.9));
+			scratchProtection.Insert(new DFB_Protection("GorkaHelmet", 0.9));
+			scratchProtection.Insert(new DFB_Protection("Gorka", 0.8));
+			scratchProtection.Insert(new DFB_Protection("USMC", 0.75));
+			scratchProtection.Insert(new DFB_Protection("TacticalGloves", 0.8));
+			scratchProtection.Insert(new DFB_Protection("OMNOGloves", 0.85));
+			scratchProtection.Insert(new DFB_Protection("CombatBoots", 0.85));
+			scratchProtection.Insert(new DFB_Protection("MilitaryBoots", 0.85));
+			scratchProtection.Insert(new DFB_Protection("NBC", 0.55));
+		}
+	}
+
+	float ProtectionFor(string type)
+	{
+		foreach (DFB_Protection p : scratchProtection)
+		{
+			if (type.IndexOf(p.itemPrefix) == 0)
+				return p.chance;
+		}
+		return 0;
+	}
+
+	static ref DFB_Config s_Instance;
+
+	static DFB_Config Get()
+	{
+		if (!s_Instance)
+			Load();
+		return s_Instance;
+	}
+
+	static void Load()
+	{
+		string err;
+		MakeDirectory(DFB_Const.DIR);
+		s_Instance = new DFB_Config();
+		if (FileExist(DFB_Const.FILE_CONFIG))
+		{
+			if (!JsonFileLoader<DFB_Config>.LoadFile(DFB_Const.FILE_CONFIG, s_Instance, err))
+			{
+				// keep the broken file so the owner can fix the typo
+				ErrorEx("[DFB] config.json could not be read, using defaults: " + err);
+				s_Instance = new DFB_Config();
+				s_Instance.SetDefaults();
+				return;
+			}
+		}
+		s_Instance.SetDefaults();
+		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);
+	}
+}
+
+// JSON objects keep their arrays empty until after loading, so that reading a file never appends to defaults.
+class DFB_SiteData
+{
+	string world;
+	int found;
+	ref array<float> bunker;
+	ref array<float> intro;
+	ref array<float> surfaceExit;
+	float surfaceExitYaw;
+
+	static vector ToVector(array<float> a)
+	{
+		if (!a || a.Count() < 3)
+			return "0 0 0";
+		return Vector(a.Get(0), a.Get(1), a.Get(2));
+	}
+
+	static array<float> ToArray(vector v)
+	{
+		array<float> a = new array<float>;
+		a.Insert(v[0]);
+		a.Insert(v[1]);
+		a.Insert(v[2]);
+		return a;
+	}
+}
+
+class DFB_StateData
+{
+	int stage;
+	ref array<int> generators;
+	ref array<int> poweredRooms;
+	ref array<int> valves;
+	ref array<string> suited;
+	int escaped;
+	float resetTimer;
+
+	void EnsureArrays()
+	{
+		if (!poweredRooms)
+			poweredRooms = new array<int>;
+		if (!suited)
+			suited = new array<string>;
+		if (!generators)
+			generators = new array<int>;
+		if (!valves)
+			valves = new array<int>;
+		while (generators.Count() < 3)
+			generators.Insert(0);
+		while (valves.Count() < 3)
+			valves.Insert(0);
+	}
+}
+
+class DFB_PlayersData
+{
+	ref array<string> introSeen;
+}

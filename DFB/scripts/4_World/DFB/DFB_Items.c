@@ -1,0 +1,121 @@
+// Quest parts. The server keeps a list of them so a lost part can be replaced.
+class DFB_QuestItem extends Inventory_Base
+{
+	static ref array<DFB_QuestItem> s_All = new array<DFB_QuestItem>;
+
+	void DFB_QuestItem()
+	{
+		if (g_Game && g_Game.IsServer())
+			s_All.Insert(this);
+	}
+
+	void ~DFB_QuestItem()
+	{
+		if (s_All)
+			s_All.RemoveItem(this);
+	}
+
+	static bool Exists(string type)
+	{
+		foreach (DFB_QuestItem q : s_All)
+		{
+			if (q && !q.IsSetForDeletion() && q.GetType() == type)
+				return true;
+		}
+		return false;
+	}
+
+	static void DeleteAll()
+	{
+		for (int i = s_All.Count() - 1; i >= 0; i--)
+		{
+			DFB_QuestItem q = s_All.Get(i);
+			if (q)
+				g_Game.ObjectDelete(q);
+		}
+	}
+
+	override void SetActions()
+	{
+		super.SetActions();
+		AddAction(ActionDFBInsert);
+	}
+}
+
+class DFB_TurbineShaft extends DFB_QuestItem {}
+class DFB_TurbineBlades extends DFB_QuestItem {}
+class DFB_TurbineRotor extends DFB_QuestItem {}
+class DFB_IgnitionCoil extends DFB_QuestItem {}
+class DFB_CableSpool extends DFB_QuestItem {}
+class DFB_SampleVialFull extends DFB_QuestItem {}
+class DFB_BioMarker extends DFB_QuestItem {}
+class DFB_KeycardBlank extends DFB_QuestItem {}
+class DFB_KeycardRaw extends DFB_QuestItem {}
+class DFB_LabKeycard extends DFB_QuestItem {}
+class DFB_FleshCore extends DFB_QuestItem {}
+
+class DFB_SampleVial extends DFB_QuestItem
+{
+	override void SetActions()
+	{
+		super.SetActions();
+		AddAction(ActionDFBSample);
+	}
+}
+
+// tools that fix generators and doors
+modded class Wrench
+{
+	override void SetActions()
+	{
+		super.SetActions();
+		AddAction(ActionDFBRepair);
+	}
+}
+
+modded class PipeWrench
+{
+	override void SetActions()
+	{
+		super.SetActions();
+		AddAction(ActionDFBRepair);
+	}
+}
+
+modded class LugWrench
+{
+	override void SetActions()
+	{
+		super.SetActions();
+		AddAction(ActionDFBRepair);
+	}
+}
+
+modded class Hammer
+{
+	override void SetActions()
+	{
+		super.SetActions();
+		AddAction(ActionDFBRepair);
+	}
+}
+
+// ammo boxes never run out: opening one gives the ammo and a fresh box of the same kind
+modded class UnboxLambda
+{
+	override void OnSuccess(EntityAI new_item)
+	{
+		string boxType = "";
+		if (m_OldItem)
+			boxType = m_OldItem.GetType();
+		super.OnSuccess(new_item);
+
+		if (!new_item || !g_Game.IsServer() || boxType.IndexOf("AmmoBox") != 0)
+			return;
+		if (!DFB_Config.Get().infiniteAmmoBoxes)
+			return;
+		PlayerBase player = PlayerBase.Cast(new_item.GetHierarchyRootPlayer());
+		if (player)
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.GiveOrDrop, 250, false, player, boxType);
+	}
+}

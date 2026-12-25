@@ -1,0 +1,31 @@
+<!doctype html><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+const [objs, bin, scale] = await Promise.all([fetch('/scene.json').then(r=>r.json()), fetch('/scene.bin').then(r=>r.arrayBuffer()), 0]);
+const R = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.toneMapping=T.ACESFilmicToneMapping; document.body.append(R.domElement);
+const S = new T.Scene(), L = new T.TextureLoader(), M = {}, waits=[]; S.scale.z=-1;   // left-handed game axes
+const tex=(n,srgb)=>{let t; waits.push(new Promise(r=>{t=L.load('/tex/'+n,r,undefined,r)})); t.wrapS=t.wrapT=T.RepeatWrapping; t.flipY=false; t.anisotropy=8; if(srgb)t.colorSpace=T.SRGBColorSpace; return t};
+const as=tex('room_as.jpg'), mc=tex('grime_mc.png'); as.channel=1;
+function mat(n){ if(M[n])return M[n]; let m;
+  if(n=='glass') m=new T.MeshStandardMaterial({color:0x8aa79a,transparent:true,opacity:.18,roughness:.05,metalness:.2,depthWrite:false});
+  else if(n=='decals') m=new T.MeshStandardMaterial({map:tex('decals_ca.png',1),transparent:true,depthWrite:false,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2});
+  else if(n=='lamp') m=new T.MeshStandardMaterial({color:0x999988,emissive:0xffe2b0,emissiveIntensity:0});
+  else { m=new T.MeshPhysicalMaterial({map:tex(n+'_co.jpg',1),normalMap:tex(n+'_n.jpg'),roughness:1,metalness:0}); if(n!='signs'&&n!='screen'){ m.roughnessMap=null; m.normalScale.set(1.15,-1.15);
+      m.onBeforeCompile=s=>{ s.uniforms.sm={value:tex(n+'_s.jpg')}; s.uniforms.mcm={value:mc}; s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D sm,mcm;').replace('#include <map_fragment>','#include <map_fragment>\nvec4 gg=texture2D(mcm,vMapUv*.19); diffuseColor.rgb=mix(diffuseColor.rgb,gg.rgb*gg.rgb,gg.a);').replace('#include <roughnessmap_fragment>','vec3 smv=texture2D(sm,vMapUv).rgb; float roughnessFactor=clamp(1.-smv.b*.9,.18,1.);'); } } else { m.normalMap=null; if(n=='screen'){m.color.set(0x223322)} }
+    m.aoMap=as; m.aoMapIntensity=1; }
+  return M[n]=m }
+const G={};
+for(const o of objs){ const g=new T.Group(); for(const [t,off,n] of o.g){ const k=off; if(!G[k]){ const b=G[k]=new T.BufferGeometry(); let q=off; for(const [nm,c] of [['position',3],['normal',3],['uv',2],['uv1',2]]){ b.setAttribute(nm,new T.BufferAttribute(new Float32Array(bin,q,n*c),c)); q+=n*c*4 } }
+    const m=new T.Mesh(G[k],mat(t)); m.castShadow=m.receiveShadow=!(t=='glass'||t=='decals'); m.material.side=T.DoubleSide; m.material.shadowSide=T.DoubleSide; g.add(m) }
+  g.position.set(...o.p); g.rotation.y=o.yaw*Math.PI/180; g.userData=o; S.add(g) }
+await Promise.all(waits);
+const cam=new T.PerspectiveCamera(70,16/9,.05,120), amb=new T.HemisphereLight(0x9fb0c0,0x40382c,1); S.add(amb);
+const fl=new T.SpotLight(0xfff0d8,260,60,.5,.9,1.7); fl.castShadow=true; fl.shadow.mapSize.set(2048,2048); fl.shadow.camera.near=.1; fl.shadow.bias=-.0006; fl.shadow.normalBias=.02; const W=new T.Scene(); W.add(S,fl,fl.target);
+const pts=[]; for(let i=0;i<6;i++){const p=new T.PointLight(0xffc98a,0,16,1.7); W.add(p); pts.push(p)}
+window.shot=(v)=>{ R.setPixelRatio(1); R.setSize(v.w||1280,v.h||720); cam.aspect=(v.w||1280)/(v.h||720); cam.fov=v.fov||56; cam.updateProjectionMatrix(); const f=p=>new T.Vector3(p[0],p[1],-p[2]);
+  cam.position.copy(f(v.eye)); cam.lookAt(f(v.at)); amb.intensity=v.amb??.05; fl.intensity=v.torch??260; fl.position.copy(cam.position).add(new T.Vector3(.25,-.25,0).applyQuaternion(cam.quaternion)); fl.target.position.copy(f(v.at)); fl.angle=v.angle||.72;
+  (M.lamp||{}).emissiveIntensity=v.on?6:0; pts.forEach((p,i)=>{const q=(v.lights||[])[i]; p.intensity=q?(q[3]??40):0; if(q){p.position.copy(f(q)); p.color.set(q[4]||0xffd9a8)}});
+  R.toneMappingExposure=v.exp||1.1; for(const g of S.children) if(g.isGroup){const o=g.userData; g.visible=Math.hypot(o.p[0]-v.eye[0],o.p[2]-v.eye[2])<(v.r||60)} R.render(W,cam); };
+window.ready=1;
+</script>

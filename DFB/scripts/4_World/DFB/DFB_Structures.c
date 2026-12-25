@@ -1,0 +1,778 @@
+enum DFB_Glow
+{
+	OFF,
+	RED,
+	GREEN,
+	SCREEN,
+	LAMP
+}
+
+// one-shot sounds a structure can play on every client in range
+class DFB_Sfx
+{
+	static const int NONE = 0;
+	static const int BANG = 1;
+	static const int BREAK = 2;
+	static const int BUZZ = 3;
+	static const int SWITCH = 4;
+	static const int OK = 5;
+	static const int ROAR = 6;
+	static const int BELL = 7;
+
+	static string SoundSet(int id)
+	{
+		switch (id)
+		{
+			case BANG: return "DFB_Bang_SoundSet";
+			case BREAK: return "DFB_Break_SoundSet";
+			case BUZZ: return "DFB_Buzz_SoundSet";
+			case SWITCH: return "DFB_Switch_SoundSet";
+			case OK: return "DFB_Ok_SoundSet";
+			case ROAR: return "DFB_Roar_SoundSet";
+			case BELL: return "DFB_Bell_SoundSet";
+		}
+		return "";
+	}
+}
+
+class DFB_Struct extends House
+{
+	protected int m_SfxId;
+	protected int m_SfxSeq;
+	protected int m_SfxSeqLocal = -1;
+	protected int m_Glow;
+	protected int m_GlowLocal = -1;
+
+	// server side links
+	DFB_Instance m_Owner;
+	int m_AreaIdx = -1;
+
+	void DFB_Struct()
+	{
+		RegisterNetSyncVariableInt("m_SfxId", 0, 7);
+		RegisterNetSyncVariableInt("m_SfxSeq", 0, 15);
+		RegisterNetSyncVariableInt("m_Glow", 0, 7);
+	}
+
+	void PlaySfx(int id)
+	{
+		m_SfxId = id;
+		m_SfxSeq = (m_SfxSeq + 1) % 16;
+		SetSynchDirty();
+	}
+
+	void SetGlow(int glow)
+	{
+		if (glow == m_Glow)
+			return;
+		m_Glow = glow;
+		SetSynchDirty();
+	}
+
+	int GetGlow()
+	{
+		return m_Glow;
+	}
+
+	vector SoundPosition()
+	{
+		return GetPosition() + "0 1.2 0";
+	}
+
+	override void OnVariablesSynchronized()
+	{
+		super.OnVariablesSynchronized();
+		if (g_Game.IsDedicatedServer())
+			return;
+
+		if (m_SfxSeqLocal != m_SfxSeq)
+		{
+			// the first sync only tells us where the counter stands
+			if (m_SfxSeqLocal >= 0 && m_SfxId != DFB_Sfx.NONE)
+			{
+				EffectSound snd = SEffectManager.PlaySound(DFB_Sfx.SoundSet(m_SfxId), SoundPosition());
+				if (snd)
+					snd.SetAutodestroy(true);
+			}
+			m_SfxSeqLocal = m_SfxSeq;
+		}
+
+		if (m_GlowLocal != m_Glow)
+		{
+			m_GlowLocal = m_Glow;
+			ApplyGlow();
+		}
+	}
+
+	protected string GlowMaterial(int glow)
+	{
+		switch (glow)
+		{
+			case DFB_Glow.RED: return "DFB\\data\\dfb_red_on.rvmat";
+			case DFB_Glow.GREEN: return "DFB\\data\\dfb_green_on.rvmat";
+			case DFB_Glow.SCREEN: return "DFB\\data\\dfb_screen_on.rvmat";
+			case DFB_Glow.LAMP: return "DFB\\data\\dfb_lamp_on.rvmat";
+		}
+		return "DFB\\data\\dfb_lamp.rvmat";
+	}
+
+	//! client side, called when the synced glow changes
+	protected void ApplyGlow()
+	{
+		SetObjectMaterial(0, GlowMaterial(m_Glow));
+	}
+}
+
+//! walls, floor and ceiling of one room
+class DFB_AreaBase extends House
+{
+}
+
+class DFB_Lamp extends DFB_Struct
+{
+	protected ScriptedLightBase m_Light;
+
+	void ~DFB_Lamp()
+	{
+		RemoveLight();
+	}
+
+	protected void RemoveLight()
+	{
+		if (m_Light && g_Game)
+			m_Light.Destroy();
+		m_Light = null;
+	}
+
+	protected typename LightType()
+	{
+		return DFB_LampLight;
+	}
+
+	override protected void ApplyGlow()
+	{
+		super.ApplyGlow();
+		RemoveLight();
+		if (m_Glow == DFB_Glow.OFF)
+			return;
+		m_Light = ScriptedLightBase.CreateLight(LightType(), GetPosition() - "0 0.45 0");
+	}
+}
+
+class DFB_Beacon extends DFB_Lamp
+{
+	protected EffectSound m_Siren;
+
+	void ~DFB_Beacon()
+	{
+		if (m_Siren && g_Game)
+			StopSoundSet(m_Siren);
+	}
+
+	override protected typename LightType()
+	{
+		return DFB_BeaconLight;
+	}
+
+	override protected void ApplyGlow()
+	{
+		super.ApplyGlow();
+		if (m_Siren)
+			StopSoundSet(m_Siren);
+		if (m_Glow != DFB_Glow.OFF)
+			PlaySoundSetLoop(m_Siren, "DFB_Siren_SoundSet", 0.5, 0.5);
+	}
+}
+
+class DFB_Door extends DFB_Struct
+{
+	// synced
+	protected bool m_Sealed;
+	protected bool m_Broken;
+	protected bool m_Protected;
+	protected int m_Damage;
+
+	// server
+	int m_PortalIdx = -1;
+	protected float m_HP;
+	protected float m_SfxCooldown;
+	protected float m_CloseTimer;
+
+	void DFB_Door()
+	{
+		RegisterNetSyncVariableBool("m_Sealed");
+		RegisterNetSyncVariableBool("m_Broken");
+		RegisterNetSyncVariableBool("m_Protected");
+		RegisterNetSyncVariableInt("m_Damage", 0, 10);
+		m_HP = 600;
+	}
+
+	bool IsSealed()
+	{
+		return m_Sealed;
+	}
+
+	bool IsBroken()
+	{
+		return m_Broken;
+	}
+
+	bool IsDamaged()
+	{
+		return m_Broken || m_Damage > 0;
+	}
+
+	bool IsProtected()
+	{
+		return m_Protected;
+	}
+
+	bool IsPassable()
+	{
+		return m_Broken || IsDoorOpen(0);
+	}
+
+	void SetSealed(bool state)
+	{
+		m_Sealed = state;
+		if (state && IsDoorOpen(0))
+			CloseDoor(0);
+		UpdateGlow();
+	}
+
+	void SetProtected(bool state)
+	{
+		if (m_Protected == state)
+			return;
+		m_Protected = state;
+		if (state)
+			Restore();
+		UpdateGlow();
+	}
+
+	void Restore()
+	{
+		m_HP = DFB_Config.Get().doorHealth;
+		m_Damage = 0;
+		if (m_Broken)
+		{
+			m_Broken = false;
+			CloseDoor(0);
+		}
+		SetSynchDirty();
+	}
+
+	protected void UpdateGlow()
+	{
+		int glow = DFB_Glow.OFF;
+		if (m_Protected)
+			glow = DFB_Glow.GREEN;
+		if (m_Sealed)
+			glow = DFB_Glow.RED;
+		SetGlow(glow);
+		SetSynchDirty();
+	}
+
+	void ForceOpen()
+	{
+		m_Sealed = false;
+		OpenDoor(0);
+		UpdateGlow();
+	}
+
+	//! zombie hit. Powered and sealed doors shrug it off, but still make the noise.
+	void Bash(float damage)
+	{
+		if (IsPassable())
+			return;
+		float now = g_Game.GetTickTime();
+		if (now > m_SfxCooldown)
+		{
+			m_SfxCooldown = now + 0.35;
+			PlaySfx(DFB_Sfx.BANG);
+		}
+		if (m_Protected || m_Sealed)
+			return;
+		m_HP -= damage;
+		if (m_HP <= 0)
+		{
+			BreakOpen();
+			return;
+		}
+		int dmg = Math.Clamp(Math.Ceil(10 - 10 * m_HP / DFB_Config.Get().doorHealth), 0, 10);
+		if (dmg != m_Damage)
+		{
+			m_Damage = dmg;
+			SetSynchDirty();
+		}
+	}
+
+	void BreakOpen()
+	{
+		m_HP = 0;
+		m_Damage = 10;
+		m_Broken = true;
+		m_Sealed = false;
+		OpenDoor(0);
+		PlaySfx(DFB_Sfx.BREAK);
+		UpdateGlow();
+	}
+
+	//! powered doors close themselves behind people
+	void TickServer(float dt)
+	{
+		if (!m_Protected || m_Broken || !IsDoorOpened(0))
+		{
+			m_CloseTimer = 0;
+			return;
+		}
+		m_CloseTimer += dt;
+		if (m_CloseTimer < 7)
+			return;
+		if (DFB_Core.Get() && DFB_Core.Get().AnyoneNear(GetPosition(), 1.6))
+			return;
+		m_CloseTimer = 0;
+		CloseDoor(0);
+	}
+
+	override bool CanDoorBeOpened(notnull DoorManipulationParams params)
+	{
+		if (m_Sealed || m_Broken)
+			return false;
+		return super.CanDoorBeOpened(params);
+	}
+
+	override bool CanDoorBeClosed(int doorIndex)
+	{
+		if (m_Broken)
+			return false;
+		return super.CanDoorBeClosed(doorIndex);
+	}
+}
+
+//! sliding door of a tram car: stands open between rides
+class DFB_TramDoor extends DFB_Door
+{
+	override void Restore()
+	{
+		super.Restore();
+		ForceOpen();
+	}
+
+	override void TickServer(float dt)
+	{
+	}
+}
+
+//! furniture of one room
+class DFB_SetBase extends House
+{
+}
+
+// ---------------------------------------------------------------------------------------------
+enum DFB_StationState
+{
+	IDLE,		// nothing inserted / switched off
+	READY,		// usable
+	BUSY,		// working
+	BROKEN
+}
+
+class DFB_Station extends DFB_Struct
+{
+	// synced
+	protected int m_Index;
+	protected int m_State;
+	protected int m_Percent;
+
+	// server
+	float m_Timer;
+	float m_Duration;
+
+	// client
+	protected EffectSound m_Loop;
+	protected string m_LoopSet;
+	protected ScriptedLightBase m_Panel;
+
+	void DFB_Station()
+	{
+		RegisterNetSyncVariableInt("m_Index", 0, 15);
+		RegisterNetSyncVariableInt("m_State", 0, 3);
+		RegisterNetSyncVariableInt("m_Percent", 0, 100);
+	}
+
+	void ~DFB_Station()
+	{
+		if (!g_Game)
+			return;
+		if (m_Loop)
+			StopSoundSet(m_Loop);
+		if (m_Panel)
+			m_Panel.Destroy();
+	}
+
+	int Kind()
+	{
+		return -1;
+	}
+
+	int GetIndex()
+	{
+		return m_Index;
+	}
+
+	void SetIndex(int i)
+	{
+		m_Index = i;
+		SetSynchDirty();
+	}
+
+	int GetState()
+	{
+		return m_State;
+	}
+
+	void SetState(int s)
+	{
+		if (m_State == s)
+			return;
+		m_State = s;
+		SetSynchDirty();
+	}
+
+	int GetPercent()
+	{
+		return m_Percent;
+	}
+
+	void SetPercent(float p)
+	{
+		int v = Math.Clamp(Math.Round(p), 0, 100);
+		if (v == m_Percent)
+			return;
+		m_Percent = v;
+		SetSynchDirty();
+	}
+
+	//! where finished products drop out
+	vector OutputPosition()
+	{
+		return GetPosition() + GetDirection() * 1.1 + "0 0.1 0";
+	}
+
+	//! text for the interact prompt, "" when there is nothing to do by hand. Runs on client and server.
+	string UseText(PlayerBase player)
+	{
+		return "";
+	}
+
+	//! text for inserting the held item, "" when the item does not belong here. Runs on client and server.
+	string InsertText(PlayerBase player, ItemBase item)
+	{
+		return "";
+	}
+
+	protected string LoopSoundSet()
+	{
+		return "";
+	}
+
+	override void OnVariablesSynchronized()
+	{
+		super.OnVariablesSynchronized();
+		if (g_Game.IsDedicatedServer())
+			return;
+		string want = LoopSoundSet();
+		if (want != m_LoopSet)
+		{
+			if (m_Loop)
+				StopSoundSet(m_Loop);
+			m_LoopSet = want;
+			if (want != "")
+				PlaySoundSetLoop(m_Loop, want, 0.5, 0.5);
+		}
+	}
+
+	override protected void ApplyGlow()
+	{
+		super.ApplyGlow();
+		if (m_Panel)
+			m_Panel.Destroy();
+		m_Panel = null;
+		if (m_Glow == DFB_Glow.OFF)
+			return;
+		m_Panel = ScriptedLightBase.CreateLight(DFB_PanelLight, GetPosition() + GetDirection() * 0.9 + "0 1.4 0");
+		if (!m_Panel)
+			return;
+		vector c = "0.2 1 0.3";
+		if (m_Glow == DFB_Glow.RED)
+			c = "1 0.1 0.05";
+		if (m_Glow == DFB_Glow.SCREEN)
+			c = "0.3 0.8 1";
+		m_Panel.SetAmbientColor(c[0], c[1], c[2]);
+		m_Panel.SetDiffuseColor(c[0], c[1], c[2]);
+	}
+}
+
+class DFB_GeneratorBase extends DFB_Station
+{
+	float m_HP;
+
+	override int Kind()
+	{
+		return DFB_StationKind.GENERATOR;
+	}
+
+	bool IsRunning()
+	{
+		return m_State == DFB_StationState.BUSY;
+	}
+
+	string NeededPart()
+	{
+		switch (m_Index)
+		{
+			case 0: return "DFB_TurbineRotor";
+			case 1: return "DFB_IgnitionCoil";
+		}
+		return "DFB_CableSpool";
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (m_State != DFB_StationState.IDLE || item.GetType() != NeededPart())
+			return "";
+		switch (m_Index)
+		{
+			case 0: return "Seat the rotor";
+			case 1: return "Fit the ignition coil";
+		}
+		return "Rewire the generator";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (IsRunning())
+			return "DFB_Hum_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Turbine extends DFB_GeneratorBase
+{
+}
+
+class DFB_Generator extends DFB_GeneratorBase
+{
+}
+
+class DFB_Breaker extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.BREAKER;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Cut power: " + DFB_Room.Name(m_Index);
+		return "Route power: " + DFB_Room.Name(m_Index);
+	}
+}
+
+class DFB_Console extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.CONSOLE;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Start the lockdown override";
+		return "";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Siren_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Centrifuge extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.CENTRIFUGE;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (m_State == DFB_StationState.READY && item.GetType() == "DFB_SampleVialFull")
+			return "Load the tissue sample";
+		return "";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Hum_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Encoder extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.ENCODER;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (m_State == DFB_StationState.READY && item.GetType() == "DFB_KeycardRaw")
+			return "Encode the keycard";
+		return "";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Hum_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Reader extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.READER;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (m_State != DFB_StationState.BUSY && item.GetType() == "DFB_LabKeycard")
+			return "Swipe the lab keycard";
+		return "";
+	}
+}
+
+class DFB_Valve extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.VALVE;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Purge the containment line";
+		return "";
+	}
+}
+
+class DFB_Incinerator extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.INCINERATOR;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (m_State == DFB_StationState.READY && item.GetType() == "DFB_FleshCore")
+			return "Burn the core";
+		return "";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Drone_SoundSet";
+		return "";
+	}
+}
+
+//! destination button in a tram car
+class DFB_Trampanel extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.TRAM;
+	}
+
+	static string StopName(int stop)
+	{
+		switch (stop)
+		{
+			case 0: return "Hearth";
+			case 1: return "Works";
+		}
+		return "Citadel";
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "";
+		if (m_State == DFB_StationState.READY)
+			return "Ride to " + StopName(m_Index);
+		return "Ride to " + StopName(m_Index) + " (no power)";
+	}
+
+	override protected string LoopSoundSet()
+	{
+		if (m_State == DFB_StationState.BUSY)
+			return "DFB_Tram_SoundSet";
+		return "";
+	}
+}
+
+class DFB_Locker extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.LOCKER;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Take an NBC suit";
+		return "";
+	}
+}
+
+class DFB_Lever extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.EXIT;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Leave the bunker";
+		return "";
+	}
+}
+
+class DFB_Hatch extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.HATCH;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		return "Enter the bunker";
+	}
+}

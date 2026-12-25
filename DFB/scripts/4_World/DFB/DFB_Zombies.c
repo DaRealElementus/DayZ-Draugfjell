@@ -1,0 +1,542 @@
+enum DFB_Mode
+{
+	WANDER,		// shuffle around the hallways
+	GOTO,		// heard something, or part of a rush
+	RAID,		// going for a generator
+	HUNT		// chasing a player
+}
+
+// Server-side steering for one infected inside the bunker. DayZ builds no reliable navmesh for buildings that a
+// script spawns at runtime, so inside the bunker the infected follow the room graph instead.
+class DFB_Brain
+{
+	static const float REACH = 1.75;
+	static const float REACH_DOOR = 1.7;
+
+	ZombieBase m_Z;
+	DFB_Instance m_Inst;
+	int m_Mode = DFB_Mode.WANDER;
+	PlayerBase m_Target;
+	DFB_Station m_Raid;
+	vector m_Goal;
+	int m_GoalArea = -1;
+	int m_Area = -1;
+	float m_Memory;
+	float m_Think;
+	float m_Pause;
+	float m_Lane;
+	float m_MaxSpeed = 3;
+	bool m_Fixed;			// intro horde: never gives up, never wanders
+
+	protected DFB_Door m_Blocker;
+	protected EntityAI m_BashTarget;
+	protected bool m_HitDone;
+	protected float m_Cooldown;
+	protected vector m_LastPos;
+	protected float m_StuckTimer;
+	protected float m_Detour;
+	protected float m_DetourYaw;
+	protected vector m_StepPoint;
+	protected float m_StepTimer;
+	protected bool m_HasStep;
+	static int s_PathBudget;		// searches left this server tick, refilled by the director
+
+	void DFB_Brain(ZombieBase z, DFB_Instance inst)
+	{
+		m_Z = z;
+		m_Inst = inst;
+		m_Lane = Math.RandomFloat(-1, 1);
+		m_Think = Math.RandomFloat(0, 0.5);
+		m_LastPos = z.GetPosition();
+		z.m_DfbBrain = this;
+	}
+
+	void SetGoal(vector local, int area, int mode, float memory)
+	{
+		m_Goal = local;
+		m_GoalArea = area;
+		m_Mode = mode;
+		m_Memory = memory;
+	}
+
+	void Hunt(PlayerBase player, float memory)
+	{
+		m_Target = player;
+		m_Mode = DFB_Mode.HUNT;
+		m_Memory = memory;
+		m_Raid = null;
+	}
+
+	bool IsAggressive()
+	{
+		return m_Mode != DFB_Mode.WANDER;
+	}
+
+	//! decisions, a few times a second
+	void Think(float dt)
+	{
+		m_Memory -= dt;
+		m_Area = m_Inst.AreaAt(m_Z.GetPosition());
+
+		if (m_Mode == DFB_Mode.HUNT)
+		{
+			if (!m_Target || !m_Target.IsAlive() || (m_Memory <= 0 && !m_Fixed))
+			{
+				m_Target = null;
+				PickWander();
+				return;
+			}
+			int targetArea = m_Inst.AreaAt(m_Target.GetPosition());
+			if (targetArea < 0)
+			{
+				m_Target = null;
+				PickWander();
+				return;
+			}
+			m_Goal = m_Inst.ToLocal(m_Target.GetPosition());
+			m_GoalArea = targetArea;
+			return;
+		}
+
+		if (m_Mode == DFB_Mode.RAID)
+		{
+			DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(m_Raid);
+			if (!gen || !gen.IsRunning() || m_Memory <= 0)
+			{
+				m_Raid = null;
+				PickWander();
+			}
+			return;
+		}
+
+		float left = vector.Distance(Flat(m_Inst.ToLocal(m_Z.GetPosition())), Flat(m_Goal));
+		if (m_Mode == DFB_Mode.GOTO)
+		{
+			if (m_Memory <= 0 || left < 1.5)
+				PickWander();
+			return;
+		}
+		if (m_GoalArea < 0 || left < 1.2 || m_Memory <= 0)
+			PickWander();
+	}
+
+	void PickWander()
+	{
+		m_Mode = DFB_Mode.WANDER;
+		m_Memory = Math.RandomFloat(15, 40);
+		m_Pause = Math.RandomFloat(0, 9);
+		m_GoalArea = m_Area;
+		if (m_Area < 0)
+			return;
+		// drift into a neighbouring hallway now and then
+		DFB_AreaDef here = m_Inst.Area(m_Area);
+		if (here.m_Room != DFB_Room.HALL || Math.RandomFloat01() < 0.35)
+		{
+			DFB_PortalDef p = m_Inst.m_Layout.m_Portals.Get(here.m_Portals.GetRandomElement());
+			int other = p.Other(m_Area);
+			if (m_Inst.Area(other).m_Room == here.m_Room || m_Inst.Area(other).m_Room == DFB_Room.HALL)
+			{
+				if (p.m_Kind == DFB_PortalKind.OPEN)
+					m_GoalArea = other;
+			}
+		}
+		m_Goal = m_Inst.FreePoint(m_GoalArea, 0.8);
+	}
+
+	protected vector Flat(vector v)
+	{
+		v[1] = 0;
+		return v;
+	}
+
+	//! movement, every simulation step while the infected can walk
+	void Steer(float dt)
+	{
+		DayZInfectedInputController ctrl = m_Z.GetInputController();
+		if (!ctrl)
+			return;
+		if (m_Cooldown > 0)
+			m_Cooldown -= dt;
+
+		vector pos = m_Z.GetPosition();
+		vector here = m_Inst.ToLocal(pos);
+		m_BashTarget = null;
+		m_Blocker = null;
+
+		if (m_Area < 0 || m_GoalArea < 0)
+		{
+			ctrl.OverrideMovementSpeed(true, 0);
+			return;
+		}
+
+		if (m_Mode == DFB_Mode.WANDER && m_Pause > 0)
+		{
+			m_Pause -= dt;
+			ctrl.OverrideMovementSpeed(true, 0);
+			return;
+		}
+
+		vector aim = m_Inst.Waypoint(here, m_Area, m_Goal, m_GoalArea, m_Lane, m_Blocker);
+		float speed = 1;
+		if (m_Mode == DFB_Mode.GOTO || m_Mode == DFB_Mode.RAID)
+			speed = 2;
+		if (m_Mode == DFB_Mode.HUNT || (m_Fixed && m_Mode == DFB_Mode.GOTO))
+			speed = 3;
+		speed = Math.Min(speed, m_MaxSpeed);
+
+		if (!m_Blocker)
+			aim = Around(here, aim, dt);
+		vector to = Flat(aim) - Flat(here);
+		float dist = vector.Distance(Flat(m_Goal), Flat(here));
+
+		if (m_Mode == DFB_Mode.HUNT && m_Target)
+		{
+			float gap = vector.Distance(Flat(m_Target.GetPosition()), Flat(pos));
+			if (gap < REACH && !m_Blocker)
+			{
+				to = Flat(m_Target.GetPosition()) - Flat(pos);
+				speed = 0;
+			}
+		}
+		else if (m_Mode == DFB_Mode.RAID && m_Raid && m_Area == m_Raid.m_AreaIdx && dist < 0.9)
+		{
+			to = Flat(m_Raid.GetPosition()) - Flat(pos);
+			m_BashTarget = m_Raid;
+			speed = 0;
+		}
+
+		if (m_Blocker && m_Mode != DFB_Mode.WANDER)
+		{
+			vector toDoor = Flat(m_Blocker.GetPosition()) - Flat(pos);
+			if (toDoor.Length() < REACH_DOOR)
+			{
+				to = toDoor;
+				m_BashTarget = m_Blocker;
+				speed = 0;
+			}
+		}
+		else if (m_Blocker)
+		{
+			// a wandering infected turns away from closed doors
+			PickWander();
+			return;
+		}
+
+		if (to.Length() > 0.05)
+			Face(to, dt, speed);
+
+		Unstick(dt, pos, speed);
+		ctrl.OverrideMovementSpeed(true, speed);
+	}
+
+	//! first leg of the way round whatever furniture stands between here and the aim
+	protected vector Around(vector here, vector aim, float dt)
+	{
+		m_StepTimer -= dt;
+		DFB_Nav nav = m_Inst.m_Nav;
+		if (!nav || vector.Distance(Flat(here), Flat(aim)) < 1.6 || m_Area >= m_Inst.m_Layout.m_Areas.Count())
+			return aim;
+		if (m_Inst.Area(m_Area).IsCar())
+			return aim;
+		if (m_StepTimer > 0)
+		{
+			if (!m_HasStep)
+				return aim;
+			if (vector.Distance(Flat(here), Flat(m_StepPoint)) > 0.45)
+				return m_StepPoint;
+		}
+		if (nav.Clear(here, aim))
+		{
+			m_HasStep = false;
+			m_StepTimer = Math.RandomFloat(0.3, 0.5);
+			return aim;
+		}
+		if (s_PathBudget <= 0)
+		{
+			if (m_HasStep)
+				return m_StepPoint;
+			return aim;
+		}
+		s_PathBudget--;
+		m_StepPoint = nav.Step(here, aim, m_Inst.Area(m_Area));
+		m_HasStep = true;
+		m_StepTimer = Math.RandomFloat(0.7, 1.1);
+		return m_StepPoint;
+	}
+
+	protected void Face(vector to, float dt, out float speed)
+	{
+		float want = to.VectorToAngles()[0];
+		if (m_Detour > 0)
+		{
+			m_Detour -= dt;
+			want += m_DetourYaw;
+		}
+		float cur = m_Z.GetOrientation()[0];
+		float diff = Math.DiffAngle(want, cur);
+		float step = 260 * dt;
+		if (m_Mode == DFB_Mode.WANDER)
+			step = 110 * dt;
+		if (Math.AbsFloat(diff) > 75 && speed > 1)
+			speed = 1;
+		if (Math.AbsFloat(diff) < 2)
+			return;
+		m_Z.SetOrientation(Vector(cur + Math.Clamp(diff, -step, step), 0, 0));
+	}
+
+	//! walk around furniture and each other
+	protected void Unstick(float dt, vector pos, float speed)
+	{
+		m_StuckTimer += dt;
+		if (m_StuckTimer < 0.8)
+			return;
+		float moved = vector.Distance(pos, m_LastPos);
+		m_LastPos = pos;
+		m_StuckTimer = 0;
+		if (speed < 1 || moved > 0.3 || m_Detour > 0)
+			return;
+		m_Detour = Math.RandomFloat(0.5, 1.1);
+		m_DetourYaw = Math.RandomFloat(45, 100);
+		if (Math.RandomFloat01() < 0.5)
+			m_DetourYaw = -m_DetourYaw;
+	}
+
+	//! returns true when an attack was started this step
+	bool TryAttack()
+	{
+		if (m_Cooldown > 0)
+			return false;
+		EntityAI victim = m_BashTarget;
+		float gap = 1.0;
+		int pitch = 0;
+		bool melee = false;
+		if (!victim)
+		{
+			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker)
+				return false;
+			// no swinging through walls: same room, or standing in the same doorway
+			int theirs = m_Inst.AreaAt(m_Target.GetPosition());
+			if (!m_Inst.m_Layout.AreNeighbours(m_Area, theirs))
+				return false;
+			gap = vector.Distance(m_Target.GetPosition(), m_Z.GetPosition());
+			if (gap > REACH + 0.25)
+				return false;
+			victim = m_Target;
+			pitch = m_Z.GetAttackPitch(victim);
+			melee = true;
+		}
+
+		vector to = Flat(victim.GetPosition()) - Flat(m_Z.GetPosition());
+		if (Math.AbsFloat(Math.DiffAngle(to.VectorToAngles()[0], m_Z.GetOrientation()[0])) > 40)
+			return false;
+
+		DayZInfectedAttackType at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, gap, pitch);
+		if (!at)
+			at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, 1.0, 0);
+		if (!at)
+			return false;
+
+		// vanilla code deals the damage to players; doors and machines are handled in OnAttackStep
+		m_Z.m_ActualAttackType = at;
+		m_Z.m_ActualTarget = null;
+		if (melee)
+			m_Z.m_ActualTarget = victim;
+		m_HitDone = melee;
+		m_Cooldown = at.m_Cooldown + Math.RandomFloat(0.1, 0.6);
+		m_Z.StartCommand_Attack(victim, at.m_Type, at.m_Subtype);
+		return true;
+	}
+
+	//! while the attack animation plays
+	void OnAttackStep()
+	{
+		if (m_HitDone)
+			return;
+		DayZInfectedCommandAttack cmd = m_Z.GetCommand_Attack();
+		if (!cmd || !cmd.WasHit())
+			return;
+		m_HitDone = true;
+		float power = m_Z.DfbBashPower();
+		DFB_Door door = DFB_Door.Cast(m_BashTarget);
+		if (door)
+			door.Bash(DFB_Config.Get().zombieHitOnDoor * power);
+		DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(m_BashTarget);
+		if (gen && DFB_Core.Get())
+			DFB_Core.Get().OnGeneratorHit(gen, DFB_Config.Get().zombieHitOnGenerator * power);
+	}
+}
+
+modded class ZombieBase
+{
+	DFB_Brain m_DfbBrain;		// owned by the director
+	protected float m_DfbPool;	// extra health of the mutated infected, 0 = vanilla rules
+	protected int m_DfbMindSent = -1;
+
+	float DfbBashPower()
+	{
+		return 1;
+	}
+
+	protected float DfbHeadFactor()
+	{
+		return 1;
+	}
+
+	override bool ModCommandHandlerBefore(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
+	{
+		if (m_DfbBrain && IsAlive() && pCurrentCommandID == DayZInfectedConstants.COMMANDID_MOVE && !pCurrentCommandFinished)
+			m_DfbBrain.Steer(pDt);
+		return super.ModCommandHandlerBefore(pDt, pCurrentCommandID, pCurrentCommandFinished);
+	}
+
+	override bool ModCommandHandlerInside(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
+	{
+		if (m_DfbBrain && IsAlive())
+		{
+			if (pCurrentCommandID == DayZInfectedConstants.COMMANDID_ATTACK)
+				m_DfbBrain.OnAttackStep();
+			else if (pCurrentCommandID == DayZInfectedConstants.COMMANDID_MOVE && !m_DamageHitToProcess && m_DfbBrain.TryAttack())
+				return true;
+		}
+		return super.ModCommandHandlerInside(pDt, pCurrentCommandID, pCurrentCommandFinished);
+	}
+
+	// clients pick growls and screams from the synced mind state
+	override bool HandleMindStateChange(int pCurrentCommandID, DayZInfectedInputController pInputController, float pDt)
+	{
+		bool result = super.HandleMindStateChange(pCurrentCommandID, pInputController, pDt);
+		if (m_DfbBrain && m_DfbBrain.IsAggressive() && m_MindState < DayZInfectedConstants.MINDSTATE_CHASE)
+		{
+			m_MindState = DayZInfectedConstants.MINDSTATE_CHASE;
+			if (m_DfbMindSent != m_MindState)
+				SetSynchDirty();
+		}
+		m_DfbMindSent = m_MindState;
+		return result;
+	}
+
+	override bool EEOnDamageCalculated(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
+	{
+		if (m_DfbPool > 0 && g_Game.IsServer() && damageResult && IsAlive())
+		{
+			float dmg = damageResult.GetDamage(dmgZone, "Health");
+			if (dmgZone == "Head")
+				dmg *= DfbHeadFactor();
+			m_DfbPool -= dmg;
+			if (m_DfbBrain && source)
+			{
+				PlayerBase shooter = PlayerBase.Cast(source.GetHierarchyRootPlayer());
+				if (shooter)
+					m_DfbBrain.Hunt(shooter, 30);
+			}
+			if (m_DfbPool <= 0)
+			{
+				m_DfbPool = 0;
+				SetHealth("", "", 0);
+			}
+			return false;
+		}
+		return super.EEOnDamageCalculated(damageResult, damageType, source, component, dmgZone, ammo, modelPos, speedCoef);
+	}
+}
+
+//! "protozombie": wears a plain survivor body (see config.cpp), sprints, takes a lot of body shots
+class DFB_ProtoZombie extends ZombieMaleBase
+{
+	void DFB_ProtoZombie()
+	{
+		if (g_Game && g_Game.IsServer())
+			m_DfbPool = DFB_Config.Get().protoHealth;
+	}
+
+	override protected float DfbHeadFactor()
+	{
+		return 3;
+	}
+
+	override float DfbBashPower()
+	{
+		return 2;
+	}
+}
+
+//! the thing in the last lab: a farmer-sized frame buried in moving flesh
+class DFB_Hulk extends ZombieMaleBase
+{
+	protected ref array<Object> m_Lumps;
+	protected bool m_Slammed;
+
+	void DFB_Hulk()
+	{
+		if (g_Game && g_Game.IsServer())
+			m_DfbPool = DFB_Config.Get().hulkHealth;
+	}
+
+	void ~DFB_Hulk()
+	{
+		if (!m_Lumps || !g_Game)
+			return;
+		foreach (Object lump : m_Lumps)
+		{
+			if (lump)
+				g_Game.ObjectDelete(lump);
+		}
+	}
+
+	override void DeferredInit()
+	{
+		super.DeferredInit();
+		if (g_Game.IsDedicatedServer())
+			return;
+		m_Lumps = new array<Object>;
+		AddLump("DFB_FleshA", "Spine3", "0 0.05 0.05", "0 0 0");
+		AddLump("DFB_FleshB", "Spine", "0 0 0.12", "40 10 0");
+		AddLump("DFB_FleshC", "Pelvis", "0 0 -0.08", "90 0 20");
+		AddLump("DFB_FleshB", "LeftHand_Dummy", "0 0 0", "0 60 0");
+		AddLump("DFB_FleshC", "RightHand_Dummy", "0 0 0", "120 0 0");
+		AddLump("DFB_FleshC", "Neck", "0.08 0 0.05", "200 30 0");
+	}
+
+	protected void AddLump(string type, string bone, vector pos, vector ori)
+	{
+		int pivot = GetBoneIndexByName(bone);
+		if (pivot < 0)
+			return;
+		Object lump = g_Game.CreateObjectEx(type, vector.Zero, ECE_LOCAL);
+		if (!lump)
+			return;
+		lump.SetPosition(pos);
+		lump.SetOrientation(ori);
+		AddChild(lump, pivot);
+		lump.Update();
+		m_Lumps.Insert(lump);
+	}
+
+	override float DfbBashPower()
+	{
+		return 15;
+	}
+
+	override protected float DfbHeadFactor()
+	{
+		return 1.5;
+	}
+
+	//! every swing is a slam that hurts everyone in front of it
+	override bool ModCommandHandlerInside(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
+	{
+		if (pCurrentCommandID != DayZInfectedConstants.COMMANDID_ATTACK)
+			m_Slammed = false;
+		else if (!m_Slammed && g_Game.IsServer())
+		{
+			DayZInfectedCommandAttack cmd = GetCommand_Attack();
+			if (cmd && cmd.WasHit())
+			{
+				m_Slammed = true;
+				if (DFB_Core.Get())
+					DFB_Core.Get().Slam(this, 2.9, 30);
+			}
+		}
+		return super.ModCommandHandlerInside(pDt, pCurrentCommandID, pCurrentCommandFinished);
+	}
+}
