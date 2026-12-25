@@ -17,6 +17,10 @@ Pictures are in `docs/previews`. They come from a stand-in renderer, not from Da
 3. Copy `@DraugfjellBunker` to the server **and** every client. Add `-mod=@DraugfjellBunker`, and put `Draugfjell.bikey` in the server's `keys`.
 4. Start the server on the Draugfjell map. The mod finds the spot with the most rock overhead by itself and writes it to `site.json`.
 
+The map can be small: the bunker needs 272 x 120 m of ground at least 45 m above sea level, a 1 km map is enough.
+The mod already poisons everything above ground (`gasOutside`). If you add gas zones of your own in `cfgeffectarea.json`, set their `NegHeight` to 0:
+zones that reach down to the bunker show their gas there and hurt the infected in it.
+
 Nothing has to be placed in the map editor. The mod decides where new characters spawn, so the map's own spawn points are not used.
 
 ### Packing by hand

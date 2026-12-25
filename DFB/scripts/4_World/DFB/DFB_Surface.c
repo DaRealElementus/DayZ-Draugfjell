@@ -11,10 +11,15 @@ class DFB_Surface
 	{
 		bool current = false;
 		m_InGas.Find(player, current);
-		if (current == state)
-			return;
-		m_InGas.Set(player, state);
 		ModifiersManager mm = player.GetModifiersManager();
+		if (current == state)
+		{
+			// the map's own gas zones reach below ground: they must not poison anybody in the bunker
+			if (!state && mm && mm.IsModifierActive(eModifiers.MDF_AREAEXPOSURE))
+				mm.DeactivateModifier(eModifiers.MDF_AREAEXPOSURE);
+			return;
+		}
+		m_InGas.Set(player, state);
 		if (mm)
 		{
 			if (state)

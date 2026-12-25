@@ -25,11 +25,14 @@ class DFB_SiteFinder
 		string world;
 		g_Game.GetWorldName(world);
 		float size = g_Game.GetWorld().GetWorldSize();
-		if (size < 1000)
-			size = 5120;
+		if (size < 500)
+			size = 1024;
 		float w = DFB_LayoutData.MAX_X - DFB_LayoutData.MIN_X;
 		float h = DFB_LayoutData.MAX_Z - DFB_LayoutData.MIN_Z;
-		float margin = 150;
+		// small maps are searched more closely, and may use more of their edge
+		float margin = Math.Clamp(size * 0.1, 40, 150);
+		float stride = Math.Clamp(size / 50, 20, 100);
+		float fine = stride * 0.25;
 
 		float bestX = margin;
 		float bestZ = margin;
@@ -37,11 +40,11 @@ class DFB_SiteFinder
 		float x;
 		float z;
 		float s;
-		for (x = margin; x + w < size - margin; x += 100)
+		for (x = margin; x + w < size - margin; x += stride)
 		{
-			for (z = margin; z + h < size - margin; z += 100)
+			for (z = margin; z + h < size - margin; z += stride)
 			{
-				s = MinSurface(x, z, x + w, z + h, 45);
+				s = MinSurface(x, z, x + w, z + h, Math.Min(45, stride));
 				if (s > best)
 				{
 					best = s;
@@ -52,9 +55,9 @@ class DFB_SiteFinder
 		}
 		float cx = bestX;
 		float cz = bestZ;
-		for (x = Math.Max(margin, cx - 75); x <= cx + 75; x += 25)
+		for (x = Math.Max(margin, cx - fine * 3); x <= cx + fine * 3; x += fine)
 		{
-			for (z = Math.Max(margin, cz - 75); z <= cz + 75; z += 25)
+			for (z = Math.Max(margin, cz - fine * 3); z <= cz + fine * 3; z += fine)
 			{
 				if (x + w > size - margin || z + h > size - margin)
 					continue;
@@ -71,9 +74,30 @@ class DFB_SiteFinder
 		float level = Math.Max(3 - DFB_LayoutData.MIN_Y, best - DEPTH);
 		vector bunker = Vector(bestX - DFB_LayoutData.MIN_X, level, bestZ - DFB_LayoutData.MIN_Z);
 
-		// the intro runs out of everybody's way, under the south-west corner of the map
-		float low = MinSurface(120, 120, 200, 220, 10);
-		vector intro = Vector(130, FloorFor(low), 130);
+		// the intro runs out of earshot of the bunker, under the thickest rock that is left
+		float iw = 62;
+		float ih = DFB_LayoutData.INTRO_SLOTS * DFB_LayoutData.INTRO_PITCH + 12;
+		float low = -1000;
+		float ix = margin;
+		float iz = margin;
+		for (x = margin; x + iw < size - margin; x += stride)
+		{
+			for (z = margin; z + ih < size - margin; z += stride)
+			{
+				bool clearX = x > bestX + w + 130 || x + iw < bestX - 130;
+				bool clearZ = z > bestZ + h + 130 || z + ih < bestZ - 130;
+				if (!clearX && !clearZ)
+					continue;
+				s = MinSurface(x, z, x + iw, z + ih, 10);
+				if (s > low)
+				{
+					low = s;
+					ix = x;
+					iz = z;
+				}
+			}
+		}
+		vector intro = Vector(ix + 7, FloorFor(low), iz + 6);
 
 		site.world = world;
 		site.found = 1;
