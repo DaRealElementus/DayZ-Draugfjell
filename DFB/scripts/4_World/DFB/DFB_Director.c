@@ -355,6 +355,11 @@ class DFB_Director
 			}
 		}
 
+		int startArea = m_Inst.m_Layout.AreaIndex("barracks");
+		float calm = 35;
+		if (DFB_Core.Get() && DFB_Core.Get().m_State.stage == DFB_Stage.POWER)
+			calm = 60;
+
 		int total = Living();
 		array<int> order = new array<int>;
 		for (i = 0; i < m_Count.Count(); i++)
@@ -373,6 +378,10 @@ class DFB_Director
 			if (narrow)
 				density = cfg.hallCrowd;
 			int want = Math.Min(Math.Ceil(def.Size() * density), 14);
+			if (m_Inst.m_Layout.RouteLength(startArea, area) < calm)
+				want = Math.Ceil(want * cfg.startCrowd);
+			if (want <= 0)
+				continue;
 
 			// first visit after a while: fill it at once. Otherwise one at a time.
 			bool fresh = now - m_LastActive.Get(area) > 300;

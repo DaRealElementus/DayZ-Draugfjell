@@ -29,6 +29,12 @@ class DFB_Util
 			NotificationSystem.SendNotificationToPlayerIdentityExtended(player.GetIdentity(), 6, "DRAUGFJELL", text, "set:ccgui_enforce image:Icon40Move");
 	}
 
+	static void LightOn(EntityAI lamp)
+	{
+		if (lamp && lamp.GetCompEM() && lamp.GetCompEM().CanSwitchOn())
+			lamp.GetCompEM().SwitchOn();
+	}
+
 	static void Teleport(PlayerBase player, vector pos)
 	{
 		player.SetPosition(pos);

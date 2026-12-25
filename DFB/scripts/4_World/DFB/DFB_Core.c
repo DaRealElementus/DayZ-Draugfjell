@@ -10,7 +10,7 @@ enum DFB_Stage
 	READER,		// open the lab airlock
 	PURGE,		// three valves
 	BOSS,		// kill it, burn the core
-	ESCAPE			// NBC suits and the way up
+	ESCAPE		// NBC suits and the way up
 }
 
 // Server-side heart of the mod: power, quest, tram, players.
@@ -388,7 +388,8 @@ class DFB_Core
 			if (InIntroSpace(pos))
 			{
 				player.RemoveAllItems();
-				GiveStarterKit(player);
+				// the old things keep their slots for a moment
+				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(GiveStarterKit, 800, false, player);
 			}
 			DFB_Util.Teleport(player, StartPosition());
 		}
@@ -413,17 +414,37 @@ class DFB_Core
 
 	protected void GiveStarterKit(PlayerBase player)
 	{
-		EntityAI torch = player.GetHumanInventory().CreateInHands("Flashlight");
-		// hands still full: put it on the floor, nobody should be without a light down here
-		if (!torch)
-			torch = DFB_Util.SpawnItem("Flashlight", player.GetPosition() + "0 0.1 0");
-		if (torch)
-			torch.GetInventory().CreateAttachment("Battery9V");
+		if (!player || !player.IsAlive())
+			return;
+		// a light that leaves both hands free, or nobody could see and shoot at the same time
+		EntityAI lamp = DFB_Util.Wear(player, "Headtorch_Grey");
+		if (!lamp)
+			lamp = DFB_Util.SpawnItem("Headtorch_Grey", player.GetPosition() + "0 0.1 0");
+		if (lamp)
+		{
+			lamp.GetInventory().CreateAttachment("Battery9V");
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.LightOn, 1000, false, lamp);
+		}
+
+		EntityAI item = player.GetHumanInventory().CreateInHands("FNX45");
+		if (!item)
+			item = DFB_Util.SpawnItem("FNX45", player.GetPosition() + "0 0.1 0");
+		Weapon_Base gun = Weapon_Base.Cast(item);
+		if (gun)
+		{
+			gun.SpawnAttachedMagazine("Mag_FNX45_15Rnd");
+			EntityAI beam = gun.GetInventory().CreateAttachment("TLRLight");
+			if (beam)
+				beam.GetInventory().CreateAttachment("Battery9V");
+		}
+		DFB_Util.GiveOrDrop(player, "Mag_FNX45_15Rnd");
+		DFB_Util.GiveOrDrop(player, "Mag_FNX45_15Rnd");
+		DFB_Util.GiveOrDrop(player, "AmmoBox_45ACP_25rnd");
+		DFB_Util.GiveOrDrop(player, "BandageDressing");
 		DFB_Util.GiveOrDrop(player, "Chemlight_White");
-		DFB_Util.GiveOrDrop(player, "MakarovIJ70");
-		DFB_Util.GiveOrDrop(player, "Mag_IJ70_8Rnd");
-		DFB_Util.GiveOrDrop(player, "Mag_IJ70_8Rnd");
 		DFB_Util.GiveOrDrop(player, "WaterBottle");
+		// quiet, for the ones that stand alone
+		DFB_Util.GiveOrDrop(player, "PipeWrench");
 	}
 
 	protected void TickPlayers()
@@ -472,6 +493,8 @@ class DFB_Core
 		float range = DFB_Config.Get().gunshotRange;
 		if (suppressed)
 			range = DFB_Config.Get().suppressedRange;
+		else if (m_State.stage == DFB_Stage.POWER)
+			range *= 0.6;		// everybody is still on pistols
 		m_Director.Noise(shooter, range);
 	}
 

@@ -43,6 +43,7 @@ class DFB_Config
 	int scriptedPathing = 1;
 	float hallCrowd = 0.11;			// infected per square metre of corridor near players
 	float roomCrowd = 0.05;			// the same for tunnels and the settlement's open rooms
+	float startCrowd = 0.35;		// share of that crowd around the barracks, where players start: wide before the first power, close by later
 	float crowdRange = 65;			// walking distance from a player inside which the bunker is populated
 	float crowdRefillSeconds = 100;	// how long a cleared stretch takes to fill up again
 	int maxBunkerZombies = 90;
