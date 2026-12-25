@@ -389,7 +389,7 @@ class DFB_Core
 			{
 				player.RemoveAllItems();
 				// the old things keep their slots for a moment
-				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(GiveStarterKit, 800, false, player);
+				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.GiveStarterKit, 800, false, player);
 			}
 			DFB_Util.Teleport(player, StartPosition());
 		}
