@@ -6,7 +6,7 @@ class CfgPatches
 		units[] = {};
 		weapons[] = {};
 		requiredVersion = 0.1;
-		requiredAddons[] = {"DZ_Data", "DZ_Scripts", "DZ_Characters", "DZ_Characters_Zombies"};
+		requiredAddons[] = {"DZ_Data", "DZ_Scripts", "DZ_Characters", "DZ_Characters_Zombies", "DZ_Characters_Tops", "DZ_Characters_Pants", "DZ_Characters_Gloves"};
 	};
 };
 class CfgVehicles
@@ -15,6 +15,9 @@ class CfgVehicles
 	class Inventory_Base;
 	class ZmbM_PatientSkinny;
 	class ZmbM_FarmerFat_Beige;
+	class TacticalShirt_ColorBase;
+	class SlacksPants_ColorBase;
+	class WorkingGloves_ColorBase;
 	class DFB_Struct: HouseNoDestruct
 	{
 		scope = 0;
@@ -582,6 +585,16 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_set_pit_0.p3d";
 	};
+	class DFB_Area_dock: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_dock.p3d";
+	};
+	class DFB_Set_dock_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_dock_0.p3d";
+	};
 	class DFB_Area_laba: DFB_AreaBase
 	{
 		scope = 1;
@@ -621,6 +634,206 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_set_decon_0.p3d";
+	};
+	class DFB_Area_dive: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_dive.p3d";
+	};
+	class DFB_Area_rise: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_rise.p3d";
+	};
+	class DFB_Area_w1: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w1.p3d";
+	};
+	class DFB_Area_w2: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w2.p3d";
+	};
+	class DFB_Area_w3: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w3.p3d";
+	};
+	class DFB_Set_w3_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_w3_0.p3d";
+	};
+	class DFB_Area_w4: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w4.p3d";
+	};
+	class DFB_Area_w5: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w5.p3d";
+	};
+	class DFB_Area_w6: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w6.p3d";
+	};
+	class DFB_Area_w7: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w7.p3d";
+	};
+	class DFB_Set_w7_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_w7_0.p3d";
+	};
+	class DFB_Area_w8: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w8.p3d";
+	};
+	class DFB_Area_w9: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w9.p3d";
+	};
+	class DFB_Set_w9_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_w9_0.p3d";
+	};
+	class DFB_Area_w10: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w10.p3d";
+	};
+	class DFB_Area_w11: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w11.p3d";
+	};
+	class DFB_Area_w12: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w12.p3d";
+	};
+	class DFB_Area_w13: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_w13.p3d";
+	};
+	class DFB_Set_w13_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_w13_0.p3d";
+	};
+	class DFB_Area_outpost: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_outpost.p3d";
+	};
+	class DFB_Set_outpost_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_outpost_0.p3d";
+	};
+	class DFB_Area_air1: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_air1.p3d";
+	};
+	class DFB_Area_air2: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_air2.p3d";
+	};
+	class DFB_Area_air3: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_air3.p3d";
+	};
+	class DFB_Area_gk: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_gk.p3d";
+	};
+	class DFB_Area_guard: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_guard.p3d";
+	};
+	class DFB_Set_guard_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_guard_0.p3d";
+	};
+	class DFB_Area_g1: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_g1.p3d";
+	};
+	class DFB_Area_quarters: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_quarters.p3d";
+	};
+	class DFB_Set_quarters_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_quarters_0.p3d";
+	};
+	class DFB_Area_opsroom: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_opsroom.p3d";
+	};
+	class DFB_Set_opsroom_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_opsroom_0.p3d";
+	};
+	class DFB_Area_ordnance: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_ordnance.p3d";
+	};
+	class DFB_Set_ordnance_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_ordnance_0.p3d";
+	};
+	class DFB_Area_killhouse: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_killhouse.p3d";
+	};
+	class DFB_Set_killhouse_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_killhouse_0.p3d";
+	};
+	class DFB_Area_brig: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_brig.p3d";
+	};
+	class DFB_Set_brig_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_brig_0.p3d";
+	};
+	class DFB_Area_range: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_range.p3d";
+	};
+	class DFB_Set_range_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_range_0.p3d";
 	};
 	class DFB_Area_m1: DFB_AreaBase
 	{
@@ -955,6 +1168,51 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_fleshc.p3d";
 	};
+	class DFB_Commander: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Command post";
+		model = "\DFB\models\dfb_commander.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Nvgcase: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Night vision locker";
+		model = "\DFB\models\dfb_nvgcase.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Divelocker: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Dive locker";
+		model = "\DFB\models\dfb_divelocker.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Compressor: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Air compressor";
+		model = "\DFB\models\dfb_compressor.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Floodlever: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Flood door lever";
+		model = "\DFB\models\dfb_floodlever.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
 	class DFB_Radioset: DFB_Struct
 	{
 		scope = 1;
@@ -1028,6 +1286,36 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_padrubble.p3d";
+	};
+	class DFB_DiveTank: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Air tank";
+		descriptionShort = "Compressed air. Carry it on your shoulder, in your hands or in a pack, and you breathe from it under water. A compressor fills it again.";
+		model = "\DFB\models\dfb_divetank.p3d";
+		itemSize[] = {2, 6};
+		itemBehaviour = 0;
+		weight = 6000;
+		absorbency = 0;
+		rotationFlags = 2;
+		inventorySlot[] = {"Shoulder", "Melee"};
+		stackedUnit = "percentage";
+		quantityBar = 1;
+		varQuantityInit = 100;
+		varQuantityMin = 0;
+		varQuantityMax = 100;
+		varQuantityDestroyOnMin = 0;
+	};
+	class DFB_CommandKey: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Colonel's key";
+		descriptionShort = "He wore it round his neck. It unlocks the command post.";
+		model = "\DFB\models\dfb_commandkey.p3d";
+		itemSize[] = {1, 1};
+		weight = 30;
+		absorbency = 0;
+		rotationFlags = 17;
 	};
 	class DFB_RadioTube: Inventory_Base
 	{
@@ -1193,6 +1481,33 @@ class CfgVehicles
 		weight = 5000;
 		absorbency = 0;
 		rotationFlags = 17;
+	};
+	class DFB_WetsuitTop: TacticalShirt_ColorBase
+	{
+		scope = 2;
+		displayName = "Wetsuit jacket";
+		descriptionShort = "Black neoprene. Keeps the cold of the cave out, as long as jacket and trousers are both on.";
+		heatIsolation = 0.9;
+		absorbency = 0;
+		hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.03,0.035,0.04,1,co)", "#(argb,8,8,3)color(0.03,0.035,0.04,1,co)", "#(argb,8,8,3)color(0.03,0.035,0.04,1,co)"};
+	};
+	class DFB_WetsuitPants: SlacksPants_ColorBase
+	{
+		scope = 2;
+		displayName = "Wetsuit trousers";
+		descriptionShort = "Black neoprene. Keeps the cold of the cave out, as long as jacket and trousers are both on.";
+		heatIsolation = 0.9;
+		absorbency = 0;
+		hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.03,0.035,0.04,1,co)", "#(argb,8,8,3)color(0.03,0.035,0.04,1,co)", "#(argb,8,8,3)color(0.03,0.035,0.04,1,co)"};
+	};
+	class DFB_WetsuitGloves: WorkingGloves_ColorBase
+	{
+		scope = 2;
+		displayName = "Diving gloves";
+		descriptionShort = "Black neoprene. Keeps the cold of the cave out, as long as jacket and trousers are both on.";
+		heatIsolation = 0.8;
+		absorbency = 0;
+		hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.03,0.035,0.04,1,co)", "#(argb,8,8,3)color(0.03,0.035,0.04,1,co)", "#(argb,8,8,3)color(0.03,0.035,0.04,1,co)"};
 	};
 	class DFB_ProtoZombie: ZmbM_PatientSkinny
 	{
@@ -1415,6 +1730,20 @@ class CfgSoundShaders
 	class DFB_CueAnswer_SoundShader
 	{
 		samples[] = {{"DFB\sounds\dfb_answer", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueSplash_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_splash", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueUnder_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_under", 1}};
 		volume = 1;
 		frequency = 1;
 		range = 200;
@@ -1691,5 +2020,23 @@ class CfgSoundSets
 		spatial = 1;
 		doppler = 0;
 		loop = 0;
+	};
+	class DFB_CueSplash_SoundSet
+	{
+		soundShaders[] = {"DFB_CueSplash_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueUnder_SoundSet
+	{
+		soundShaders[] = {"DFB_CueUnder_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 1;
 	};
 };

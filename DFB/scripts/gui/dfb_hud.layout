@@ -1,0 +1,85 @@
+FrameWidgetClass DfbHud {
+ ignorepointer 1
+ position 0 0
+ size 1 1
+ hexactpos 0
+ vexactpos 0
+ hexactsize 0
+ vexactsize 0
+ {
+  PanelWidgetClass DfbMurk {
+   visible 0
+   ignorepointer 1
+   color 0.0118 0.0549 0.0627 0.4
+   position 0 0
+   size 1 1
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  TextWidgetClass DfbNote {
+   visible 0
+   ignorepointer 1
+   position 0.35 0.848
+   size 0.3 0.024
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" center
+   "text valign" center
+  }
+  PanelWidgetClass DfbLungBack {
+   visible 0
+   ignorepointer 1
+   color 0 0 0 0.55
+   position 0.44 0.876
+   size 0.12 0.008
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbLung {
+   visible 0
+   ignorepointer 1
+   color 0.9 0.9 0.9 0.85
+   position 0.44 0.876
+   size 0.12 0.008
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbAirBack {
+   visible 0
+   ignorepointer 1
+   color 0 0 0 0.55
+   position 0.44 0.89
+   size 0.12 0.008
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbAir {
+   visible 0
+   ignorepointer 1
+   color 0.3 0.75 0.9 0.9
+   position 0.44 0.89
+   size 0.12 0.008
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+ }
+}

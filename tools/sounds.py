@@ -110,7 +110,18 @@ def sounds(SND):
         o['vent'] = loop(mix(11, (0, 1, rec('air-vent', 3, 14.2, 1., .001, .001)), (0, .8, rec('air-vent', 20, 28, .7, .001, .001)))+np.sin(2*np.pi*47*t(11))*.15, 22000)
         return o
     LOUD = dict(moans=.55, turbine=.6, tram=.7, vent=.55, siren=.75, alarm=.7, brakes=.7)       # the rest .85
-    S = {'chime': chime(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
+    def under():        # breathing through a regulator, bubbles, and the weight of the water
+        g = np.random.default_rng(11); a = t(9); n = g.standard_normal(len(a)); ph = np.mod(a, 4.5); x = lp(g.standard_normal(len(a)), 300)*5
+        x += (lp(n, 5)-lp(n, 40))*np.clip(np.sin(np.pi*ph/1.5), 0, 1)*(ph < 1.5)*1.1+lp(n, 24)*np.clip(np.sin(np.pi*(ph-1.9)/2), 0, 1)*((ph > 1.9) & (ph < 3.9))*1.3
+        for s0 in (1.9, 6.4):
+            for _ in range(46):
+                i = int((s0+g.random()*2.3)*R); q = t(.03+.07*g.random()); f0 = 180+520*g.random(); y = np.sin(2*np.pi*np.cumsum(f0*(1+q*9))/R)*np.exp(-q*40)*(.2+.4*g.random()); y = y[:len(x)-i]; x[i:i+len(y)] += y
+        return lp(x, 6)
+    def splash():
+        g = np.random.default_rng(12); a = t(1.8); n = g.standard_normal(len(a)); x = lp(n, 8)*np.exp(-a*5)*2.5+lp(n, 60)*np.exp(-a*3)*4
+        for _ in range(60): i = int((.15+g.random()*1.4)*R); q = t(.05); y = np.sin(2*np.pi*np.cumsum((250+700*g.random())*(1+q*8))/R)*np.exp(-q*50)*.35; y = y[:len(x)-i]; x[i:i+len(y)] += y
+        return fade(x, .005, .4)
+    S = {'chime': chime(), 'under': under(), 'splash': splash(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
     raw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'raw')
     if os.path.isdir(raw_dir): S.update(mixes(raw_dir))
     else: print('no tools/audio/raw: the sounds mixed from recordings stay as they are')

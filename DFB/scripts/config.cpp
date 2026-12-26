@@ -16,6 +16,7 @@ class CfgMods
 		dir = "DFB";
 		name = "Draugfjell Bunker";
 		type = "mod";
+		inputs = "DFB/scripts/data/inputs.xml";
 		dependencies[] = {"Game", "World", "Mission"};
 		class defs
 		{

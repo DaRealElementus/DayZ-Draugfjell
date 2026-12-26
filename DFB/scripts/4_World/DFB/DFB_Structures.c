@@ -982,3 +982,78 @@ class DFB_Padsky extends DFB_Lamp
 		return DFB_SkyLight;
 	}
 }
+
+// --------------------------------------------------------------------------------------------- garrison and cave
+//! the colonel's key opens the shaft from here
+class DFB_Commander extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.COMMAND;
+	}
+
+	override string InsertText(PlayerBase player, ItemBase item)
+	{
+		if (item.GetType() == "DFB_CommandKey")
+			return "Turn the colonel's key";
+		return "";
+	}
+}
+
+class DFB_Nvgcase extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.NVG;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Take night vision goggles";
+		return "Open the night vision locker (no power)";
+	}
+}
+
+class DFB_Divelocker extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.DIVELOCKER;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		return "Take a wetsuit and an air tank";
+	}
+}
+
+class DFB_Compressor extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.COMPRESSOR;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Fill your air tanks";
+		return "Fill your air tanks (no power)";
+	}
+}
+
+class DFB_Floodlever extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.FLOODGATE;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Open the flood door";
+		return "";
+	}
+}

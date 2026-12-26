@@ -352,6 +352,29 @@ def growth(m, R):
 def pram(m, R):
     [cyl(m, (x, .18, z), .17, .03, 'z', 'steel', 14) for x in (-.3, .3) for z in (-.24, .21)]; box(m, (-.42, .45, -.22), (.42, .75, .22), 'blanket_b', .06); tube(m, [(-.42, .7, -.2), (-.75, 1.0, -.2), (-.75, 1.0, .2), (-.42, .7, .2)], .014, 'steel', 5); m.v.blob((.22, .78, 0), (.26, .26, .23), *tx('blanket_b'), n=12, m=7, rough=.03); tube(m, [(-.3, .2, 0), (.3, .5, 0)], .012, 'steel', 4); return [], None
 
+# ---- garrison and dive dock
+@piece
+def ammostack(m, R):
+    for i in range(3):
+        for j in range(3-(i == 2)):
+            x = -.62+j*.62+(.3 if i == 2 else 0); d = R.uniform(-.03, .03); box(m, (x-.28, i*.27, -.24+d), (x+.28, i*.27+.25, .24+d), 'crate', .012); box(m, (x-.29, i*.27+.17, -.25+d), (x+.29, i*.27+.2, .25+d), 'steel', .004); box(m, (x-.1, i*.27+.08, .24+d), (x+.1, i*.27+.16, .252+d), 'yellow', .003)
+    m.hull((-.92, 0, -.27), (.92, .52, .27), P); m.hull((-.6, .52, -.27), (.62, .8, .27), P); return [(-.3, .84, 0), (.35, .84, 0)], (0, .84, 0)
+@piece
+def target(m, R):       # a man cut out of plywood
+    for q, h in ((((-.24, .55, -.015), (.24, 1.35, .015)), 1), (((-.13, 1.35, -.015), (.13, 1.7, .015)), 1)): box(m, *q, 'wood_p', .01, hull=True, pen=PW)
+    for x in (-.2, .16): box(m, (x, 0, -.02), (x+.04, .6, .02), 'wood_d', .004)
+    box(m, (-.3, 0, -.25), (.3, .05, .25), 'wood_d', .01); cyl(m, (0, 1.05, .015), .09, .004, 'z', 'rust', 16)
+    for _ in range(6): cyl(m, (R.uniform(-.18, .18), R.uniform(.7, 1.6), .015), .012, .003, 'z', 'canvas', 6)
+    return [], None
+@piece
+def wetrack(m, R):      # diving suits on hooks
+    tube(m, [(-1.5, 2.05, 0), (1.5, 2.05, 0)], .025, 'steel', 6); [tube(m, [(x, 0, 0), (x, 2.05, 0)], .025, 'steel', 6) for x in (-1.5, 1.5)]; [box(m, (x-.05, 0, -.3), (x+.05, .05, .3), 'steel', .008) for x in (-1.5, 1.5)]
+    dark = ('#(argb,8,8,3)color(0.035,0.04,0.045,1,co)', tx('canvas')[1])
+    for k in range(5):
+        x = -1.15+k*.56; m.v.blob((x, 1.5, 0), (.2, .38, .09), *dark, seed=k, n=12, m=9, rough=.12)
+        for o in (-.09, .09): m.v.blob((x+o, .78, 0), (.085, .5, .08), *dark, seed=9+k, n=9, m=9, rough=.12)
+        for o in (-.23, .23): m.v.blob((x+o, 1.4, 0), (.06, .36, .065), *dark, seed=20+k, n=8, m=8, rough=.12)
+    m.hull((-1.5, 0, -.1), (1.5, 2.05, .1), P, fire=False); return [], None
 
 _cache = {}
 def prop(kind, salt=0):
@@ -411,6 +434,13 @@ def singles(save):
     for a, b in (((-2.6, -4, -3), (-1.5, 3.2, 1.5)), ((1.5, -4, -3), (2.6, 3.2, 1.5)), ((-1.5, 2.7, -3), (1.5, 3.2, 1.5)), ((-1.5, -4, -3), (1.5, 0, 1.5))): box(m, a, b, 'wall_b', .06, hull=True, pen=PEN_CONCRETE)
     box(m, (-1.5, 0, -.3), (1.5, 2.7, 0), 'steel', .02, hull=True); m.road(-1.5, 0, 1.5, 1.5); box(m, (-1.4, 1.2, 0), (1.4, 1.55, .02), 'hazard', .005); cyl(m, (0, 1.0, 0), .3, .1, 'z', 'plate', 20); led(m, (-.2, 2.45, 0), (.2, 2.55, .02)); save(m, 'Hatch', ['glow'])
     for i, r in enumerate(((.42, .36, .34), (.3, .26, .28), (.2, .3, .2))): m = Model(); m.v.blob((0, 0, 0), r, *fl, seed=40+i, n=20, m=14, rough=.4); save(m, 'Flesh%s' % 'ABC'[i], [], 'flesh')
+    # ---- garrison, dive dock
+    def bottle(m, x, y, z, h=.62, r=.09, t='yellow'): cyl(m, (x, y, z), r, h, 'y', t, 18); m.v.blob((x, y+h, z), (r, r*.7, r), *tx(t), seed=1, n=14, m=8, rough=0); cyl(m, (x, y+h+.05, z), .022, .06, 'y', 'steel', 8)
+    m = Model(); box(m, (-1.0, 0, 0), (1.0, .8, .7), 'metal', .03, hull=True); box(m, (-.95, .8, 0), (.95, 1.35, .3), 'plate', .02, hull=True); m.v.box((-.85, .9, .3), (-.1, 1.28, .31), *tx('screen'), scale=0, sels=('glow',)); cyl(m, (.5, .8, .5), .12, .05, 'y', 'hazard', 18); cyl(m, (.5, .85, .5), .025, .03, 'y', 'steel', 8); [cyl(m, (.1+(k % 5)*.16, 1.0+(k//5)*.16, .3), .03, .03, 'z', ('rust', 'yellow', 'canvas')[k % 3], 8) for k in range(10)]; decal(m, (0, .4, .701), (0, 0, 1), .5, 2); save(m, 'Commander', ['glow'])
+    m = Model(); box(m, (-.55, .75, 0), (.55, 1.55, .3), 'crate', .02, hull=True); box(m, (-.5, .8, .3), (.5, 1.5, .315), 'metal', .008); [box(m, (x-.12, 1.0, .315), (x+.12, 1.3, .33), 'canvas', .01) for x in (-.27, .27)]; [cyl(m, (x+o, 1.15, .33), .045, .05, 'z', 'steel', 14) for x in (-.27, .27) for o in (-.055, .055)]; led(m, (-.2, 1.42, .315), (.2, 1.47, .325)); save(m, 'Nvgcase', ['glow'])
+    m = Model(); box(m, (-.7, 0, 0), (.7, 2.0, .12), 'metal', .015, hull=True); box(m, (-.7, 0, .12), (.7, .12, .55), 'steel', .01, hull=True); [bottle(m, x, .12, .33) for x in (-.5, -.25, 0, .25, .5)]; box(m, (-.7, .5, .44), (.7, .54, .47), 'steel', .005); led(m, (-.2, 1.85, .12), (.2, 1.9, .132)); [m.v.blob((x, 1.4, .2), (.1, .07, .06), '#(argb,8,8,3)color(0.03,0.03,0.035,1,co)', tx('canvas')[1], seed=5, n=10, m=7, rough=.1) for x in (-.4, 0, .4)]; m.hull((-.62, .12, .22), (.62, .85, .46), P); save(m, 'Divelocker', ['glow'])
+    m = Model(); box(m, (-.8, 0, 0), (.8, .12, .8), 'yellow', .02, hull=True); cyl(m, (-.75, .45, .4), .28, 1.0, 'x', 'metal', 24); box(m, (.3, .12, .1), (.75, .95, .7), 'plate', .03, hull=True); cyl(m, (.52, .95, .4), .1, .15, 'y', 'steel', 14); [cyl(m, (-.5+k*.3, .8, .55), .07, .02, 'z', 'canvas', 14) for k in range(2)]; tube(m, [(.5, .8, .7), (.5, .7, 1.0), (.1, .2, .95), (-.2, .1, .9)], .02, 'rust', 6); m.hull((-.76, .12, .12), (.26, .76, .68), P); led(m, (.36, .8, .7), (.66, .87, .712)); save(m, 'Compressor', ['glow'])
+    m = Model(); box(m, (-.28, .7, 0), (.28, 1.75, .18), 'hazard', .02, hull=True); box(m, (-.22, .78, .18), (.22, 1.5, .2), 'metal', .01); tube(m, [(0, 1.0, .2), (0, 1.45, .45)], .025, 'steel', 8); cyl(m, (0, 1.42, .42), .04, .12, 'z', 'rust', 10); led(m, (-.18, 1.58, .18), (.18, 1.66, .195)); tube(m, [(0, 1.75, .09), (0, 4.8, .09)], .05, 'rust', 8); save(m, 'Floodlever', ['glow'])
     # ---- helipad and crash
     rnd = random.Random(77)
     m = Model(); box(m, (-1.3, 0, 0), (1.3, .75, .7), 'wood_d', .015, hull=True, pen=PW); box(m, (-1.15, .75, .02), (-.2, 1.5, .5), 'metal', .02); box(m, (-.1, .75, .02), (.6, 1.25, .45), 'crate', .02); [cyl(m, (-1.05+k*.17, 1.35, .5), .035, .03, 'z', 'canvas', 10) for k in range(5)]; cyl(m, (-.7, 1.0, .5), .14, .015, 'z', 'steel', 20)
@@ -463,4 +493,7 @@ def singles(save):
     def platei(m): box(m, (-.45, 0, -.35), (.45, .025, .35), 'plate', .006, hull=True); [cyl(m, (x, .025, z), .02, .006, 'y', 'rust', 8) for x in (-.38, .38) for z in (-.28, .28)]
     def isotope(m):
         cyl(m, (0, 0, 0), .12, .34, 'y', 'yellow', 20); cyl(m, (0, .05, 0), .125, .03, 'y', 'hazard', 20); cyl(m, (0, .26, 0), .125, .03, 'y', 'hazard', 20); cyl(m, (0, .34, 0), .07, .04, 'y', 'steel', 14); tube(m, [(-.08, .34, 0), (-.08, .44, 0), (.08, .44, 0), (.08, .34, 0)], .012, 'steel', 6); H(m, (-.12, 0, -.12), (.12, .44, .12))
-    for c, f in (('RadioTube', tubei), ('SteelPlate', platei), ('Isotope', isotope), ('TurbineShaft', shaft), ('TurbineBlades', bl), ('TurbineRotor', rotor), ('IgnitionCoil', coil), ('CableSpool', spool), ('SampleVial', vial('steel')), ('SampleVialFull', vial('flesh')), ('BioMarker', cart), ('KeycardBlank', card('tile_w')), ('KeycardRaw', card('steel')), ('LabKeycard', card('hazard')), ('FleshCore', core)): item(c, f)
+    def divetank(m):    # lies along Y like a rifle on the back
+        cyl(m, (0, -.3, 0), .085, .55, 'y', 'yellow', 18); m.v.blob((0, .25, 0), (.085, .07, .085), *tx('yellow'), seed=1, n=14, m=8, rough=0); cyl(m, (0, .29, 0), .022, .06, 'y', 'steel', 8); [cyl(m, (0, y, 0), .09, .03, 'y', 'canvas', 18) for y in (-.18, .1)]; box(m, (-.035, .33, -.02), (.035, .37, .02), 'steel', .006); tube(m, [(.03, .35, 0), (.12, .3, 0), (.13, .05, 0), (.11, -.1, 0)], .012, 'canvas', 6); m.v.blob((.11, -.13, 0), (.035, .035, .03), *tx('steel'), seed=2, n=10, m=7, rough=0); H(m, (-.09, -.3, -.09), (.14, .37, .09))
+    def key_(m): box(m, (-.03, 0, -.02), (.03, .012, .02), 'rust', .003); tube(m, [(.03, .006, 0), (.1, .006, 0)], .005, 'steel', 6); [box(m, (x, .002, 0), (x+.008, .01, .018), 'steel', .001) for x in (.075, .09)]; H(m, (-.03, 0, -.02), (.1, .02, .02))
+    for c, f in (('DiveTank', divetank), ('CommandKey', key_), ('RadioTube', tubei), ('SteelPlate', platei), ('Isotope', isotope), ('TurbineShaft', shaft), ('TurbineBlades', bl), ('TurbineRotor', rotor), ('IgnitionCoil', coil), ('CableSpool', spool), ('SampleVial', vial('steel')), ('SampleVialFull', vial('flesh')), ('BioMarker', cart), ('KeycardBlank', card('tile_w')), ('KeycardRaw', card('steel')), ('LabKeycard', card('hazard')), ('FleshCore', core)): item(c, f)

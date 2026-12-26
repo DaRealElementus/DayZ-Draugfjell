@@ -84,7 +84,15 @@ class DFB_LootData
 		if (FileExist(DFB_Const.FILE_LOOT))
 		{
 			if (JsonFileLoader<DFB_LootData>.LoadFile(DFB_Const.FILE_LOOT, s_Instance, err) && s_Instance.tiers && s_Instance.tiers.Count() > 0)
+			{
+				// files from before the garrison was built
+				if (!s_Instance.Tier(5))
+				{
+					s_Instance.Garrison();
+					JsonFileLoader<DFB_LootData>.SaveFile(DFB_Const.FILE_LOOT, s_Instance, err);
+				}
 				return s_Instance;
+			}
 			ErrorEx("[DFB] loot.json could not be read, using defaults: " + err);
 			s_Instance = new DFB_LootData();
 			s_Instance.Defaults();
@@ -104,6 +112,7 @@ class DFB_LootData
 		t.Add("Battery9V", 8 * scale);
 		t.AddAll({"Chemlight_White", "Chemlight_Green", "Chemlight_Red", "Chemlight_Blue", "Chemlight_Yellow"}, 9 * scale);
 		t.Add("Flashlight", 3 * scale);
+		t.Add("PersonalRadio", 1.5 * scale);
 		t.Add("Roadflare", 3 * scale);
 		t.Add("Rag", 3 * scale);
 		t.Add("WoodenStick", 3 * scale);
@@ -164,6 +173,27 @@ class DFB_LootData
 		d.AddAll({"Epinephrine", "SalineBagIV", "TetracyclineAntibiotics", "CharcoalTablets"}, 8);
 		d.Add("GasMask_Filter", 5);
 		tiers.Insert(d);
+		Garrison();
+	}
+
+	//! tier 5: the soldiers' own rooms - rifles, night vision, explosives, things that keep a gun quiet
+	void Garrison()
+	{
+		DFB_LootTier g = new DFB_LootTier();
+		g.tier = 5;
+		Survival(g, 0.35);
+		g.AddAll({"AmmoBox_556x45_20Rnd", "AmmoBox_762x39_20Rnd", "AmmoBox_545x39_20Rnd", "AmmoBox_9x19_25rnd", "AmmoBox_45ACP_25rnd"}, 24);
+		Rifles(g, 0.7);
+		Armour(g, 0.8);
+		g.Gun("MP5K", 2, "Mag_MP5_30Rnd", {"MP5_PlasticHndgrd", "MP5k_StockBttstck", "PistolSuppressor"}, {"Mag_MP5_30Rnd"});
+		g.Gun("UMP45", 2, "Mag_UMP_25Rnd", {"PistolSuppressor"}, {"Mag_UMP_25Rnd"});
+		g.AddAll({"M4_Suppressor", "AK_Suppressor", "PistolSuppressor"}, 6);
+		g.Gun("NVGoggles", 2, "", {"Battery9V"}, {"NVGHeadstrap"});
+		g.AddAll({"M67Grenade", "RGD5Grenade", "FlashGrenade", "M18SmokeGrenade_White"}, 4);
+		g.AddAll({"CombatKnife", "M9A1_Bayonet", "FieldShovel"}, 2);
+		g.Add("PersonalRadio", 3);
+		g.Add("ClaymoreMine", 0.6);
+		tiers.Insert(g);
 	}
 
 	protected void Rifles(DFB_LootTier t, float s)

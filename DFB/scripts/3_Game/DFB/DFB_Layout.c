@@ -8,7 +8,8 @@ enum DFB_PortalKind
 	CONTAINMENT,
 	DECON,
 	HORDE,
-	TRAM
+	TRAM,
+	FLOODGATE
 }
 
 enum DFB_StationKind
@@ -30,7 +31,12 @@ enum DFB_StationKind
 	BREACH,
 	MASKS,
 	VENT,
-	CASK
+	CASK,
+	COMMAND,
+	NVG,
+	DIVELOCKER,
+	COMPRESSOR,
+	FLOODGATE
 }
 
 class DFB_Room
@@ -87,7 +93,13 @@ class DFB_AreaDef
 	float m_SlopeTo;
 	float m_SlopeY0;
 	float m_SlopeY1;
+	float m_Water = -10000;		// height of the water, far below everything where it is dry
 	ref array<int> m_Portals = new array<int>;
+
+	bool IsWet()
+	{
+		return m_Water > -9999;
+	}
 
 	//! floor height at a local position
 	float FloorY(float x, float z)
@@ -221,6 +233,11 @@ class DFB_Layout
 		a.m_Y0 = y0;
 		a.m_Sets = sets;
 		m_Areas.Insert(a);
+	}
+
+	void AddWater(int area, float level)
+	{
+		m_Areas.Get(area).m_Water = level;
 	}
 
 	void AddSlope(int area, bool alongX, float from, float to, float y0, float y1)

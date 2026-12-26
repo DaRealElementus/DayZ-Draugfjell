@@ -6,6 +6,8 @@ class DFB_SpawnJob
 	int m_GoalArea = -1;
 	vector m_Goal;
 	bool m_Fixed;
+	bool m_Stay;
+	float m_MaxSpeed;		// 0 = as it comes
 	PlayerBase m_Target;
 }
 
@@ -104,6 +106,10 @@ class DFB_Director
 		brain.m_Fixed = job.m_Fixed;
 		if (IsOpening() && Math.RandomFloat01() < 0.6)
 			brain.m_MaxSpeed = 2;
+		if (job.m_MaxSpeed > 0)
+			brain.m_MaxSpeed = job.m_MaxSpeed;
+		brain.m_Stay = job.m_Stay;
+		brain.m_Keen = DFB_Hulk.Cast(z) != null;
 		brain.m_Area = m_Inst.AreaAt(pos);
 		brain.m_BornArea = brain.m_Area;
 		if (job.m_Target)
@@ -247,13 +253,14 @@ class DFB_Director
 	}
 
 	//! a shot: everything in earshot starts moving
-	void Noise(PlayerBase source, float range)
+	void Noise(PlayerBase source, float range, bool fight = true)
 	{
 		int area = m_Inst.AreaAt(source.GetPosition());
 		if (area < 0)
 			return;
 		float now = g_Game.GetTickTime();
-		m_FightUntil = now + DFB_Config.Get().fightQuietSeconds;
+		if (fight)
+			m_FightUntil = now + DFB_Config.Get().fightQuietSeconds;
 		vector lpos = m_Inst.ToLocal(source.GetPosition());
 		foreach (DFB_Brain b : m_Brains)
 		{
@@ -275,6 +282,23 @@ class DFB_Director
 		}
 	}
 
+	//! somebody could not hold it any longer
+	void Gasp(PlayerBase source, float range)
+	{
+		int area = m_Inst.AreaAt(source.GetPosition());
+		if (area < 0)
+			return;
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Fixed || b.m_Area < 0)
+				continue;
+			if (vector.Distance(b.m_Z.GetPosition(), source.GetPosition()) > range)
+				continue;
+			if ((b.m_Area == area || m_Inst.m_Layout.AreNeighbours(b.m_Area, area)) && MayHunt(b, source))
+				b.Hunt(source, 10);
+		}
+	}
+
 	protected void Notice(DFB_Brain b)
 	{
 		if (b.m_Fixed || b.m_Area < 0)
@@ -287,20 +311,13 @@ class DFB_Director
 			if (!p || !p.IsAlive())
 				continue;
 			float d = vector.Distance(p.GetPosition(), zp);
-			float reach = DFB_Config.Get().detectRange;
-			if (d > reach * 1.5 || d > bestD)
+			if (d > DFB_Config.Get().detectRange * 2.1 || d > bestD)
 				continue;
-			int stance = p.m_MovementState.m_iStanceIdx;
-			if (stance == DayZPlayerConstants.STANCEIDX_CROUCH || stance == DayZPlayerConstants.STANCEIDX_RAISEDCROUCH)
-				reach *= 0.6;
-			else if (stance == DayZPlayerConstants.STANCEIDX_PRONE || stance == DayZPlayerConstants.STANCEIDX_RAISEDPRONE)
-				reach *= 0.35;
-			if (p.m_MovementState.m_iMovement >= 2)
-				reach *= 1.4;
-			else if (p.m_MovementState.m_iMovement == 0)
-				reach *= 0.75;
+			float reach = DFB_Senses.Reach(p);
 			if (b.m_Mode == DFB_Mode.HUNT)
 				reach *= 1.5;
+			if (b.m_Keen)
+				reach = 30;
 			if (d > reach)
 				continue;
 			int theirs = m_Inst.AreaAt(p.GetPosition());
@@ -417,7 +434,7 @@ class DFB_Director
 		for (i = m_Brains.Count() - 1; i >= 0; i--)
 		{
 			DFB_Brain b = m_Brains.Get(i);
-			if (b.m_Fixed || b.m_Mode != DFB_Mode.WANDER)
+			if (b.m_Fixed || b.m_Stay || b.m_Mode != DFB_Mode.WANDER)
 				continue;
 			// lost somewhere in the walls, or far away from everybody
 			if (b.m_Area < 0 || dist.Get(b.m_Area) > cfg.crowdRange + 45)
@@ -453,7 +470,7 @@ class DFB_Director
 		foreach (int area : order)
 		{
 			DFB_AreaDef def = m_Inst.Area(area);
-			if (def.IsCar() || (def.m_Room != DFB_Room.HALL && def.m_Room != DFB_Room.COMMON && def.m_Room != DFB_Room.TRAM))
+			if (def.IsCar() || (def.m_Room != DFB_Room.HALL && def.m_Room != DFB_Room.COMMON && def.m_Room != DFB_Room.TRAM && (def.m_Room != DFB_Room.ARMORY || def.m_Tier != 5)))
 				continue;
 			if (dist.Get(area) > cfg.crowdRange)
 				continue;
@@ -509,7 +526,10 @@ class DFB_Director
 				vector at = m_Inst.FreePoint(area, 0.6);
 				if (NearestPlayerDistance(at) < 13)
 					continue;
-				Enqueue(types.GetRandomElement(), at);
+				if (def.m_Tier == 5 && !opening)
+					Enqueue(cfg.garrisonZombies.GetRandomElement(), at);
+				else
+					Enqueue(types.GetRandomElement(), at);
 				total++;
 			}
 		}
@@ -541,7 +561,7 @@ class DFB_Director
 			{
 				if (sent >= DFB_Config.Get().generatorRaidSize)
 					break;
-				if (!b || b.m_Fixed || b.m_Mode != DFB_Mode.WANDER || b.m_Area < 0)
+				if (!b || b.m_Fixed || b.m_Stay || b.m_Mode != DFB_Mode.WANDER || b.m_Area < 0)
 					continue;
 				if (m_Inst.m_Layout.RouteLength(b.m_Area, target.m_AreaIdx) > range)
 					continue;

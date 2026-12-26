@@ -8,6 +8,7 @@ PW = r'dz\data\data\penetration\wood_plank.rvmat'
 def tx(n): return (D+'dfb_%s_co.paa' % n, D+'dfb_%s.rvmat' % n)
 def key(t): return t[0].split('dfb_')[-1].rsplit('_', 1)[0]
 GLASS = ('#(argb,8,8,3)color(0.42,0.52,0.48,0.22,ca)', D+'dfb_glass.rvmat')
+POND = ('#(argb,8,8,3)color(0.04,0.13,0.14,0.6,ca)', D+'dfb_glass.rvmat')
 DEC = (D+'dfb_decals_ca.paa', D+'dfb_decals.rvmat')
 
 
@@ -261,6 +262,9 @@ def shell(name, areas, portals, windows, cuts):
             for p, q, n in (((a, b), (c, b), (0, 0, 1)), ((a, d), (c, d), (0, 0, -1)), ((a, b), (a, d), (1, 0, 0)), ((c, b), (c, d), (-1, 0, 0))):
                 m.v.face([(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y1, q[1]), (p[0], y1, p[1])], n, *tx(t), [((p[0]+p[1])/s, -y0/s), ((q[0]+q[1])/s, -y0/s), ((q[0]+q[1])/s, -y1/s), ((p[0]+p[1])/s, -y1/s)])
         for x0_, z0_, x1_, z1_ in ((a-.3, b-.3, c+.3, b), (a-.3, d, c+.3, d+.3), (a-.3, b, a, d), (c, b, c+.3, d)): box(m, (x0_, top-.35, z0_), (x1_, top+.02, z1_), 'hazard', .03)
+    if name in getattr(L, 'WET', ()) and top > L.WATER+.3:         # the water table, seen from both sides; the sloping floor cuts it off
+        y = L.WATER; a, b, c, d = X0+W, X1-W, Z0+W, Z1-W
+        for o in (1, -1): m.v.face([(a, y, c), (b, y, c), (b, y, d), (a, y, d)], (0, o, 0), *POND, [(0, 0), (1, 0), (1, 1), (0, 1)])
     # ---- ceiling
     silo = getattr(L, 'SILO', {}).get(name)
     if silo: silo_ = (silo[0]-cx, silo[1]-cz, silo[2]-cx, silo[3]-cz); fx = cuts_between(X0+W, X1-W, fx+[silo_[0], silo_[2]]); fz = cuts_between(Z0+W, Z1-W, fz+[silo_[1], silo_[3]]); ribs = 0

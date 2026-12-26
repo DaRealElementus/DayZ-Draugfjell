@@ -1,5 +1,33 @@
 modded class PlayerBase
 {
+	// server
+	bool m_DfbWantBreath;
+	bool m_DfbHolding;
+	bool m_DfbWinded;		// ran out, the key has to come up first
+	bool m_DfbLit = true;
+	bool m_DfbTorch;
+	float m_DfbLung = 1;
+	float m_DfbCold;
+	float m_DfbAirDebt;
+	float m_DfbTalkTimer;
+	float m_DfbSendTimer;
+	int m_DfbFlags = -1;
+	// both sides: the head is under water
+	bool m_DfbDeep;
+	bool m_DfbSwim;
+
+	//! nobody runs along the bottom of a lake
+	void DfbSetDeep(bool deep, bool swim)
+	{
+		m_DfbDeep = deep;
+		m_DfbSwim = swim;
+		HumanInputController hic = GetInputController();
+		if (!hic)
+			return;
+		hic.SetErectSpeedLimit(deep, DayZPlayerConstants.MOVEMENTIDX_WALK);
+		hic.SetCrouchSpeedLimit(deep, DayZPlayerConstants.MOVEMENTIDX_WALK);
+	}
+
 	override void SetActions(out TInputActionMap InputActionMap)
 	{
 		super.SetActions(InputActionMap);
@@ -25,6 +53,28 @@ modded class PlayerBase
 			Param1<string> chat = new Param1<string>("");
 			if (ctx.Read(chat) && DFB_Core.Get())
 				DFB_Core.Get().OnChat(this, chat.param1);
+			return;
+		}
+		if (rpc_type == DFB_Const.RPC_BREATH && g_Game.IsServer())
+		{
+			if (!sender || !GetIdentity() || sender.GetId() != GetIdentity().GetId())
+				return;
+			Param1<bool> breath = new Param1<bool>(false);
+			if (ctx.Read(breath))
+				m_DfbWantBreath = breath.param1;
+			return;
+		}
+		if (rpc_type == DFB_Const.RPC_BODY && !g_Game.IsDedicatedServer())
+		{
+			Param3<int, float, float> body = new Param3<int, float, float>(0, 1, 0);
+			if (!ctx.Read(body) || !IsControlledPlayer())
+				return;
+			DFB_Body.s_Flags = body.param1;
+			DFB_Body.s_Lung = body.param2;
+			DFB_Body.s_Air = body.param3;
+			bool deep = (body.param1 & DFB_Body.DEEP) != 0;
+			if (deep != m_DfbDeep)
+				DfbSetDeep(deep, (body.param1 & DFB_Body.SWIM) != 0);
 			return;
 		}
 		if (rpc_type == DFB_Const.RPC_CUE && !g_Game.IsDedicatedServer())

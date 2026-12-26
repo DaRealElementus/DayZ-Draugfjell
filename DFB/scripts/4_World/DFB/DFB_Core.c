@@ -7,7 +7,9 @@ enum DFB_Stage
 	ROOF,		// open the helipad for them
 	BREACH,		// it goes wrong: ruptures, canister, ventilation
 	KEYCARD,	// bond and encode the keycard
+	ORDERS,		// the colonel's key, and the command post
 	READER,		// open the lab airlock
+	DIVE,		// through the flooded cave, open the flood door from inside
 	PURGE,		// three valves
 	BOSS,		// kill it, burn the core
 	ESCAPE		// NBC suits and the way up
@@ -26,6 +28,7 @@ class DFB_Core
 	ref DFB_LootSpawner m_Loot;
 	ref DFB_Surface m_Surface;
 	ref DFB_Disaster m_Disaster;
+	ref DFB_Senses m_Senses;
 	ref DFB_Gear m_Gear = new DFB_Gear();
 	ref array<ref DFB_Intro> m_Intros = new array<ref DFB_Intro>;
 	DFB_Hatch m_Hatch;
@@ -37,6 +40,8 @@ class DFB_Core
 	protected ref map<string, int> m_Missing = new map<string, int>;
 	protected ref map<ZombieBase, float> m_Corpses = new map<ZombieBase, float>;
 	protected ZombieBase m_Hulk;
+	protected ZombieBase m_Officer;
+	protected ref map<string, bool> m_Dressed = new map<string, bool>;
 	protected float m_Fast;
 	protected float m_Slow;
 	protected float m_ItemTimer;
@@ -82,10 +87,13 @@ class DFB_Core
 		m_Site = new DFB_SiteData();
 		if (FileExist(DFB_Const.FILE_SITE))
 			JsonFileLoader<DFB_SiteData>.LoadFile(DFB_Const.FILE_SITE, m_Site, err);
-		if (m_Site.found == 0 || m_Site.world != world || !m_Site.bunker || !m_Site.intro || !m_Site.surfaceExit)
+		string size = DFB_LayoutData.MAX_X.ToString() + " " + DFB_LayoutData.MAX_Z.ToString() + " " + DFB_LayoutData.MIN_Y.ToString();
+		// a bunker that has grown needs a new place
+		if (m_Site.found == 0 || m_Site.size != size || m_Site.world != world || !m_Site.bunker || !m_Site.intro || !m_Site.surfaceExit)
 		{
 			m_Site = new DFB_SiteData();
 			DFB_SiteFinder.Find(m_Site);
+			m_Site.size = size;
 			JsonFileLoader<DFB_SiteData>.SaveFile(DFB_Const.FILE_SITE, m_Site, err);
 		}
 
@@ -105,6 +113,7 @@ class DFB_Core
 		DFB_LayoutData.Nav(m_Bunker.m_Nav);
 		m_Bunker.Build();
 		m_Director = new DFB_Director(m_Bunker, true);
+		m_Senses = new DFB_Senses(m_Bunker, m_Director);
 		m_Loot = new DFB_LootSpawner(m_Bunker);
 		m_Surface = new DFB_Surface();
 		m_Disaster = new DFB_Disaster(this, m_Bunker);
@@ -177,6 +186,7 @@ class DFB_Core
 		float step = m_Fast;
 		m_Fast = 0;
 
+		m_Senses.Tick(step, m_Inside);
 		m_Director.Tick(step, m_Inside);
 		foreach (DFB_Intro intro : m_Intros)
 			intro.Tick(step);
@@ -202,6 +212,7 @@ class DFB_Core
 		m_Surface.Tick(sec, m_Outside);
 		TickCorpses();
 		TickBoss();
+		TickGarrison();
 		TickReset(sec);
 
 		m_ItemTimer += sec;
@@ -399,6 +410,7 @@ class DFB_Core
 	void OnPlayerDied(PlayerBase player)
 	{
 		string uid = DFB_Util.Uid(player);
+		m_Dressed.Remove(uid);
 		// what the intro hands out ends with it
 		DFB_Intro intro = IntroOf(uid);
 		if (intro && intro.m_Player == player)
@@ -479,6 +491,11 @@ class DFB_Core
 		DFB_Util.GiveOrDrop(player, "WaterBottle");
 		// quiet, for the ones that stand alone
 		DFB_Util.GiveOrDrop(player, "PipeWrench");
+		// last, so that it is the radio that lands on the floor when the pockets are full
+		DFB_Util.GiveOrDrop(player, "PersonalRadio");
+		DFB_Util.GiveOrDrop(player, "Battery9V");
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.Tell, 12000, false, player, "In the dark they are as blind as you are. Lights off, walk, and hold your breath (B) when one is close.");
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.Tell, 20000, false, player, "They hear you talk. Whisper, and mind that a radio speaks out loud on the other end.");
 	}
 
 	protected void TickPlayers()
@@ -510,6 +527,7 @@ class DFB_Core
 				m_Surface.SetGas(p, false);
 				continue;
 			}
+			DFB_Senses.Release(p);
 			DFB_Intro intro = IntroOf(DFB_Util.Uid(p));
 			if (intro && intro.m_Player == p)
 			{
@@ -850,6 +868,47 @@ class DFB_Core
 					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
 				break;
 			}
+			case DFB_StationKind.COMMAND:
+			{
+				if (stage > DFB_Stage.ORDERS)
+					Set(st, DFB_StationState.BUSY, DFB_Glow.GREEN);
+				else if (!IsPowered(DFB_Room.ARMORY))
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				else if (stage == DFB_Stage.ORDERS)
+					Set(st, DFB_StationState.READY, DFB_Glow.RED);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.SCREEN);
+				break;
+			}
+			case DFB_StationKind.NVG:
+			{
+				if (IsPowered(DFB_Room.ARMORY))
+					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+			case DFB_StationKind.DIVELOCKER:
+			{
+				Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+				break;
+			}
+			case DFB_StationKind.COMPRESSOR:
+			{
+				if (lab)
+					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+			case DFB_StationKind.FLOODGATE:
+			{
+				if (stage == DFB_Stage.DIVE)
+					Set(st, DFB_StationState.READY, DFB_Glow.RED);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.GREEN);
+				break;
+			}
 			case DFB_StationKind.TRAM:
 			{
 				if (m_RideFrom >= 0)
@@ -901,8 +960,17 @@ class DFB_Core
 				CueAll(DFB_Cue.CHIME);
 				TellAll("The air clears. Nobody else is coming. The way out is through the labs.");
 				break;
+			case DFB_Stage.ORDERS:
+				CueAll(DFB_Cue.ALARM);
+				TellAll("The card works, but the shaft is locked from the garrison's command post. The colonel wore the key round his neck. He is still walking his rounds in there.");
+				break;
+			case DFB_Stage.DIVE:
+				CueAll(DFB_Cue.CHIME);
+				TellAll("The shaft is open. The flood door at the bottom only opens from the lab side. Somebody has to go round, through the water. There are suits and tanks at the dock.");
+				break;
 			case DFB_Stage.PURGE:
 				CueAll(DFB_Cue.HOWL);
+				TellAll("The flood door is open. The labs are behind it.");
 				break;
 			case DFB_Stage.BOSS:
 				CueAll(DFB_Cue.ALARM);
@@ -1008,7 +1076,8 @@ class DFB_Core
 			int needed = -1;
 			switch (m_Bunker.m_Layout.m_Portals.Get(idx).m_Kind)
 			{
-				case DFB_PortalKind.AIRLOCK: needed = DFB_Stage.PURGE; break;
+				case DFB_PortalKind.AIRLOCK: needed = DFB_Stage.DIVE; break;
+				case DFB_PortalKind.FLOODGATE: needed = DFB_Stage.PURGE; break;
 				case DFB_PortalKind.CONTAINMENT: needed = DFB_Stage.BOSS; break;
 				case DFB_PortalKind.DECON: needed = DFB_Stage.ESCAPE; break;
 			}
@@ -1085,6 +1154,22 @@ class DFB_Core
 				break;
 			case DFB_StationKind.MASKS:
 				TakeMask(st, player);
+				break;
+			case DFB_StationKind.NVG:
+				TakeGoggles(st, player);
+				break;
+			case DFB_StationKind.DIVELOCKER:
+				TakeDiveGear(st, player);
+				break;
+			case DFB_StationKind.COMPRESSOR:
+				FillTanks(st, player);
+				break;
+			case DFB_StationKind.FLOODGATE:
+				if (st.GetState() == DFB_StationState.READY)
+				{
+					st.PlaySfx(DFB_Sfx.OK);
+					SetStage(DFB_Stage.PURGE);
+				}
 				break;
 			case DFB_StationKind.TRAM:
 				StartRide(st, player);
@@ -1163,7 +1248,22 @@ class DFB_Core
 					return false;
 				}
 				st.PlaySfx(DFB_Sfx.OK);
-				SetStage(DFB_Stage.PURGE);
+				SetStage(DFB_Stage.DIVE);
+				return true;
+			}
+			case DFB_StationKind.COMMAND:
+			{
+				if (st.GetState() != DFB_StationState.READY)
+				{
+					st.PlaySfx(DFB_Sfx.BUZZ);
+					DFB_Util.Tell(player, "The board is dark. The garrison hangs on the Armory circuit.");
+					return false;
+				}
+				st.PlaySfx(DFB_Sfx.OK);
+				TellAll("The shaft is released. The whole garrison heard the siren.");
+				SetStage(DFB_Stage.READER);
+				CueAll(DFB_Cue.HOWL);
+				m_Director.Surge(st.m_AreaIdx, 9);
 				return true;
 			}
 		}
@@ -1229,7 +1329,7 @@ class DFB_Core
 				break;
 			case DFB_StationKind.ENCODER:
 				DFB_Util.SpawnItem("DFB_LabKeycard", st.OutputPosition());
-				SetStage(DFB_Stage.READER);
+				SetStage(DFB_Stage.ORDERS);
 				break;
 			case DFB_StationKind.VENT:
 				SetStage(DFB_Stage.KEYCARD);
@@ -1293,8 +1393,163 @@ class DFB_Core
 			SpawnHulk();
 	}
 
+	//! the colonel on his rounds, and the ones that drowned in the cave
+	protected void TickGarrison()
+	{
+		int i;
+		if (m_State.stage == DFB_Stage.ORDERS && !m_Officer && !DFB_QuestItem.Exists("DFB_CommandKey"))
+		{
+			array<string> posts = {"quarters", "killhouse", "brig", "range"};
+			int post = m_Bunker.m_Layout.AreaIndex(posts.GetRandomElement());
+			vector at = m_Bunker.FreePoint(post, 1);
+			if (m_Director.NearestPlayerDistance(at) > 14)
+			{
+				DFB_SpawnJob job = new DFB_SpawnJob();
+				job.m_Type = DFB_Config.Get().officerZombie;
+				job.m_Pos = at;
+				job.m_Stay = true;
+				m_Officer = m_Director.Spawn(job);
+				if (m_Officer)
+					m_Officer.DfbSetPool(DFB_Config.Get().officerHealth);
+			}
+		}
+		if (m_State.stage < DFB_Stage.DIVE)
+			return;
+		array<int> cave = new array<int>;
+		int swimmers = 0;
+		for (i = 0; i < m_Bunker.m_Layout.m_Areas.Count(); i++)
+		{
+			if (!m_Bunker.Area(i).IsWet())
+				continue;
+			swimmers += m_Director.m_Count.Get(i);
+			if (!m_Bunker.Area(i).m_Sloped)
+				cave.Insert(i);
+		}
+		if (swimmers >= DFB_Config.Get().drownedZombies || cave.Count() == 0)
+			return;
+		int where = cave.GetRandomElement();
+		vector spot = m_Bunker.FreePoint(where, 0.8);
+		float far = m_Director.NearestPlayerDistance(spot);
+		if (far < 18 || far > 90)
+			return;
+		DFB_SpawnJob drowned = new DFB_SpawnJob();
+		drowned.m_Type = DFB_Config.Get().garrisonZombies.GetRandomElement();
+		drowned.m_Pos = spot;
+		drowned.m_Stay = true;
+		drowned.m_MaxSpeed = 1;
+		m_Director.Spawn(drowned);
+	}
+
+	protected void TakeGoggles(DFB_Station st, PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		if (st.GetState() != DFB_StationState.READY || m_State.goggled.Find(uid) >= 0)
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			if (st.GetState() != DFB_StationState.READY)
+				DFB_Util.Tell(player, "Locked, and dead. The garrison hangs on the Armory circuit.");
+			else
+				DFB_Util.Tell(player, "One pair each. You had yours.");
+			return;
+		}
+		m_State.goggled.Insert(uid);
+		st.PlaySfx(DFB_Sfx.CLICK);
+		ItemBase strap = DFB_Util.SpawnItem("NVGHeadstrap", st.OutputPosition());
+		if (strap)
+		{
+			EntityAI goggles = strap.GetInventory().CreateAttachment("NVGoggles");
+			if (!goggles)
+				goggles = DFB_Util.SpawnItem("NVGoggles", st.OutputPosition());
+			if (goggles)
+				goggles.GetInventory().CreateAttachment("Battery9V");
+		}
+		DFB_Util.GiveOrDrop(player, "Battery9V");
+		DFB_Util.Tell(player, "Switch off your lights before you switch these on. Whatever is in there sees a lamp as well as you do.");
+		Save();
+	}
+
+	//! a suit once, a tank whenever somebody stands here without one
+	protected void TakeDiveGear(DFB_Station st, PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		array<DFB_DiveTank> tanks = new array<DFB_DiveTank>;
+		DFB_Senses.Tanks(player, tanks);
+		bool suit = !DFB_Senses.WearsWetsuit(player) && !m_Dressed.Contains(uid);
+		if (!suit && tanks.Count() > 0)
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			DFB_Util.Tell(player, "You have a tank. The compressor fills it.");
+			return;
+		}
+		st.PlaySfx(DFB_Sfx.CLICK);
+		if (suit)
+		{
+			m_Dressed.Set(uid, true);
+			DFB_Util.SpawnItem("DFB_WetsuitTop", st.OutputPosition());
+			DFB_Util.SpawnItem("DFB_WetsuitPants", st.OutputPosition());
+			DFB_Util.SpawnItem("DFB_WetsuitGloves", st.OutputPosition());
+		}
+		if (tanks.Count() == 0)
+			DFB_Util.SpawnItem("DFB_DiveTank", st.OutputPosition());
+		DFB_Util.Tell(player, "Wear jacket and trousers, and carry the tank on your shoulder or in your hands. Your light works under water, and so do their eyes.");
+	}
+
+	protected void FillTanks(DFB_Station st, PlayerBase player)
+	{
+		if (st.GetState() != DFB_StationState.READY)
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			DFB_Util.Tell(player, "The compressor hangs on the Labs circuit.");
+			return;
+		}
+		array<DFB_DiveTank> tanks = new array<DFB_DiveTank>;
+		DFB_Senses.Tanks(player, tanks);
+		if (tanks.Count() == 0)
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			DFB_Util.Tell(player, "You have no tank with you.");
+			return;
+		}
+		foreach (DFB_DiveTank tank : tanks)
+			tank.SetQuantity(100);
+		st.PlaySfx(DFB_Sfx.OK);
+		m_Director.Noise(player, 14);
+	}
+
+	//! a full tank waits in every air pocket of the cave
+	protected void Tanks()
+	{
+		foreach (DFB_SpotDef d : m_Bunker.m_Layout.m_Spots)
+		{
+			if (d.m_Item != "DFB_DiveTank")
+				continue;
+			vector pos = m_Bunker.ToWorld(d.m_Pos);
+			array<Object> objects = new array<Object>;
+			array<CargoBase> cargos = new array<CargoBase>;
+			g_Game.GetObjectsAtPosition3D(pos, 3, objects, cargos);
+			bool there = false;
+			foreach (Object o : objects)
+			{
+				// one that lies here, or somebody who is about to take it
+				if (DFB_DiveTank.Cast(o) || PlayerBase.Cast(o))
+					there = true;
+			}
+			if (!there)
+				DFB_Util.SpawnItem("DFB_DiveTank", pos + "0 0.4 0");
+		}
+	}
+
 	void OnZombieDead(ZombieBase z, DFB_Instance inst)
 	{
+		if (z == m_Officer)
+		{
+			m_Officer = null;
+			if (m_State.stage == DFB_Stage.ORDERS && !DFB_QuestItem.Exists("DFB_CommandKey"))
+			{
+				DFB_Util.SpawnItem("DFB_CommandKey", z.GetPosition() + "0 0.3 0");
+				TellAll("The colonel is down. His key lies next to him.");
+			}
+		}
 		if (z == m_Hulk)
 		{
 			vector at = z.GetPosition() + "0 0.4 0";
@@ -1430,6 +1685,10 @@ class DFB_Core
 		if (m_Hulk)
 			g_Game.ObjectDelete(m_Hulk);
 		m_Hulk = null;
+		if (m_Officer)
+			g_Game.ObjectDelete(m_Officer);
+		m_Officer = null;
+		m_Dressed.Clear();
 		foreach (DFB_Station st : m_Bunker.m_Stations)
 		{
 			st.m_Timer = 0;
@@ -1478,7 +1737,8 @@ class DFB_Core
 			NeedAt("DFB_KeycardBlank", !raw && !encoding, m_Bunker.Station(DFB_StationKind.CONSOLE, 0));
 		if (s > DFB_Stage.SAMPLE && s <= DFB_Stage.KEYCARD)
 			NeedAt("DFB_BioMarker", !raw && !encoding, spin);
-		if (s == DFB_Stage.READER)
+		Tanks();
+		if (s == DFB_Stage.READER || s == DFB_Stage.ORDERS)
 			NeedAt("DFB_LabKeycard", true, enc);
 	}
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<modded_inputs>
+	<inputs>
+		<actions>
+			<input name="UADfbBreath" loc="Hold your breath" />
+		</actions>
+		<sorting name="dfb" loc="Draugfjell Bunker">
+			<input name="UADfbBreath" />
+		</sorting>
+	</inputs>
+	<preset>
+		<input name="UADfbBreath">
+			<btn name="kB" />
+		</input>
+	</preset>
+</modded_inputs>

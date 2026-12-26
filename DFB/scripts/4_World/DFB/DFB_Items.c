@@ -53,6 +53,7 @@ class DFB_QuestItem extends Inventory_Base
 	}
 }
 
+class DFB_CommandKey extends DFB_QuestItem {}
 class DFB_TurbineShaft extends DFB_QuestItem {}
 class DFB_TurbineBlades extends DFB_QuestItem {}
 class DFB_TurbineRotor extends DFB_QuestItem {}

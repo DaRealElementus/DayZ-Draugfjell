@@ -11,6 +11,8 @@ class DFB_Const
 	static const int RPC_GAS = 91447202;
 	static const int RPC_CUE = 91447203;
 	static const int RPC_DARK = 91447204;
+	static const int RPC_BODY = 91447205;
+	static const int RPC_BREATH = 91447206;
 	static const int VERSION = 1;
 }
 
@@ -28,7 +30,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 3;
+	int version = 4;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -63,6 +65,27 @@ class DFB_Config
 	int protoPerValve = 4;
 	ref array<string> hallZombies;
 	ref array<string> outsideZombies;
+	ref array<string> garrisonZombies;	// the soldiers' rooms
+	string officerZombie = "ZmbM_usSoldier_Officer_Desert";	// carries the key to the command post
+	float officerHealth = 420;
+
+	// stealth: in the dark the infected are as blind as the players
+	int stealth = 1;
+	float darkSight = 0.3;			// share of detectRange that is left without any light
+	float breathSeconds = 15;		// how long one breath can be held, on land and under water
+
+	// voice chat: how far the infected hear it, in metres. 0 = they do not
+	float whisperRange = 3;
+	float talkRange = 10;
+	float shoutRange = 25;
+	float radioRange = 5;			// around everybody whose radio plays the voice
+
+	// diving
+	float tankSeconds = 200;		// a full air tank. The straight way through the cave takes about 110 s
+	float drownPerSecond = 12;
+	float coldWaterPerSecond = 0.7;	// under water without a wetsuit
+	int drownedZombies = 5;
+	int swimPose = 0;				// 1 = try the game's swimming animation instead of walking on the bottom
 
 	// quest
 	float overrideSeconds = 75;
@@ -113,7 +136,10 @@ class DFB_Config
 			hallZombies = {"ZmbM_SoldierNormal", "ZmbM_usSoldier_normal_Woodland", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_PatrolNormal_Autumn", "ZmbM_HeavyIndustryWorker", "ZmbM_PatientSkinny", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbM_NBC_Grey"};
 
 		if (!keepItems || keepItems.Count() == 0)
-			keepItems = {"AmmoBox", "Headtorch", "Flashlight", "Battery9V", "TLRLight", "UniversalLight", "Wrench", "PipeWrench", "LugWrench", "Hammer", "GasMask_Filter", "KitchenKnife", "SteakKnife", "HuntingKnife", "CombatKnife", "M9A1_Bayonet", "CanOpener"};
+			keepItems = {"AmmoBox", "Headtorch", "Flashlight", "Battery9V", "TLRLight", "UniversalLight", "Wrench", "PipeWrench", "LugWrench", "Hammer", "GasMask_Filter", "KitchenKnife", "SteakKnife", "HuntingKnife", "CombatKnife", "M9A1_Bayonet", "CanOpener", "NVG", "DFB_DiveTank", "PersonalRadio"};
+
+		if (!garrisonZombies || garrisonZombies.Count() == 0)
+			garrisonZombies = {"ZmbM_SoldierNormal", "ZmbM_SoldierNormal", "ZmbM_usSoldier_normal_Woodland", "ZmbM_usSoldier_normal_Desert", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_PatrolNormal_Autumn"};
 
 		if (!openingZombies || openingZombies.Count() == 0)
 			openingZombies = {"ZmbM_PatientSkinny", "ZmbF_PatientOld", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbF_NurseFat", "ZmbM_ClerkFat_Grey", "ZmbF_Clerk_Normal_White", "ZmbM_VillagerOld_Blue", "ZmbF_VillagerOld_White", "ZmbM_Jacket_grey"};
@@ -183,7 +209,16 @@ class DFB_Config
 				s_Instance.gunshotRange = 35;
 			if (s_Instance.maxBunkerZombies == 90)
 				s_Instance.maxBunkerZombies = 60;
-			s_Instance.version = 3;
+		}
+		if (s_Instance.version < 4)
+		{
+			if (s_Instance.keepItems && s_Instance.keepItems.Count() > 0)
+			{
+				s_Instance.keepItems.Insert("NVG");
+				s_Instance.keepItems.Insert("DFB_DiveTank");
+				s_Instance.keepItems.Insert("PersonalRadio");
+			}
+			s_Instance.version = 4;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);
@@ -194,6 +229,7 @@ class DFB_Config
 class DFB_SiteData
 {
 	string world;
+	string size;		// of the bunker this place was picked for
 	int found;
 	ref array<float> bunker;
 	ref array<float> intro;
@@ -219,6 +255,7 @@ class DFB_SiteData
 
 class DFB_StateData
 {
+	int stateVersion;
 	int stage;
 	ref array<int> generators;
 	ref array<int> poweredRooms;
@@ -227,11 +264,23 @@ class DFB_StateData
 	ref array<string> masked;
 	int canister;				// 1 = sealed in the cask
 	ref array<string> suited;
+	ref array<string> goggled;	// who has taken night vision goggles
 	int escaped;
 	float resetTimer;
 
 	void EnsureArrays()
 	{
+		// the command post and the dive came in between older stages
+		if (stateVersion < 2)
+		{
+			if (stage == 7)
+				stage = 8;
+			else if (stage > 7)
+				stage += 2;
+			stateVersion = 2;
+		}
+		if (!goggled)
+			goggled = new array<string>;
 		if (!poweredRooms)
 			poweredRooms = new array<int>;
 		if (!patches)

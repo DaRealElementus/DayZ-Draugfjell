@@ -20,7 +20,7 @@ Pictures are in `docs/previews`. They come from a stand-in renderer, not from Da
 The mod has two PBOs. `DFB.pbo` holds the models, textures and sounds and needs DayZ Tools. `DFB_Scripts.pbo` holds the scripts and lies ready
 in `packed`. After a script fix run only `install.bat`, that takes seconds. After changing a script yourself run `python tools/pack_scripts.py` first.
 
-The map can be small: the bunker needs 272 x 120 m of ground at least 45 m above sea level, a 1 km map is enough.
+The map can be small: the bunker needs 272 x 163 m of ground at least 45 m above sea level, a 1 km map is enough.
 The mod already poisons everything above ground (`gasOutside`). If you add gas zones of your own in `cfgeffectarea.json`, set their `NegHeight` to 0:
 zones that reach down to the bunker show their gas there and hurt the infected in it.
 
@@ -43,6 +43,8 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 | Doors open, and close behind you when powered | `DFB_Door` in `config.cpp` |
 | The wrecked helicopter stands on the pad, not in it or above it | `BuildCrash` in `DFB_Disaster.c` |
 | Loud sounds (alarm, helicopter, horde) play for everybody inside | `DFB_Cues.c` |
+| Night vision goggles show a picture in unlit rooms | `DFB_Dark.c` |
+| Holding B shows a bar, and the drowned cave turns the view blue below the water | `DFB_Hud.c`, `DFB_Senses.c` |
 | The tram takes you to the other stop | `!bunker power`, then switch on Tram Line in the power station |
 
 ## The quest
@@ -66,14 +68,33 @@ Every step is something you do with an item or a machine. The numbers are on the
      warns you, faster means close. Take turns, or put it down and back off: you have about 77 seconds before it harms you, the walk takes about 47.
    - **Ventilation** in the pump room (Commons and Workshop both powered): keep both on for 40 seconds while they come for you.
 8. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
-9. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the labs.
-10. **Three purge valves** in Lab A. Each one lets protozombies out.
-11. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
-12. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
+9. **The colonel** walks the dark garrison (ramp at the back of the turbine hall, or from the citadel). Kill him, take the key from his neck.
+10. **Command post** (Armory powered): turn the key. The rest of the garrison hears the siren.
+11. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the dive dock.
+12. **The drowned cave.** The flood door between dock and Lab A only opens from the lab side, so somebody has to go round through the water.
+    Take wetsuit and tank from the dive locker, find the way through the maze, and pull the lever on the other side. Everybody else can then walk in.
+13. **Three purge valves** in Lab A. Each one lets protozombies out.
+14. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
+15. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
 
 No set of three rooms covers everything, so you go back to the switchboard again and again.
 The tram line counts as a room: power it to ride between the three stops, or walk the tunnel. Parts that get lost come back.
 The quest resets 45 minutes after someone escapes.
+
+## Stealth, night vision and diving
+
+- **Light.** The infected see no better than you. In a powered room, with your own lamp on, or within 5 m of a friend's lamp, they notice you as
+  before. In the dark it is about a third of the distance. Running and shooting are heard all the same.
+- **Breath.** Hold **B** (Options > Controls, "Draugfjell Bunker"). In the dark, standing still or walking, no infected notices you while you
+  hold it, not even next to you. It lasts 15 seconds. If you run out you gasp, and everything within 6 m hears it. In the light it does nothing.
+- **Voice chat.** The infected hear you talk: about 3 m for a whisper, 10 m for talking, 25 m for shouting, in the light and in the dark. Talking also ends a held breath.
+- **Radios.** Everybody starts with a radio and a battery, switched off. Put the battery in, switch it on, and choose the same frequency as your team. It speaks out loud
+  on the other end: infected within 5 m of whoever listens hear it. Switch it off when you hide. Voice chat needs `disableVoN = 0;` in `serverDZ.cfg`.
+- **Losing them.** One that already hunts you goes to where it last noticed you, listens there and gives up.
+- **Night vision.** One pair per player from the case in Ordnance (Armory powered). They give off no light that the infected can see.
+- **Diving.** DayZ has no water below ground, so you walk along the bottom instead of swimming. A full tank lasts 200 seconds, the direct way
+  takes about 110. Three air pockets each hold a spare tank. The compressor on the dock refills tanks (Labs powered). Without air you have one breath,
+  then you drown. Without a wetsuit the cold hurts. Drowned soldiers stand in the passages: holding your breath also stops the bubbles.
 
 ## Commands
 
@@ -82,7 +103,7 @@ The quest resets 45 minutes after someone escapes.
 | `!intro` | Plays the opening scene again. Type it twice: it drops your gear and ends with your death |
 | `!bunker status` | Quest stage, power, number of zombies (admins) |
 | `!bunker tp <area>` | Teleport, for example `tp power`, `tp laba`, `tp p2`. Area names are in `tools/layout.py` |
-| `!bunker stage <0-10>` | Jump to a stage |
+| `!bunker stage <0-12>` | Jump to a stage |
 | `!bunker power` | All generators running |
 | `!bunker reset` | Start the quest over |
 | `!bunker resite` | Pick a new place in the mountain at the next start |
@@ -92,8 +113,8 @@ Admins are the SteamID64 numbers in `adminSteamIds`.
 ## Levels
 
 The commons and the tram stops are at 0. Homes, chapel and turbine hall lie 3 m lower, the citadel 2 m higher, the old mine and
-farm 4 m higher, and the labs 12 m down. Ramps connect them all, nothing needs a ladder. After an update from the first version, use
-`!bunker resite` once, so the bunker is placed again for its new depth.
+farm 4 m higher, the garrison 2 m higher, the labs 12 m down and the flooded cave 16 m down. Ramps connect them all, nothing needs a ladder. When an
+update changes the size of the bunker, the mod picks a new place by itself at the next start.
 
 ## Settings
 
@@ -103,7 +124,9 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
   `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `roomPeaceMinutes` (how long a cleared room stays empty), `hunters` (how many chase one player at a time), `fightQuietSeconds` (no newcomers after a shot), `maxBunkerZombies` (server load),
   `keepGear` (after death: 0 nothing, 1 clothes, guns, ammo, quest items and `keepItems`, 2 everything), `maxPoweredRooms`,
   `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `ventSeconds`, `introHordeSize`, `introGasSeconds`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `scratchProtection`.
-- `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles.
+  Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `officerZombie`, `officerHealth`,
+  `garrisonZombies`, `swimPose` (1 = try the game's swimming animation, untested).
+- `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles, tier 5 is the garrison.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.
 
 ### Protozombie look

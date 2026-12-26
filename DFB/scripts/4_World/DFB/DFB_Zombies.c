@@ -31,6 +31,10 @@ class DFB_Brain
 	bool m_Called;			// on its way to a gunshot
 	float m_DeafUntil;		// just appeared: has not heard the fight it appeared in
 	bool m_Fixed;			// intro horde: never gives up, never wanders
+	bool m_Keen;			// needs no eyes: the Growth
+	bool m_Stay;			// placed by the quest: never cleaned up, keeps to its rooms
+	protected float m_SeenAt;
+	protected vector m_LastSeen;	// local, where the prey was noticed last
 
 	protected DFB_Door m_Blocker;
 	protected EntityAI m_BashTarget;
@@ -75,6 +79,16 @@ class DFB_Brain
 		m_Mode = DFB_Mode.HUNT;
 		m_Memory = memory;
 		m_Raid = null;
+		m_SeenAt = g_Game.GetTickTime();
+		m_LastSeen = m_Inst.ToLocal(player.GetPosition());
+	}
+
+	//! the prey has gone quiet in the dark
+	protected bool HasLost()
+	{
+		if (m_Fixed || m_Keen || DFB_Config.Get().stealth == 0 || !m_Target || m_Target.m_DfbLit)
+			return false;
+		return g_Game.GetTickTime() - m_SeenAt > 2.5;
 	}
 
 	bool IsAggressive()
@@ -101,6 +115,20 @@ class DFB_Brain
 			{
 				m_Target = null;
 				PickWander();
+				return;
+			}
+			if (HasLost())
+			{
+				// to where it was last, then stand there and listen
+				m_Goal = m_LastSeen;
+				m_GoalArea = m_Inst.m_Layout.AreaAt(m_LastSeen);
+				m_Memory = Math.Min(m_Memory, 7);
+				if (m_GoalArea < 0 || vector.Distance(Flat(m_Inst.ToLocal(m_Z.GetPosition())), Flat(m_LastSeen)) < 1.3)
+				{
+					m_Target = null;
+					PickWander();
+					m_Pause = Math.RandomFloat(3, 7);
+				}
 				return;
 			}
 			m_Goal = m_Inst.ToLocal(m_Target.GetPosition());
@@ -144,6 +172,10 @@ class DFB_Brain
 		{
 			DFB_PortalDef p = m_Inst.m_Layout.m_Portals.Get(here.m_Portals.GetRandomElement());
 			int other = p.Other(m_Area);
+			if (m_Stay && (m_Inst.Area(other).IsWet() != here.IsWet() || m_Inst.Area(other).m_Tier != here.m_Tier) && !here.IsWet())
+				other = m_Area;
+			if (m_Stay && here.IsWet() && !m_Inst.Area(other).IsWet())
+				other = m_Area;
 			if (m_Inst.Area(other).m_Room == here.m_Room || m_Inst.Area(other).m_Room == DFB_Room.HALL)
 			{
 				if (p.m_Kind == DFB_PortalKind.OPEN && !m_Inst.IsPeaceful(other))
@@ -239,7 +271,7 @@ class DFB_Brain
 			float gap = vector.Distance(Flat(m_Target.GetPosition()), Flat(pos));
 			if (gap >= REACH)
 				m_Walled = false;
-			if (gap < REACH && !m_Blocker && CanTouchTarget(dt))
+			if (gap < REACH && !m_Blocker && !HasLost() && CanTouchTarget(dt))
 			{
 				to = Flat(m_Target.GetPosition()) - Flat(pos);
 				speed = 0;
@@ -360,7 +392,7 @@ class DFB_Brain
 			PlayerBase near = null;
 			if (senses)
 				near = PlayerBase.Cast(senses.GetTargetEntity());
-			if (near && near.IsAlive() && vector.Distance(near.GetPosition(), m_Z.GetPosition()) < REACH && CanTouch(near))
+			if (near && near.IsAlive() && vector.Distance(near.GetPosition(), m_Z.GetPosition()) < REACH && (m_Keen || !DFB_Senses.Unseen(near)) && CanTouch(near))
 				Hunt(near, 15);
 		}
 		EntityAI victim = m_BashTarget;
@@ -369,7 +401,7 @@ class DFB_Brain
 		bool melee = false;
 		if (!victim)
 		{
-			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker)
+			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker || HasLost())
 				return false;
 			gap = vector.Distance(m_Target.GetPosition(), m_Z.GetPosition());
 			if (gap > REACH + 0.25)
@@ -430,6 +462,11 @@ modded class ZombieBase
 	DFB_Brain m_DfbBrain;		// owned by the director
 	protected float m_DfbPool;	// extra health of the mutated infected, 0 = vanilla rules
 	protected int m_DfbMindSent = -1;
+
+	void DfbSetPool(float health)
+	{
+		m_DfbPool = health;
+	}
 
 	float DfbBashPower()
 	{
