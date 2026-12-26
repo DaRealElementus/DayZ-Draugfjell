@@ -15,13 +15,15 @@ Afterwards you stand where the last scene was: `!bunker tp` takes you to the sta
 
 | Scene | What happens | How to film it |
 |---|---|---|
-| `gunfire` | The 58 m service corridor, black. Eleven infected wait 20 m ahead and run on action. You get an M4 and three magazines. | Torches off. Wait two seconds in the dark, then short bursts. Second take: camera player behind the shooter. |
-| `sneak` | The firing range with two soldiers who can really hear and see you. Night vision is on the floor (needs its strap on your head). No action needed. | Crouch past the first one, hold B when you are next to it. Camera low and close. |
+| `gunfire` | The 58 m service corridor, black. Eleven infected wait 20 m ahead and run on action. You get an M4 and three magazines. | Torches off. Wait two seconds in the dark, then short bursts. Second take: a friend shoots, you stand beside them with ghost on and watch the flashes. |
+| `sneak` | The firing range with two soldiers who can really hear and see you. Night vision is on the floor (needs its strap on your head). No action needed. | Crouch past the first one, hold B when you are next to it. Look up at its face as you pass. |
 | `horde` | Station 2: a distant howl, then 26 infected come running. M4, magazines and a road flare. | Light the flare, throw it ahead, let them run into the red light. |
 | `crash` | The roof opens and the helicopter comes. It hits 26 seconds after action. | Stand on the mark (closer than 12 m hurts), look up at the opening. Do one take from the south door too. |
-| `dive` | The dock with wetsuit, gloves and a full tank, two drowned soldiers in the passages. | Dress first. Film the walk into the water from behind, then under water with a torch. |
-| `boss` | It stands in the dark. On action it roars, glows and shudders for 3 seconds, then it comes for you. | Torch off before action, so its own glow is the only light. Second take: camera player with ghost, from the side. |
+| `dive` | The dock with wetsuit, gloves and a full tank, two drowned soldiers in the passages. | Dress first. Walk in slowly and look down as the water rises, then go under with a torch in your hand. |
+| `boss` | It stands in the dark. On action it roars, glows and shudders for 3 seconds, then it comes for you. | Torch off before action, so its own glow is the only light. Second take: back away from it as it charges. |
 | `screen` | The dark touch screen. Three rooms light up one after the other. | From the mark, slowly walk closer. |
 | `lights` | The cavern goes from black to lit. | From the mark, stay still. |
+
+Everything is filmed in first person, through the eyes of whoever records. To make sure of it, set `disable3rdPerson = 1;` in `serverDZ.cfg` and restart the server.
 
 Recording: the tilde key hides the game's HUD. Record at 60 pictures per second if you can, keep the game's sound on, leave three seconds before and after every take.
