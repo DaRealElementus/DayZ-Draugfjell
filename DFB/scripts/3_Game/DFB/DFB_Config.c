@@ -27,7 +27,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 2;
+	int version = 3;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -51,9 +51,11 @@ class DFB_Config
 	float crowdRange = 65;			// walking distance from a player inside which the bunker is populated
 	float crowdRefillSeconds = 100;	// how long a cleared stretch takes to fill up again
 	float roomPeaceMinutes = 15;	// a room whose infected are all dead stays empty this long, and after that for as long as a player is near. 0 = off
-	int maxBunkerZombies = 90;
+	int hunters = 6;				// after the opening: no more than this many come after one player at a time, 0 = no limit
+	float fightQuietSeconds = 60;	// after a shot no new ones turn up for this long
+	int maxBunkerZombies = 60;
 	float detectRange = 13;
-	float gunshotRange = 55;
+	float gunshotRange = 35;
 	float suppressedRange = 16;
 	float hulkHealth = 4000;
 	float protoHealth = 260;
@@ -90,6 +92,10 @@ class DFB_Config
 	float bunkerEyeAccommodation = 0;
 	float introEyeAccommodation = 0.5;
 
+	// death: 0 = everything stays on the body, 1 = keep clothes, guns, ammo, quest items and keepItems, 2 = keep everything
+	int keepGear = 1;
+	ref array<string> keepItems;		// type names, or how they begin
+
 	// loot
 	float lootRespawnMinutes = 25;
 	float lootFillChance = 0.62;
@@ -103,6 +109,9 @@ class DFB_Config
 
 		if (!hallZombies || hallZombies.Count() == 0)
 			hallZombies = {"ZmbM_SoldierNormal", "ZmbM_usSoldier_normal_Woodland", "ZmbM_usSoldier_Heavy_Woodland", "ZmbM_PatrolNormal_Autumn", "ZmbM_HeavyIndustryWorker", "ZmbM_PatientSkinny", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbM_NBC_Grey"};
+
+		if (!keepItems || keepItems.Count() == 0)
+			keepItems = {"AmmoBox", "Headtorch", "Flashlight", "Battery9V", "TLRLight", "UniversalLight", "Wrench", "PipeWrench", "LugWrench", "Hammer", "GasMask_Filter", "KitchenKnife", "SteakKnife", "HuntingKnife", "CombatKnife", "M9A1_Bayonet", "CanOpener"};
 
 		if (!openingZombies || openingZombies.Count() == 0)
 			openingZombies = {"ZmbM_PatientSkinny", "ZmbF_PatientOld", "ZmbF_DoctorSkinny", "ZmbM_DoctorFat", "ZmbF_NurseFat", "ZmbM_ClerkFat_Grey", "ZmbF_Clerk_Normal_White", "ZmbM_VillagerOld_Blue", "ZmbF_VillagerOld_White", "ZmbM_Jacket_grey"};
@@ -164,9 +173,15 @@ class DFB_Config
 		}
 		// files written by an older version hold on to the old, much harder start
 		if (s_Instance.version < 2)
-		{
 			s_Instance.startCrowd = 0.2;
-			s_Instance.version = 2;
+		if (s_Instance.version < 3)
+		{
+			// only what the owner never touched
+			if (s_Instance.gunshotRange == 55)
+				s_Instance.gunshotRange = 35;
+			if (s_Instance.maxBunkerZombies == 90)
+				s_Instance.maxBunkerZombies = 60;
+			s_Instance.version = 3;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

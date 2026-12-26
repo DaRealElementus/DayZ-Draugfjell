@@ -28,6 +28,8 @@ class DFB_Brain
 	float m_Pause;
 	float m_Lane;
 	float m_MaxSpeed = 3;
+	bool m_Called;			// on its way to a gunshot
+	float m_DeafUntil;		// just appeared: has not heard the fight it appeared in
 	bool m_Fixed;			// intro horde: never gives up, never wanders
 
 	protected DFB_Door m_Blocker;
@@ -60,6 +62,7 @@ class DFB_Brain
 	{
 		m_Goal = lpos;
 		m_GoalArea = area;
+		m_Called = false;
 		m_Mode = mode;
 		m_Memory = memory;
 	}

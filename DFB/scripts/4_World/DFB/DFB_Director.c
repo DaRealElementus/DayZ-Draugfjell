@@ -20,6 +20,7 @@ class DFB_Director
 	protected ref array<PlayerBase> m_Players = new array<PlayerBase>;
 	protected float m_SpawnTimer;
 	protected float m_CrowdTimer;
+	protected float m_FightUntil;	// no newcomers before this
 	protected float m_RaidTimer;
 	bool m_Crowd;		// keep the halls populated (main bunker only)
 
@@ -110,7 +111,10 @@ class DFB_Director
 		else if (job.m_GoalArea >= 0)
 			brain.SetGoal(job.m_Goal, job.m_GoalArea, DFB_Mode.GOTO, 60);
 		else
+		{
 			brain.PickWander();
+			brain.m_DeafUntil = g_Game.GetTickTime() + 45;
+		}
 		m_Brains.Insert(brain);
 		return z;
 	}
@@ -218,7 +222,7 @@ class DFB_Director
 		// the next step is half way to normal
 		if (DFB_Core.Get().m_State.stage == DFB_Stage.OVERRIDE)
 			return limit * 2;
-		return 0;
+		return DFB_Config.Get().hunters;
 	}
 
 	protected bool MayHunt(DFB_Brain hunter, PlayerBase prey)
@@ -232,7 +236,11 @@ class DFB_Director
 		int count = 0;
 		foreach (DFB_Brain b : m_Brains)
 		{
-			if (b && b.m_Z && b.m_Z.IsAlive() && b.m_Mode == DFB_Mode.HUNT && b.m_Target == prey)
+			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b == hunter)
+				continue;
+			if (b.m_Mode == DFB_Mode.HUNT && b.m_Target == prey)
+				count++;
+			else if (b.m_Mode == DFB_Mode.GOTO && b.m_Called)
 				count++;
 		}
 		return count < limit;
@@ -244,10 +252,12 @@ class DFB_Director
 		int area = m_Inst.AreaAt(source.GetPosition());
 		if (area < 0)
 			return;
+		float now = g_Game.GetTickTime();
+		m_FightUntil = now + DFB_Config.Get().fightQuietSeconds;
 		vector lpos = m_Inst.ToLocal(source.GetPosition());
 		foreach (DFB_Brain b : m_Brains)
 		{
-			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Area < 0 || b.m_Mode == DFB_Mode.HUNT)
+			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Area < 0 || b.m_Mode == DFB_Mode.HUNT || now < b.m_DeafUntil)
 				continue;
 			float straight = vector.Distance(b.m_Z.GetPosition(), source.GetPosition());
 			if (straight > range)
@@ -257,8 +267,11 @@ class DFB_Director
 				if (MayHunt(b, source))
 					b.Hunt(source, 15);
 			}
-			else if (!IsOpening() && m_Inst.m_Layout.RouteLength(b.m_Area, area) < range * 1.6 && b.m_Mode != DFB_Mode.RAID)
+			else if (!IsOpening() && m_Inst.m_Layout.RouteLength(b.m_Area, area) < range * 1.3 && b.m_Mode == DFB_Mode.WANDER && MayHunt(b, source))
+			{
 				b.SetGoal(lpos, area, DFB_Mode.GOTO, 40);
+				b.m_Called = true;
+			}
 		}
 	}
 
@@ -469,9 +482,16 @@ class DFB_Director
 				m_RefillAt.Set(area, now + refill / want);
 				continue;
 			}
+			// never behind the next door, and nobody new while there is shooting
+			if (SeenByPlayer(area) || now < m_FightUntil)
+			{
+				m_RefillAt.Set(area, now + refill / want);
+				continue;
+			}
 			if (!fresh)
 			{
-				if (SeenByPlayer(area))
+				// what comes back does so well away from everybody
+				if (dist.Get(area) < 40)
 				{
 					m_RefillAt.Set(area, now + refill / want);
 					continue;

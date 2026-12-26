@@ -26,6 +26,7 @@ class DFB_Core
 	ref DFB_LootSpawner m_Loot;
 	ref DFB_Surface m_Surface;
 	ref DFB_Disaster m_Disaster;
+	ref DFB_Gear m_Gear = new DFB_Gear();
 	ref array<ref DFB_Intro> m_Intros = new array<ref DFB_Intro>;
 	DFB_Hatch m_Hatch;
 
@@ -370,7 +371,38 @@ class DFB_Core
 			return;
 		}
 		MarkSeen(uid);
+		if (DFB_Config.Get().keepGear > 0 && m_Gear.HasBody(uid))
+		{
+			m_Gear.MakeRoom(player);
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.ReturnGear, 800, false, player);
+			return;
+		}
 		GiveStarterKit(player);
+	}
+
+	protected void ReturnGear(PlayerBase player)
+	{
+		// left or dead again already: the body keeps it all
+		if (!player || !player.IsAlive())
+			return;
+		if (!m_Gear.Restore(player))
+		{
+			GiveStarterKit(player);
+			return;
+		}
+		DFB_Util.GiveOrDrop(player, "BandageDressing");
+		DFB_Util.GiveOrDrop(player, "WaterBottle");
+	}
+
+	void OnPlayerDied(PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		// what the intro hands out ends with it
+		DFB_Intro intro = IntroOf(uid);
+		if (intro && intro.m_Player == player)
+			m_Gear.Forget(uid);
+		else
+			m_Gear.OnDied(player);
 	}
 
 	//! a character loaded from the database
@@ -462,6 +494,7 @@ class DFB_Core
 			m_All.Insert(p);
 			if (!p.IsAlive())
 				continue;
+			m_Gear.Remember(p);
 			vector pos = p.GetPosition();
 			if (m_Bunker.AreaAt(pos) >= 0)
 			{

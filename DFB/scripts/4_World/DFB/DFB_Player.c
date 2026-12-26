@@ -6,6 +6,13 @@ modded class PlayerBase
 		AddAction(ActionDFBUse, InputActionMap);
 	}
 
+	override void EEKilled(Object killer)
+	{
+		if (g_Game.IsServer() && DFB_Core.Get())
+			DFB_Core.Get().OnPlayerDied(this);
+		super.EEKilled(killer);
+	}
+
 	override void OnRPC(PlayerIdentity sender, int rpc_type, ParamsReadContext ctx)
 	{
 		super.OnRPC(sender, rpc_type, ctx);
