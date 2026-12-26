@@ -104,6 +104,7 @@ class DFB_Director
 		if (IsOpening() && Math.RandomFloat01() < 0.6)
 			brain.m_MaxSpeed = 2;
 		brain.m_Area = m_Inst.AreaAt(pos);
+		brain.m_BornArea = brain.m_Area;
 		if (job.m_Target)
 			brain.Hunt(job.m_Target, 45);
 		else if (job.m_GoalArea >= 0)
@@ -128,6 +129,15 @@ class DFB_Director
 		}
 		if (from.Count() == 0)
 			return;
+		// out of halls that are not cleared, as long as there are any
+		array<int> wild = new array<int>;
+		foreach (int hall : from)
+		{
+			if (!m_Inst.IsPeaceful(hall))
+				wild.Insert(hall);
+		}
+		if (wild.Count() > 0)
+			from = wild;
 		for (i = 0; i < count; i++)
 		{
 			int src = from.GetRandomElement();
@@ -319,6 +329,7 @@ class DFB_Director
 			}
 		}
 
+		array<int> bled = new array<int>;
 		for (i = 0; i < m_Count.Count(); i++)
 			m_Count.Set(i, 0);
 		for (i = m_Brains.Count() - 1; i >= 0; i--)
@@ -331,6 +342,9 @@ class DFB_Director
 			}
 			if (!b.m_Z.IsAlive())
 			{
+				// where it fell, and the room it was lured out of
+				bled.Insert(b.m_Area);
+				bled.Insert(b.m_BornArea);
 				DFB_Core.Get().OnZombieDead(b.m_Z, m_Inst);
 				b.m_Z.m_DfbBrain = null;
 				m_Brains.Remove(i);
@@ -349,6 +363,11 @@ class DFB_Director
 
 		if (!m_Crowd)
 			return;
+		foreach (int cleared : bled)
+		{
+			if (cleared >= 0 && m_Count.Get(cleared) == 0)
+				m_Inst.m_PeaceUntil.Set(cleared, g_Game.GetTickTime() + DFB_Config.Get().roomPeaceMinutes * 60);
+		}
 		m_CrowdTimer -= dt;
 		if (m_CrowdTimer <= 0)
 		{
@@ -441,6 +460,8 @@ class DFB_Director
 			// first visit after a while: fill it at once. Otherwise one at a time.
 			bool fresh = now - m_LastActive.Get(area) > forget;
 			m_LastActive.Set(area, now);
+			if (m_Inst.IsPeaceful(area))
+				continue;
 			int missing = want - m_Count.Get(area);
 			if (missing <= 0)
 			{
@@ -450,7 +471,12 @@ class DFB_Director
 			}
 			if (!fresh)
 			{
-				if (now < m_RefillAt.Get(area) || SeenByPlayer(area))
+				if (SeenByPlayer(area))
+				{
+					m_RefillAt.Set(area, now + refill / want);
+					continue;
+				}
+				if (now < m_RefillAt.Get(area))
 					continue;
 				missing = 1;
 			}

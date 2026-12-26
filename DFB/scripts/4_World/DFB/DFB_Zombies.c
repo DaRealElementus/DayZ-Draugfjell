@@ -21,6 +21,7 @@ class DFB_Brain
 	vector m_Goal;
 	int m_GoalArea = -1;
 	int m_Area = -1;
+	int m_BornArea = -1;
 	protected int m_HomeArea = -1;		// the room whose walls hold it
 	float m_Memory;
 	float m_Think;
@@ -140,7 +141,7 @@ class DFB_Brain
 			int other = p.Other(m_Area);
 			if (m_Inst.Area(other).m_Room == here.m_Room || m_Inst.Area(other).m_Room == DFB_Room.HALL)
 			{
-				if (p.m_Kind == DFB_PortalKind.OPEN)
+				if (p.m_Kind == DFB_PortalKind.OPEN && !m_Inst.IsPeaceful(other))
 					m_GoalArea = other;
 			}
 		}

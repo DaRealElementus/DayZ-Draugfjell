@@ -63,6 +63,7 @@ class DFB_Instance
 	ref map<int, DFB_Door> m_Doors = new map<int, DFB_Door>;
 	ref array<DFB_Station> m_Stations = new array<DFB_Station>;
 	ref array<DFB_Lamp> m_Lamps = new array<DFB_Lamp>;
+	ref array<float> m_PeaceUntil = new array<float>;	// per area, server time
 	ref DFB_Nav m_Nav;		// null for the intro copies, their rooms are empty
 
 	void DFB_Instance(DFB_Layout layout, vector origin)
@@ -70,6 +71,14 @@ class DFB_Instance
 		m_Layout = layout;
 		m_Origin = origin;
 		m_Layout.BuildRoutes();
+		for (int i = 0; i < m_Layout.m_Areas.Count(); i++)
+			m_PeaceUntil.Insert(0);
+	}
+
+	//! cleared by players not long ago: nothing appears or strolls in here
+	bool IsPeaceful(int area)
+	{
+		return area >= 0 && m_PeaceUntil.Get(area) > g_Game.GetTickTime();
 	}
 
 	vector ToWorld(vector l)

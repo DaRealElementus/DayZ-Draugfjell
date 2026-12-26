@@ -50,6 +50,7 @@ class DFB_Config
 	ref array<string> openingZombies;	// who walks the halls until then: no soldiers, no armour
 	float crowdRange = 65;			// walking distance from a player inside which the bunker is populated
 	float crowdRefillSeconds = 100;	// how long a cleared stretch takes to fill up again
+	float roomPeaceMinutes = 15;	// a room whose infected are all dead stays empty this long, and after that for as long as a player is near. 0 = off
 	int maxBunkerZombies = 90;
 	float detectRange = 13;
 	float gunshotRange = 55;
