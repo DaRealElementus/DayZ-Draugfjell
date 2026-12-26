@@ -1054,14 +1054,131 @@ class CfgVehicles
 		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
 		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
 	};
-	class DFB_Breaker: DFB_Struct
+	class DFB_Zone1: DFB_Struct
 	{
 		scope = 1;
-		displayName = "Breaker";
-		model = "\DFB\models\dfb_breaker.p3d";
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone1.p3d";
 		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone2: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone2.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone3: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone3.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone4: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone4.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone5: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone5.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone6: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone6.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone7: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone7.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone8: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone8.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone9: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone9.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone10: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone10.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Zone11: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_zone11.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Gridslot1: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_gridslot1.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Gridslot2: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_gridslot2.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
+	class DFB_Gridslot3: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_gridslot3.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
 	};
 	class DFB_Console: DFB_Struct
 	{
@@ -1069,8 +1186,8 @@ class CfgVehicles
 		displayName = "Security console";
 		model = "\DFB\models\dfb_console.p3d";
 		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_screen_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_screen.rvmat"};
 	};
 	class DFB_Centrifuge: DFB_Struct
 	{
@@ -1087,8 +1204,8 @@ class CfgVehicles
 		displayName = "Card encoder";
 		model = "\DFB\models\dfb_encoder.p3d";
 		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_screen_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_screen.rvmat"};
 	};
 	class DFB_Reader: DFB_Struct
 	{
@@ -1174,8 +1291,8 @@ class CfgVehicles
 		displayName = "Command post";
 		model = "\DFB\models\dfb_commander.p3d";
 		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_screen_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_screen.rvmat"};
 	};
 	class DFB_Nvgcase: DFB_Struct
 	{

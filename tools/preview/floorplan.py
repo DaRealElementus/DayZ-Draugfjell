@@ -31,7 +31,7 @@ for n, t in NAME.items():
 for i in range(5): a = L.AREAS['home%d' % (i+1)]; d.text(P((a[0]+a[2])/2, 5.4), 'Home', font=F(21, '-Bold'), fill='#fff', anchor='mm', stroke_width=4, stroke_fill='#12151a')
 for m, a, x, z, yaw, k, i in L.STATIONS:
     if MK.get(k) and not (k == 'LOCKER' and i): f = rot((0, 0, .9), yaw); mark(P(x+f[0], z+f[2]), *MK[k])
-mark(P(139.6, 47.6), 'P', '#ffb020')
+mark(P(147, 48.4), 'P', '#ffb020')
 for n, x, z in L.AIR: mark(P(x, z), 'O', '#bfe9ff')
 # which way the ramps go down
 for n, (ax, a, b, ya, yb) in L.SLOPE.items():
@@ -50,5 +50,5 @@ d.text((M, 98), '272 x 163 m, %d areas. North is up. Heights are measured from t
 x, y = M, H-88
 for c, t in (('#39414b', 'corridors'), ('#5d7a56', 'commons'), ('#a07a2c', 'power station'), ('#8c3f4d', 'labs'), ('#4a4038', 'mine passages'), ('#1f5566', 'flooded cave'), ('#d9a441', 'tram car')): d.rectangle([x, y, x+30, y+30], fill=c); d.text((x+42, y+15), t, font=F(24), fill='#dfe3e7', anchor='lm'); x += 82+d.textlength(t, font=F(24))
 for c, t in (('#ffd27a', 'door'), ('#ff5a5a', 'quest door')): d.line([(x, y+15), (x+34, y+15)], fill=c, width=9); d.text((x+46, y+15), t, font=F(24), fill='#dfe3e7', anchor='lm'); x += 86+d.textlength(t, font=F(24))
-d.text((M, H-40), 'G generators   P switchboard   1 lockdown console   2 centrifuge   3 radio   4 helipad roof   R ruptures   M gas masks   C lead cask   5 ventilation   6 card encoder   7 command post   8 lab reader   9 flood lever   10 valves   11 incinerator   12 NBC lockers   13 way out   N night vision   D dive locker   A air   O air pocket', font=F(22), fill='#dfe3e7', anchor='lm')
+d.text((M, H-40), 'G generators   P touch screen   1 lockdown console   2 centrifuge   3 radio   4 helipad roof   R ruptures   M gas masks   C lead cask   5 ventilation   6 card encoder   7 command post   8 lab reader   9 flood lever   10 valves   11 incinerator   12 NBC lockers   13 way out   N night vision   D dive locker   A air   O air pocket', font=F(22), fill='#dfe3e7', anchor='lm')
 im.save(sys.argv[1], optimize=True)

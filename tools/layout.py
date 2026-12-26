@@ -127,7 +127,8 @@ WINDOWS = []
 # station: (model, area, x, z, yaw, kind, index)
 STATIONS = [
     ('turbine', 'turbine', 121, 24, 0, 'GENERATOR', 0), ('generator', 'workshop', 104.6, 44.4, 0, 'GENERATOR', 1), ('generator', 'storage', 123.4, 61, 270, 'GENERATOR', 2),
-    *[('breaker', 'power', 138.2, 41.9+i*1.35, 90, 'BREAKER', r) for i, r in enumerate((BAR, ARM, WRK, MED, TUR, SEC, STO, LAB, TRAM, COM))],
+    *[('zone%d' % r, 'power', 147, 47, 0, 'BREAKER', r) for r in (BAR, ARM, WRK, MED, TUR, SEC, STO, LAB, PWR, TRAM, COM)],      # the rooms on the touch screen, see BOARD
+    *[('gridslot%d' % (i+1), 'power', 147, 47, 0, 'BREAKER', 12+i) for i in range(3)],      # its three line lamps
     ('console', 'security', 197, 42.4, 0, 'CONSOLE', 0), ('centrifuge', 'medical', 222, 41.9, 0, 'CENTRIFUGE', 0), ('encoder', 'workshop', 112, 42.6, 0, 'ENCODER', 0),
     ('reader', 'r4', 184.3, 92.2, 270, 'READER', 0),
     ('valve', 'laba', 202.2, 105, 90, 'VALVE', 0), ('valve', 'laba', 202.2, 119, 90, 'VALVE', 1), ('valve', 'laba', 216, 122.8, 180, 'VALVE', 2),
@@ -163,7 +164,7 @@ put('chapel', ('altar', 72.2, 29, 180), ('shelf', 64.7, 28, 90), ('crate', 79, 1
 put('turbine', ('sparerunner', 121, 33.6, 20), ('turbinepit', 121, 24, 0), ('crate', 109.6, 18, 80), ('crate', 129.4, 36.8, 200), ('shelf', 133.3, 20, 270), ('shelf', 133.3, 23, 270), ('table', 112, 37, 180), ('barrel', 109, 35.6, 0), ('barrel', 109.3, 36.7, 0), ('watertank', 131, 30, 270), ('crate', 115, 20.6, 15), ('crate', 115.2, 18.4, 100), ('barrel', 126, 18, 0), ('barrel', 126.8, 18.5, 0), ('pump', 113.6, 23, 90), ('switchgear', 128.6, 37.4, 180), ('switchgear', 131.2, 37.4, 180), ('table', 128, 29.4, 90), ('ductrun', 121, 17, 0), ('gantry', 121, 24, 0))
 put('workshop', ('table', 106, 55, 180), ('table', 114.8, 55, 180), ('shelf', 117.4, 45, 270), ('shelf', 117.4, 48, 270), ('crate', 103.4, 52, 90), ('lathe', 110, 48.6, 0), ('barrel', 116.8, 51.4, 0), ('lockers', 108, 42.6, 0))
 put('pumps', ('watertank', 124.4, 45, 90), ('watertank', 124.4, 50, 90), ('watertank', 133.6, 45, 270), ('pump', 129, 44, 0), ('pump', 129, 48, 0), ('crate', 134.6, 54.6, 200), ('shelf', 135.4, 50, 270))
-put('power', ('table', 147, 41, 0), ('shelf', 155.4, 45, 270), ('switchgear', 153.4, 50, 270), ('switchgear', 153.4, 53, 270), ('crate', 151, 41.2, 10), ('stool', 146, 42.4, 30), ('switchgear', 149.4, 51.4, 90), ('switchgear', 149.4, 47, 90), ('switchgear', 143.6, 51.4, 270), ('barrel', 139, 55, 0), ('crate', 155, 41.6, 250))
+put('power', ('gridboard', 147, 47, 0), ('table', 147, 41, 0), ('shelf', 155.4, 45, 270), ('switchgear', 153.4, 50, 270), ('switchgear', 153.4, 53, 270), ('crate', 151, 41.2, 10), ('stool', 146, 42.4, 30), ('switchgear', 138.7, 43.6, 90), ('switchgear', 138.7, 46.6, 90), ('switchgear', 138.7, 49.6, 90), ('barrel', 139, 55, 0), ('crate', 155, 41.6, 250))
 row('storage', 'shelf', (109, 111.6), (69.4,), 180); row('storage', 'shelf', (117, 119.6), (64.4,), 0); put('storage', ('crate', 124.8, 68.8, 200), ('crate', 123, 69.2, 170), ('crate', 107.4, 60, 80), ('barrel', 121, 69.2, 0), ('barrel', 120, 69.2, 0), ('shelf', 106.6, 65, 90))
 put('c5a', ('barrel', 98.2, 45.9, 0)); put('c7', ('crate', 104, 57.8, 90), ('barrel', 136.6, 56.6, 0), ('crate', 154, 56.8, 90)); put('c10', ('crate', 160.6, 46, 90))
 put('security', ('shelf', 188.7, 46, 90), ('shelf', 188.7, 49, 90), ('lockers', 204.6, 45, 270), ('lockers', 204.6, 48.4, 270), ('table', 196, 49.6, 0), ('stool', 195, 50.8, 0), ('crate', 204.6, 56.2, 220), ('cage', 191, 54, 0))
@@ -207,7 +208,7 @@ put('w7', ('rubble', 236.6, 164.2, 0)); put('w9', ('timber', 215, 155.4, 90), ('
 SIGNS = [(0, 'p1', 33, 2.5, 70.23, 0), (0, 'p1', 50, 2.5, 70.23, 0), (1, 'p2', 122, 2.5, 70.23, 0), (1, 'p2', 140, 2.5, 70.23, 0), (2, 'p3', 201, 2.5, 70.23, 0), (2, 'p3', 219, 2.5, 70.23, 0), (10, 'p1', 27, 2.5, 70.23, 0), (4, 'c1', 38.23, 1.9, 64, 90), (5, 'pumps', 129, 2.6, 42.23, 0), (5, 'commons', 26.23, 3.2, 40, 90), (6, 'c3', 27, 1.95, 13.77, 180), (7, 'commons', 45, 3.2, 28.23, 0), (8, 'c7', 150, 1.95, 56.23, 0), (9, 'c6', 119.03, 1.9, 42, 90), (11, 'r4', 181.73, 1.7, 91, 90), (3, 't2b', 178.8, 2.3, 85.77, 180), (3, 't2b', 187.2, 2.3, 85.77, 180), (12, 'canteen', 64, 2.6, 36.23, 0), (13, 'c13', 226, 1.95, 57.83, 0), (14, 'c15', 204, 1.95, 32.23, 0), (15, 'storage', 119, 2.8, 58.63, 0), (6, 'barracks', 18, 2.8, 36.23, 0), (7, 'chapel', 72, 4.4, 30.77, 180)]
 # lamps: (area, x, z) hung from the ceiling
 LAMPS = [('barracks', 12, 44), ('barracks', 20, 44), ('commons', 33, 34), ('commons', 47, 34), ('commons', 33, 46), ('commons', 47, 46), ('canteen', 60, 44), ('canteen', 68, 44), ('kitchen', 80, 46), ('wash', 22, 20), ('school', 54, 20), ('chapel', 72, 22),
-         *[('home%d' % (i+1), 16+i*10, 7) for i in range(5)], ('turbine', 114, 27), ('turbine', 128, 27), ('workshop', 107, 49), ('workshop', 114, 49), ('pumps', 129, 50), ('power', 147, 48), ('storage', 111, 64), ('storage', 121, 64),
+         *[('home%d' % (i+1), 16+i*10, 7) for i in range(5)], ('turbine', 114, 27), ('turbine', 128, 27), ('workshop', 107, 49), ('workshop', 114, 49), ('pumps', 129, 50), ('power', 147, 50.5), ('storage', 111, 64), ('storage', 121, 64),
          ('security', 193, 49), ('security', 201, 49), ('medical', 217, 49), ('medical', 227, 49), ('armory', 195, 24), ('armory', 203, 24), ('maproom', 221, 24), ('farm', 19, 107), ('farm', 28, 107), ('mine', 48, 105), ('shrine', 72, 110),
          *[(p, x+d, 76) for p, x in (('p1', 40), ('p2', 130), ('p3', 210)) for d in (-9, 9)], *[(c, x, 81.3) for c, x in CARS.items()],
          ('pad', 102, 106), ('pad', 122, 106), ('pad', 102, 120), ('pad', 122, 120), ('airlock', 183, 96), ('laba', 210, 109), ('laba', 220, 115), ('labb', 235, 112), ('labb', 244, 112), ('decon', 256, 112), ('dock', 196, 106), ('dock', 196, 117),
@@ -234,6 +235,16 @@ INTRO_WINDOWS = [('i_walk', 'i_run', 4, 19.0, 37.0)]   # security glass along z=
 INTRO_LAMPS = [('i_ready', 5, 3), ('i_walk', 15, 2), ('i_walk', 25, 2), ('i_walk', 35, 2), ('i_run', 21, 8), ('i_run', 29, 8), ('i_run', 36, 8), ('i_check', 46, 5.5)]
 INTRO_BEACONS = [('i_walk', 20, 2), ('i_walk', 38, 2), ('i_run', 25, 8), ('i_run', 33, 8), ('i_check', 42, 9.5), ('i_check', 50, 2)]
 INTRO_PROPS = [('bunk', 'i_ready', 1.4, 3.8, 0), ('gunrack', 'i_ready', 5, 5.5, 180), ('crate', 'i_ready', 8.4, 5, 200), ('lockers', 'i_ready', 2, .6, 0), ('crate', 'i_check', 50.6, 9.6, 220), ('table', 'i_check', 47, 1.1, 0), ('sandbags', 'i_check', 45, 7, 270), ('barrel', 'i_check', 51.2, 5, 0)]
+# the touch screen in the power station: width, height, height above the floor, metres of screen per metre of bunker, and where the map starts on it
+BOARD = (3.5, 1.75, .62, .0123, .14)
+SLOTS = (2.88, 3.02, 3.16)      # left edges of the line lamps
+def on_board(x, z):
+    """map -> screen, from the lower left corner as the viewer sees it"""
+    return BOARD[0]/2+(x-126)*BOARD[3], BOARD[4]+(z-3)*BOARD[3]
+def zone(r):
+    """the rooms of one circuit as they are drawn on the screen"""
+    o = [(n, a[:4]) for n, a in AREAS.items() if a[5] == r and n not in CARS and n not in WET]
+    return o+[('tunnel', (-10, 80, 262, 86))] if r == TRAM else o
 INTRO_SIGNS = [(11, 'i_ready', 6.5, 2.1, .23, 0), (2, 'i_check', 46, 2.4, 10.77, 180)]
 INTRO_START = ('i_ready', 4.5, 1.8)
 INTRO_SLOTS, INTRO_PITCH = 3, 24.0

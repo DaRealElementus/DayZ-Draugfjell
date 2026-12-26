@@ -531,6 +531,11 @@ class DFB_Station extends DFB_Struct
 		return "";
 	}
 
+	protected bool HasPanelLight()
+	{
+		return true;
+	}
+
 	override void OnVariablesSynchronized()
 	{
 		super.OnVariablesSynchronized();
@@ -553,7 +558,7 @@ class DFB_Station extends DFB_Struct
 		if (m_Panel)
 			m_Panel.Destroy();
 		m_Panel = null;
-		if (m_Glow == DFB_Glow.OFF)
+		if (m_Glow == DFB_Glow.OFF || !HasPanelLight())
 			return;
 		m_Panel = ScriptedLightBase.CreateLight(DFB_PanelLight, GetPosition() + GetDirection() * 0.9 + "0 1.4 0");
 		if (!m_Panel)
@@ -627,20 +632,64 @@ class DFB_Generator extends DFB_GeneratorBase
 {
 }
 
+//! One circuit on the touch screen in the power station. All of them stand in the same place, each has the shape of its rooms on the map.
 class DFB_Breaker extends DFB_Station
 {
+	static const int LAMPS = 12;	// from here on: the line lamps in the corner
+
 	override int Kind()
 	{
 		return DFB_StationKind.BREAKER;
 	}
 
+	bool IsSwitch()
+	{
+		return m_Index < LAMPS && m_Index != DFB_Room.POWER;
+	}
+
 	override string UseText(PlayerBase player)
 	{
+		if (!IsSwitch())
+			return "";
+		// tens: lines in use, ones: lines there are
+		int used = m_Percent / 10;
+		int lines = m_Percent % 10;
+		string load = " (" + used.ToString() + " of " + lines.ToString() + " lines in use)";
 		if (m_State == DFB_StationState.READY)
-			return "Cut power: " + DFB_Room.Name(m_Index);
-		return "Route power: " + DFB_Room.Name(m_Index);
+			return "Cut power: " + DFB_Room.Name(m_Index) + load;
+		return "Route power: " + DFB_Room.Name(m_Index) + load;
+	}
+
+	override protected string GlowMaterial(int glow)
+	{
+		if (glow == DFB_Glow.GREEN)
+			return "DFB\\data\\dfb_board_on.rvmat";
+		if (glow == DFB_Glow.OFF)
+			return "DFB\\data\\dfb_board.rvmat";
+		return "DFB\\data\\dfb_board_idle.rvmat";
+	}
+
+	// one light for the whole screen
+	override protected bool HasPanelLight()
+	{
+		return m_Index == DFB_Room.POWER;
 	}
 }
+
+class DFB_Zone1 extends DFB_Breaker {}
+class DFB_Zone2 extends DFB_Breaker {}
+class DFB_Zone3 extends DFB_Breaker {}
+class DFB_Zone4 extends DFB_Breaker {}
+class DFB_Zone5 extends DFB_Breaker {}
+class DFB_Zone6 extends DFB_Breaker {}
+class DFB_Zone7 extends DFB_Breaker {}
+class DFB_Zone8 extends DFB_Breaker {}
+class DFB_Zone9 extends DFB_Breaker {}
+class DFB_Zone10 extends DFB_Breaker {}
+class DFB_Zone11 extends DFB_Breaker {}
+class DFB_Gridslot1 extends DFB_Breaker {}
+class DFB_Gridslot2 extends DFB_Breaker {}
+class DFB_Gridslot3 extends DFB_Breaker {}
 
 class DFB_Console extends DFB_Station
 {
@@ -971,6 +1020,51 @@ class DFB_Breach extends DFB_Station
 			m_Gas.Stop();
 			m_Gas = null;
 		}
+	}
+}
+
+//! what lies round the wreck. It burns for as long as the wreck is there, also for players who come later.
+class DFB_Padrubble extends DFB_Struct
+{
+	protected ref array<Particle> m_Fires = new array<Particle>;
+	protected ScriptedLightBase m_FireLight;
+
+	override void EEInit()
+	{
+		super.EEInit();
+		if (!g_Game.IsDedicatedServer())
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Ignite, 200, false);
+	}
+
+	void Ignite()
+	{
+		vector at = GetPosition();
+		Burn(ParticleList.BONFIRE_FIRE, at + "2.4 0.3 1.7");
+		Burn(ParticleList.BONFIRE_FIRE, at + "-3.2 0.2 -1.9");
+		Burn(ParticleList.TIREPILE_FIRE, at + "-1 0.3 2.2");
+		Burn(ParticleList.BONFIRE_SMOKE, at + "0 1.5 0");
+		Burn(ParticleList.LEVER_SPARKS, at + "4.6 1.6 0");
+		m_FireLight = ScriptedLightBase.CreateLight(DFB_FireLight, at + "0 2.6 2");
+	}
+
+	protected void Burn(int id, vector pos)
+	{
+		Particle fire = Particle.PlayInWorld(id, pos);
+		if (fire)
+			m_Fires.Insert(fire);
+	}
+
+	override void EEDelete(EntityAI parent)
+	{
+		super.EEDelete(parent);
+		foreach (Particle fire : m_Fires)
+		{
+			if (fire)
+				fire.Stop();
+		}
+		m_Fires.Clear();
+		if (m_FireLight)
+			m_FireLight.Destroy();
 	}
 }
 

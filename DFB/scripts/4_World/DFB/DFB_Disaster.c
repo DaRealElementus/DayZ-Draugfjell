@@ -18,6 +18,7 @@ class DFB_Disaster
 	protected ref array<float> m_Wave = new array<float>;
 	protected ref map<PlayerBase, float> m_Dose = new map<PlayerBase, float>;
 	protected float m_Inbound = -1;
+	protected bool m_Falling;
 	protected int m_Line;
 	protected float m_Howl;
 	protected float m_LastWords;
@@ -144,6 +145,7 @@ class DFB_Disaster
 		if (m_Inbound >= 0)
 			return;
 		m_Inbound = 0;
+		m_Falling = false;
 		m_Line = 0;
 		OpenRoof();
 		m_Core.CueAll(DFB_Cue.HELI);
@@ -285,6 +287,14 @@ class DFB_Disaster
 		Line(1, 9.5, "Wind's bad up here. Stay out of the yellow circle until we're down.");
 		Line(2, 17, "Hold on... there's something on the roof. There's something moving on the-");
 		Line(3, 23.1, "Tail rotor's gone! Mayday, mayday!");
+		if (!m_Falling && m_Inbound >= FLIGHT - DFB_Fall.TIME)
+		{
+			m_Falling = true;
+			array<PlayerBase> watching = new array<PlayerBase>;
+			m_Core.PlayersInside(watching);
+			foreach (PlayerBase p : watching)
+				DFB_Cue.Send(p, DFB_Cue.FALL, PadCenter());
+		}
 		if (m_Inbound >= FLIGHT)
 			Impact();
 	}

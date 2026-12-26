@@ -43,6 +43,24 @@ class DFB_PanelLight extends PointLightBase
 	}
 }
 
+//! burning wreck
+class DFB_FireLight extends PointLightBase
+{
+	void DFB_FireLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(16);
+		SetBrightnessTo(3.5);
+		SetAmbientColor(1, 0.5, 0.18);
+		SetDiffuseColor(1, 0.5, 0.18);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		SetFlickerAmplitude(0.45);
+		SetFlickerSpeed(1.1);
+		SetFadeOutTime(0.5);
+	}
+}
+
 class DFB_SkyLight extends PointLightBase
 {
 	void DFB_SkyLight()

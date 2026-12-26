@@ -11,6 +11,7 @@ function mat(n){ if(M[n])return M[n]; let m;
   if(n=='black') return M[n]=new T.MeshBasicMaterial({color:0x020203});
   if(n=='glass') m=new T.MeshStandardMaterial({color:0x8aa79a,transparent:true,opacity:.18,roughness:.05,metalness:.2,depthWrite:false});
   else if(n=='decals') m=new T.MeshStandardMaterial({map:tex('decals_ca.png',1),transparent:true,depthWrite:false,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2});
+  else if(n.startsWith('board')) m=new T.MeshStandardMaterial({map:tex('board_co.jpg',1),emissiveMap:tex('board_co.jpg',1),emissive:n=='board_on'?0x2aff60:n=='board_idle'?0xffa540:0,emissiveIntensity:n=='board_on'?1.5:.35,roughness:.4});
   else if(n=='lamp') m=new T.MeshStandardMaterial({color:0x999988,emissive:0xffe2b0,emissiveIntensity:0});
   else { m=new T.MeshPhysicalMaterial({map:tex(n+'_co.jpg',1),normalMap:tex(n+'_n.jpg'),roughness:1,metalness:0}); if(n!='signs'&&n!='screen'){ m.roughnessMap=null; m.normalScale.set(1.15,-1.15);
       m.onBeforeCompile=s=>{ s.uniforms.sm={value:tex(n+'_s.jpg')}; s.uniforms.mcm={value:mc}; s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D sm,mcm;').replace('#include <map_fragment>','#include <map_fragment>\nvec4 gg=texture2D(mcm,vMapUv*.19); diffuseColor.rgb=mix(diffuseColor.rgb,gg.rgb*gg.rgb,gg.a);').replace('#include <roughnessmap_fragment>','vec3 smv=texture2D(sm,vMapUv).rgb; float roughnessFactor=clamp(1.-smv.b*.9,.18,1.);'); } } else { m.normalMap=null; if(n=='screen'){m.color.set(0x223322)} }

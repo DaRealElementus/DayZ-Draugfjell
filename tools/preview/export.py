@@ -54,7 +54,7 @@ def main(out):
             for t, b in g.items():
                 o = len(blob)
                 for x in b: blob += x.tobytes()
-                r.append((t, o, len(b[0])//3))
+                r.append(({'dfb_zone9': 'board_on', **{'dfb_zone%s' % q: 'board_on' for q in os.environ.get('ZONES', '2,6').split(',')}}.get(f, 'board_idle') if t == 'board' and 'dfb_zone' in f else 'board_on' if 'gridslot' in f else t, o, len(b[0])//3))
             cache[f] = r
         objs.append(dict(f=f, p=c, yaw=yaw, g=cache[f]))
     open(os.path.join(out, 'scene.bin'), 'wb').write(blob); json.dump(objs, open(os.path.join(out, 'scene.json'), 'w'))

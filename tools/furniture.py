@@ -1,6 +1,7 @@
 """Furniture and set dressing. Origin = floor centre, front = +Z. Each piece returns (model, loot points, quest-item point)."""
 import math, random
 from kit import *
+from layout import BOARD, SLOTS, on_board, zone
 P = PEN_METAL
 KINDS = {}
 def piece(f): KINDS[f.__name__] = f; return f
@@ -367,6 +368,15 @@ def target(m, R):       # a man cut out of plywood
     for _ in range(6): cyl(m, (R.uniform(-.18, .18), R.uniform(.7, 1.6), .015), .012, .003, 'z', 'canvas', 6)
     return [], None
 @piece
+def gridboard(m, R):    # the touch screen of the power station; the rooms on it are machines of their own (Zone1..)
+    W, H, Y = BOARD[:3]; w = W/2
+    for x in (-w-.09, w): box(m, (x, 0, -.06), (x+.09, Y+H+.1, .13), 'metal', .015, hull=True); box(m, (x-.05, 0, -.45), (x+.14, .07, .5), 'steel', .01, hull=True)
+    box(m, (-w, Y-.1, -.06), (w, Y, .16), 'metal', .015); box(m, (-w, Y+H, -.06), (w, Y+H+.1, .16), 'metal', .015); box(m, (-w, Y, -.05), (w, Y+H, .09), 'plate', .01); m.hull((-w, Y-.1, -.06), (w, Y+H+.1, .1), P)
+    m.v.face([(-w, Y, .1), (w, Y, .1), (w, Y+H, .1), (-w, Y+H, .1)], (0, 0, 1), *tx('board'), [(1, 1), (0, 1), (0, 0), (1, 0)])
+    box(m, (-w, Y-.16, .02), (w, Y-.1, .42), 'metal', .015, hull=True); [box(m, (-1.5+k*.62, Y-.1, .2), (-1.12+k*.62, Y-.085, .34), 'canvas', .004) for k in range(5)]
+    for x in (-1.2, -.4, .4, 1.2): tube(m, [(x, .02, -.1), (x, Y+.2, -.1), (x, Y+.5, -.06)], .03, 'rust', 7)
+    box(m, (-1.1, .02, -.22), (1.1, .5, -.02), 'crate', .02, hull=True); return [(0, Y-.06, .3)], (0, Y-.06, .3)
+@piece
 def wetrack(m, R):      # diving suits on hooks
     tube(m, [(-1.5, 2.05, 0), (1.5, 2.05, 0)], .025, 'steel', 6); [tube(m, [(x, 0, 0), (x, 2.05, 0)], .025, 'steel', 6) for x in (-1.5, 1.5)]; [box(m, (x-.05, 0, -.3), (x+.05, .05, .3), 'steel', .008) for x in (-1.5, 1.5)]
     dark = ('#(argb,8,8,3)color(0.035,0.04,0.045,1,co)', tx('canvas')[1])
@@ -413,7 +423,15 @@ def singles(save):
     m = Model()          # generator
     box(m, (-1.2, 0, -.6), (1.2, .18, .6), 'yellow', .02, hull=True); box(m, (-1.05, .18, -.42), (.15, 1.05, .42), 'metal', .04, hull=True); box(m, (.25, .18, -.45), (1.05, 1.4, .45), 'plate', .03, hull=True); [cyl(m, (-.9+k*.28, 1.05, 0), .09, .12, 'y', 'steel', 12) for k in range(4)]
     tube(m, [(-.8, 1.0, .3), (-.8, 1.35, .3), (.1, 1.35, .3), (.1, 2.4, .3)], .055, 'rust', 8); cyl(m, (-1.12, .55, 0), .3, .06, 'x', 'steel', 18); [box(m, (-.95+k*.15, .35, .42), (-.9+k*.15, .85, .45), 'steel', .005) for k in range(7)]; [cyl(m, (.45+k*.2, 1.2, .45), .07, .02, 'z', 'canvas', 12) for k in range(3)]; led(m, (.4, .9, .45), (.85, 1.0, .465)); save(m, 'Generator', ['glow'])
-    m = Model(); box(m, (-.33, .7, 0), (.33, 1.8, .2), 'metal', .02, hull=True); box(m, (-.28, .76, .2), (.28, 1.42, .225), 'metal', .01); box(m, (-.03, 1.0, .22), (.03, 1.3, .33), 'steel', .01); box(m, (-.09, 1.25, .3), (.09, 1.31, .36), 'hazard', .01); led(m, (-.2, 1.55, .2), (.2, 1.63, .215)); tube(m, [(0, 1.8, .1), (0, 4.2, .1)], .035, 'steel', 6); save(m, 'Breaker', ['glow'])
+    W, H, Y = BOARD[:3]
+    def key(m, u0, v0, u1, v1):       # one touch field: u, v from the lower left corner of the screen
+        x0, x1 = W/2-u1, W/2-u0; uv = [(u1/W, 1-v0/H), (u0/W, 1-v0/H), (u0/W, 1-v1/H), (u1/W, 1-v1/H)]
+        m.v.face([(x0, Y+v0, .112), (x1, Y+v0, .112), (x1, Y+v1, .112), (x0, Y+v1, .112)], (0, 0, 1), *tx('board'), uv, ('glow',)); m.hull((x0, Y+v0, .1), (x1, Y+v1, .125), P)
+    for r in range(1, 12):
+        m = Model()
+        for _, (x0, z0, x1, z1) in zone(r): (u0, v0), (u1, v1) = on_board(x0, z0), on_board(x1, z1); key(m, u0+.004, v0+.004, u1-.004, v1-.004)
+        save(m, 'Zone%d' % r, ['glow'], 'touch')
+    for i, u in enumerate(SLOTS): m = Model(); key(m, u, H-.11, u+.1, H-.04); save(m, 'Gridslot%d' % (i+1), ['glow'], 'touch')
     m = Model()          # console
     box(m, (-1.3, 0, 0), (1.3, .74, .7), 'metal', .025, hull=True); m.v.face([(-1.3, .74, .72), (1.3, .74, .72), (1.3, .92, .18), (-1.3, .92, .18)], (0, 1, .4), *tx('steel'), [(0, .3), (1.3, .3), (1.3, 0), (0, 0)])
     for k in range(26): x = -1.15+(k % 13)*.19; z = .3+(k//13)*.18; cyl(m, (x, .9-(z-.18)*.33, z), .022, .025, 'y', ('rust', 'yellow', 'canvas')[k % 3], 6)

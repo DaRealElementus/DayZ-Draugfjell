@@ -20,6 +20,7 @@ class DFB_Cue
 	static const int ROAR = 13;
 	static const int PILOT = 14;
 	static const int ANSWER = 15;
+	static const int FALL = 17;		// the helicopter drops through the roof, seen only
 	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
 	static string SoundSet(int id)
@@ -71,6 +72,11 @@ class DFB_Cue
 				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Cue.StopCloud, 60000, false, cloud);
 			return;
 		}
+		if (id == FALL)
+		{
+			DFB_Fall.Begin(player, where);
+			return;
+		}
 		string setName = SoundSet(id);
 		if (setName == "")
 			return;
@@ -95,9 +101,91 @@ class DFB_Cue
 			return;
 		float d = vector.Distance(player.GetPosition(), where);
 		if (d < 90)
-			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where);
+		{
+			// fuel, rotor and concrete: one blast in the middle, more along the hull
+			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where);
+			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + "4 0 1");
+			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + "-4 0 -1");
+			Particle.PlayInWorld(ParticleList.CLAYMORE_EXPLOSION, where + "0 2 0");
+		}
 		// the whole mountain shakes, more the closer you are
 		if (player.GetCurrentCamera())
 			player.GetCurrentCamera().SpawnCameraShake(Math.Clamp(3.5 - d / 60, 0.8, 3.5), 2, 5, 1.2);
+	}
+}
+
+//! Client: the helicopter on its last metres, burning and spinning, until it lies where the real wreck is.
+class DFB_Fall
+{
+	static const float TIME = 1.7;		// seconds, the server starts it that long before the impact
+	static const float HEIGHT = 20;
+
+	protected static ref DFB_Fall s_Fall;
+
+	protected Object m_Body;
+	protected Particle m_Fire;
+	protected ScriptedLightBase m_Light;
+	protected vector m_End;
+	protected float m_Time;
+
+	static void Begin(PlayerBase player, vector floor)
+	{
+		if (vector.Distance(player.GetPosition(), floor) > 120)
+			return;
+		if (s_Fall)
+			s_Fall.Clear();
+		s_Fall = new DFB_Fall();
+		s_Fall.Start(floor);
+	}
+
+	protected void Start(vector floor)
+	{
+		m_Body = g_Game.CreateObjectEx("Wreck_UH1Y", floor + "0 20 0", ECE_LOCAL);
+		if (!m_Body)
+			return;
+		vector box[2];
+		m_Body.ClippingInfo(box);
+		m_End = floor;
+		m_End[1] = floor[1] - box[0][1] - 0.1;
+		m_Fire = Particle.PlayOnObject(ParticleList.BONFIRE_FIRE, m_Body, "0 1 0");
+		m_Light = ScriptedLightBase.CreateLight(DFB_FireLight, floor + "0 18 0");
+		FallStep(0);
+		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Insert(this.FallStep);
+	}
+
+	protected void FallStep(float dt)
+	{
+		if (!m_Body)
+			return;
+		m_Time += dt;
+		float part = Math.Clamp(m_Time / TIME, 0, 1);
+		float left = 1 - part * part;
+		vector at = m_End;
+		at[1] = at[1] + HEIGHT * left;
+		m_Body.SetPosition(at);
+		// the tail rotor is gone: it turns round itself, nose down, and lies flat at the end
+		m_Body.SetOrientation(Vector(90 + 200 * left, -35 * left, 20 * left));
+		m_Body.Update();
+		if (m_Light)
+			m_Light.SetPosition(at + "0 1.5 0");
+		// the wreck of the server lies in the same place by now
+		if (m_Time > TIME + 0.5)
+			Clear();
+	}
+
+	void Clear()
+	{
+		if (!g_Game)
+			return;
+		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.FallStep);
+		if (m_Fire)
+			m_Fire.Stop();
+		if (m_Light)
+			m_Light.Destroy();
+		if (m_Body)
+			g_Game.ObjectDelete(m_Body);
+		m_Fire = null;
+		m_Light = null;
+		m_Body = null;
 	}
 }

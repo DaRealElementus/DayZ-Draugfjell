@@ -617,6 +617,9 @@ class DFB_Core
 
 	protected void ToggleBreaker(DFB_Station st, PlayerBase player)
 	{
+		DFB_Breaker field = DFB_Breaker.Cast(st);
+		if (!field || !field.IsSwitch())
+			return;
 		int room = st.GetIndex();
 		int at = m_State.poweredRooms.Find(room);
 		if (at >= 0)
@@ -736,7 +739,22 @@ class DFB_Core
 			}
 			case DFB_StationKind.BREAKER:
 			{
-				if (IsPowered(i))
+				int used = m_State.poweredRooms.Count();
+				st.SetPercent(used * 10 + Capacity());
+				bool on = IsPowered(i);
+				if (i == DFB_Room.POWER)
+					on = Capacity() > 0;
+				else if (i >= DFB_Breaker.LAMPS)
+				{
+					// green: in use, amber: free, dark: no generator for it
+					on = i - DFB_Breaker.LAMPS < used;
+					if (i - DFB_Breaker.LAMPS >= Capacity())
+					{
+						Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+						break;
+					}
+				}
+				if (on)
 					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
 				else if (Capacity() > 0)
 					Set(st, DFB_StationState.IDLE, DFB_Glow.RED);

@@ -41,6 +41,8 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 | It is black without a light, for every weather and hour | `bunkerEyeAccommodation` in `config.json` |
 | Zombies walk through halls and round furniture | `scriptedPathing: 0` gives them back to vanilla AI |
 | Doors open, and close behind you when powered | `DFB_Door` in `config.cpp` |
+| The falling helicopter ends exactly where the wreck lies, without a jump | `DFB_Fall` in `DFB_Cues.c` |
+| Every room on the touch screen can be pressed on its own, and glows green or amber | `DFB_Breaker` in `DFB_Structures.c`, `BOARD` in `tools/layout.py` |
 | The wrecked helicopter stands on the pad, not in it or above it | `BuildCrash` in `DFB_Disaster.c` |
 | Loud sounds (alarm, helicopter, horde) play for everybody inside | `DFB_Cues.c` |
 | Night vision goggles show a picture in unlit rooms | `DFB_Dark.c` |
@@ -54,11 +56,12 @@ Every step is something you do with an item or a machine. The numbers are on the
 1. **Turbine.** Find the shaft and the blades, combine them, seat the rotor in the turbine: it stands
    upright in a pit, its head is at the end of the railed walkway (hold the rotor, use the machine).
    One running generator feeds one room. The **ignition coil** (workshop generator) and the **cable spool** (storage generator) bring that to two and three. Three is the limit.
-2. **Switchboard** in the power station: choose which rooms get power. Powered doors cannot be broken. Packs of zombies go for the generators; repair them with a lug wrench or a hammer.
+2. **Touch screen** in the middle of the power station: it shows the map of the bunker. Touch a room to switch it. Green has power, amber can be switched on,
+   dark means there is no generator running. The little lamps in the corner are your lines: one for each running generator. Powered doors cannot be broken. Packs of zombies go for the generators; repair them with a lug wrench or a hammer.
 3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
 4. **Centrifuge** (Medical powered): take a sample from a dead zombie with the empty vial and spin it. It drops a biomarker.
 5. **Radio** (Commons powered): every speaker crackles. Fit a new radio tube in the map room and a rescue pilot answers.
-6. **Helipad roof** (Commons and Security both powered): pull the switch. About 26 seconds later the helicopter comes down on the pad.
+6. **Helipad roof** (Commons and Security both powered): pull the switch. About 26 seconds later the helicopter drops through the open roof, spinning and on fire, and burns on the pad from then on.
    Stay out of the yellow circle, it kills there.
 7. **The crash.** Every room goes dark, one generator is wrecked, the works end fills with gas, zombies come through three ruptures.
    Do these in any order, then the last one:
@@ -77,7 +80,7 @@ Every step is something you do with an item or a machine. The numbers are on the
 14. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
 15. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
 
-No set of three rooms covers everything, so you go back to the switchboard again and again.
+No set of three rooms covers everything, so you go back to the touch screen again and again.
 The tram line counts as a room: power it to ride between the three stops, or walk the tunnel. Parts that get lost come back.
 The quest resets 45 minutes after someone escapes.
 

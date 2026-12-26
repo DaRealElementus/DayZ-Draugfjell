@@ -31,8 +31,8 @@ SCANS = {
     'rock': ('Rock016', 'rock', 3.2, (1.25, 1.2, 1.12), .7, .2, 1024), 'ballast': ('Gravel020', 'gravel', 1.6, (.85, .82, .78), .8, .15, 1024), 'soil': ('Ground015', 'ground', 1.4, (.55, .48, .42), .9, .08, 512),
     'flesh': ('Rock009', 'rock', 1.1, None, 1, .95, 1024),
 }
-PAINTED = {'screen': 1, 'lamp': 1, 'signs': 1}
-SCALE = {k: v[2] for k, v in SCANS.items()}; SCALE.update(screen=1, lamp=1, signs=1)
+PAINTED = {'screen': 1, 'lamp': 1, 'signs': 1, 'board': 1}
+SCALE = {k: v[2] for k, v in SCANS.items()}; SCALE.update(screen=1, lamp=1, signs=1, board=1)
 SIGNS = ['HEARTH', 'WORKS', 'CITADEL', 'LABS  -  SEALED', '< COMMONS   TRAM >', 'WATER IS LIFE', 'LIGHTS OUT 22:00', 'WE KEEP THE FIRE', 'POWER STATION', 'TURBINE HALL', 'MIND THE GAP', 'DEEP LEVEL 0', 'RATION HALL', 'INFIRMARY', 'ARMORY', 'NO OPEN FLAME']
 
 
@@ -144,6 +144,31 @@ def screen(n=512):
     a = np.asarray(im).astype(np.float32); return a+np.asarray(im.filter(ImageFilter.GaussianBlur(6))).astype(np.float32)*.8
 
 
+def board(n=2048):
+    """the map on the touch screen, bright lines on dark fields: a glowing material tints the whole field. Same picture lit and unlit."""
+    import layout as L
+    W, H = L.BOARD[:2]; k = 2*n/W; im = Image.new('RGB', (2*n, n), (9, 13, 15)); d = ImageDraw.Draw(im)     # drawn 2:1, then squeezed into a square
+    P = lambda u, v: (u*k, n-v*k)
+    def field(a, fill, line, w=5): (u0, v0), (u1, v1) = L.on_board(*a[:2]), L.on_board(*a[2:4]); p, q = P(u0+.004, v1-.004), P(u1-.004, v0+.004); d.rectangle([p, q], fill=fill, outline=line, width=w); return p, q
+    for g in range(0, 2*n, 64): d.line([(g, 0), (g, n)], fill=(12, 18, 20)); d.line([(0, g), (2*n, g)], fill=(12, 18, 20))
+    for m, a in L.AREAS.items():
+        if a[5] == L.HALL and m[0] != 't' and m != 's1' and m not in ('s2', 's3'): field(a, (17, 24, 27), (44, 58, 62), 3)
+    T = dict(barracks='BARRACKS', commons='COMMONS', canteen='CANTEEN', kitchen='KITCHEN', wash='WASH', school='SCHOOL', chapel='CHAPEL', pumps='PUMPS', maproom='MAP ROOM', mine='OLD MINE', shrine='SHRINE', farm='FARM', pad='HELIPAD', turbine='TURBINE|HALL', workshop='WORK-|SHOP', storage='STORAGE', security='SECURITY', medical='MEDICAL', armory='ARMORY',
+             quarters='QUARTERS', opsroom='COMMAND', ordnance='ORDNANCE', killhouse='KILL HOUSE', brig='BRIG', power='POWER|YOU ARE|HERE', dock='DIVE|DOCK', laba='LAB A', labb='LAB B', decon='DECON', p1='TRAM  HEARTH', p2='TRAM  WORKS', p3='TRAM  CITADEL', airlock='LOCK', tunnel='TRAM  LINE')
+    def text(p, q, t, big):
+        t = t.split('|'); s = big
+        while max(d.textlength(x, font=font(s)) for x in t) > q[0]-p[0]-24 or s*1.12*len(t) > q[1]-p[1]-10: s -= 1
+        for i, x in enumerate(t): d.text(((p[0]+q[0])/2, (p[1]+q[1])/2+(i-(len(t)-1)/2)*s*1.12), x, fill=(255, 255, 255), font=font(s), anchor='mm')
+    for r in range(1, 12):
+        for m, a in L.zone(r):
+            p, q = field(a, (70, 74, 76), (235, 240, 240))
+            if m in T: text(p, q, T[m], 92 if m in ('commons', 'laba') else 72)
+    f = lambda u, v, t, s, c=(170, 186, 186), an='lm': d.text(P(u, v), t, fill=c, font=font(s), anchor=an)
+    f(.12, H-.075, 'DRAUGFJELL   GRID CONTROL', 110); f(W-.68, H-.075, 'LINES', 84, an='rm'); f(.12, .065, 'TOUCH A ROOM TO SWITCH IT.  GREEN HAS POWER.  ONE LINE FOR EACH GENERATOR.', 74, (120, 134, 134))
+    for u in L.SLOTS: d.rectangle([P(u, H-.04), P(u+.1, H-.11)], fill=(150, 156, 158), outline=(235, 240, 240), width=5)
+    return np.asarray(im.resize((n, n), Image.LANCZOS)).astype(np.float32)
+
+
 def decals(n=1024):
     """alpha atlas 2x2: blood spatter, water stain, soot, handwriting"""
     o = np.zeros((n, n, 4), np.float32); h = n//2; yy, xx = np.mgrid[:h, :h]/h; r = np.random.default_rng(12)
@@ -179,6 +204,7 @@ def make(name):
         gl = np.clip(1-ro, 0, 1)
         return c, nm, np.clip(sp*(.35+gl), 0, 1), gl
     if name == 'signs': c = signs()
+    elif name == 'board': c = board()
     elif name == 'screen': c = screen()
     else: c = np.full((16, 16, 3), 225, np.float32)
     n = np.zeros_like(c); n[...] = (128, 128, 255); return c, n, np.full(c.shape[:2], .4, np.float32), np.full(c.shape[:2], .5, np.float32)
@@ -238,7 +264,7 @@ def write(out, png=None):
     g = grime(); paa(g, p('grime_mc.paa'), alpha=True); dump(png, 'grime_mc', g)
     a = np.full((256, 256, 3), 255, np.float32); a[..., 1] = a[..., 2] = room_as(); paa(a, p('room_as.paa')); dump(png, 'room_as', np.repeat(room_as()[..., None], 3, 2))
     rvmat(p('glass.rvmat'), spec=1, power=300)
-    for k, e in (('lamp_on', '40,37,28,1'), ('red_on', '60,3,2,1'), ('green_on', '4,40,8,1'), ('screen_on', '6,18,10,1')): rvmat(p(k+'.rvmat'), emis=e)
+    for k, e in (('lamp_on', '40,37,28,1'), ('red_on', '60,3,2,1'), ('green_on', '4,40,8,1'), ('screen_on', '6,18,10,1'), ('board_on', '1.5,11,3,1'), ('board_idle', '0.5,0.32,0.12,1')): rvmat(p(k+'.rvmat'), emis=e)
 
 
 if __name__ == '__main__':
