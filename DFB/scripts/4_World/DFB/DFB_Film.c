@@ -225,6 +225,8 @@ class DFB_Film
 		array<string> crowd = DFB_Config.Get().hallZombies;
 		array<string> soldiers = DFB_Config.Get().garrisonZombies;
 		int i;
+		int lane = 0;		// '%' does not compile inside a float expression
+		int row = 0;
 		switch (shot)
 		{
 			case "gunfire":
@@ -233,7 +235,12 @@ class DFB_Film
 				Put(player, 107, 57.2, "c7", 90);
 				Rifle(player);
 				for (i = 0; i < 11; i++)
-					Extra(crowd.GetRandomElement(), 127 + i * 1.9, 56.75 + (i % 3) * 0.45, "c7", 270, true);
+				{
+					Extra(crowd.GetRandomElement(), 127 + i * 1.9, 56.75 + lane * 0.45, "c7", 270, true);
+					lane++;
+					if (lane > 2)
+						lane = 0;
+				}
 				break;
 			}
 			case "sneak":
@@ -257,7 +264,15 @@ class DFB_Film
 				Rifle(player);
 				Lay("Roadflare", player.GetPosition() + "0 0.1 0");
 				for (i = 0; i < 26; i++)
-					Extra(crowd.GetRandomElement(), 138 + (i / 5) * 1.6, 82.9 + (i % 5) * 0.6, "s2", 270, true);
+				{
+					Extra(crowd.GetRandomElement(), 138 + row * 1.6, 82.9 + lane * 0.6, "s2", 270, true);
+					lane++;
+					if (lane > 4)
+					{
+						lane = 0;
+						row++;
+					}
+				}
 				break;
 			}
 			case "crash":

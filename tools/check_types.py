@@ -39,9 +39,11 @@ class T(cs.Check):
     # ---- expressions
     def pk(s, o=0): return s.t[s.i+o][0] if s.i+o < len(s.t) else ''
     def ex(s, lo=1):
-        a = s.un()
+        i0 = s.i; a = s.un()
         while s.pk() in PREC and PREC[s.pk()] >= lo:
             op, ln = s.t[s.i]; s.i += 1; b = s.ex(PREC[op]+1); a = s.bin(op, a, b, ln)
+            # the game refuses these inside a float expression, even between two ints: "Unknown operator '%'"
+            if op in '+-*/' and a and a[0] == 'float' and {q[0] for q in s.t[i0:s.i]} & {'%', '|', '<<', '>>', '^'}: s.e(ln, 'int-only operator inside a float expression')
         return a
     def bin(s, op, a, b, ln):
         if op in ('&&', '||'): return I('bool')
