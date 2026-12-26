@@ -79,6 +79,7 @@ class DFB_Config
 	float talkRange = 10;
 	float shoutRange = 25;
 	float radioRange = 5;			// around everybody whose radio plays the voice
+	float decoyRange = 18;			// around a radio that lies on the floor
 
 	// diving
 	float tankSeconds = 200;		// a full air tank. The straight way through the cave takes about 110 s

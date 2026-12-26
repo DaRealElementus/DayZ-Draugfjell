@@ -84,7 +84,7 @@ class DFB_Brain
 	}
 
 	//! the prey has gone quiet in the dark
-	protected bool HasLost()
+	bool HasLost()
 	{
 		if (m_Fixed || m_Keen || DFB_Config.Get().stealth == 0 || !m_Target || m_Target.m_DfbLit)
 			return false;

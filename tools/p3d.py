@@ -176,5 +176,7 @@ class Model:
         self.r.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], (0, 1, 0), ROAD_TEX, '', [(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
 
     def save(self, path):
+        if not self.g.pts:      # the game moves a model onto its own middle unless the geometry LOD says autocenter=0, so every model needs one
+            x, y, z = self.v.pts[0][:3]; self.g.comp_box((x-.005, y-.005, z-.005), (x+.005, y+.005, z+.005), '', (), None)
         L = [l for l in (self.v, self.g, self.m, self.r, self.w, self.f) if l.pts]
         open(path, 'wb').write(struct.pack('<4sII', b'MLOD', 257, len(L))+b''.join(l.dump() for l in L))

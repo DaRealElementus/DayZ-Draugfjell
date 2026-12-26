@@ -14,6 +14,23 @@ class DFB_Body
 	static float s_Air;
 }
 
+modded class TransmitterBase
+{
+	static ref array<TransmitterBase> s_DfbAll = new array<TransmitterBase>;
+
+	void TransmitterBase()
+	{
+		if (g_Game && g_Game.IsServer())
+			s_DfbAll.Insert(this);
+	}
+
+	void ~TransmitterBase()
+	{
+		if (s_DfbAll)
+			s_DfbAll.RemoveItem(this);
+	}
+}
+
 class DFB_Senses
 {
 	protected DFB_Instance m_Inst;
@@ -217,17 +234,23 @@ class DFB_Senses
 		if (range > 0)
 			m_Director.Noise(p, range, false);
 
-		if (cfg.radioRange <= 0)
-			return;
 		ItemTransmitter mine = WorkingRadio(p);
 		if (!mine)
 			return;
-		foreach (PlayerBase other : players)
+		foreach (TransmitterBase radio : TransmitterBase.s_DfbAll)
 		{
-			if (!other || other == p || !other.IsAlive() || other.m_DfbDeep)
+			if (!radio || radio == mine || !radio.GetCompEM() || !radio.GetCompEM().IsWorking())
 				continue;
-			ItemTransmitter theirs = WorkingRadio(other);
-			if (theirs && theirs.GetTunedFrequencyIndex() == mine.GetTunedFrequencyIndex())
+			if (radio.GetTunedFrequencyIndex() != mine.GetTunedFrequencyIndex())
+				continue;
+			PlayerBase other = PlayerBase.Cast(radio.GetHierarchyRootPlayer());
+			if (!other || !other.IsAlive())
+			{
+				// left behind on purpose: the voice is there, the player is not
+				if (cfg.decoyRange > 0)
+					m_Director.Lure(radio.GetPosition(), cfg.decoyRange);
+			}
+			else if (other != p && !other.m_DfbDeep && cfg.radioRange > 0)
 				m_Director.Noise(other, cfg.radioRange, false);
 		}
 	}

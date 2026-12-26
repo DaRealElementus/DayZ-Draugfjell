@@ -89,7 +89,9 @@ The quest resets 45 minutes after someone escapes.
   hold it, not even next to you. It lasts 15 seconds. If you run out you gasp, and everything within 6 m hears it. In the light it does nothing.
 - **Voice chat.** The infected hear you talk: about 3 m for a whisper, 10 m for talking, 25 m for shouting, in the light and in the dark. Talking also ends a held breath.
 - **Radios.** Everybody starts with a radio and a battery, switched off. Put the battery in, switch it on, and choose the same frequency as your team. It speaks out loud
-  on the other end: infected within 5 m of whoever listens hear it. Switch it off when you hide. Voice chat needs `disableVoN = 0;` in `serverDZ.cfg`.
+  on the other end: infected within 5 m of whoever listens hear it. Switch it off when you hide.
+- **Decoy.** Leave a radio that is switched on somewhere on the floor and whisper into another one on the same frequency. Infected within 18 m of the one
+  on the floor walk over to the voice and stay as long as you keep talking. The ones close to you still hear the whisper. One that already sees you is not fooled. Voice chat needs `disableVoN = 0;` in `serverDZ.cfg`.
 - **Losing them.** One that already hunts you goes to where it last noticed you, listens there and gives up.
 - **Night vision.** One pair per player from the case in Ordnance (Armory powered). They give off no light that the infected can see.
 - **Diving.** DayZ has no water below ground, so you walk along the bottom instead of swimming. A full tank lasts 200 seconds, the direct way
@@ -124,7 +126,7 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
   `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `roomPeaceMinutes` (how long a cleared room stays empty), `hunters` (how many chase one player at a time), `fightQuietSeconds` (no newcomers after a shot), `maxBunkerZombies` (server load),
   `keepGear` (after death: 0 nothing, 1 clothes, guns, ammo, quest items and `keepItems`, 2 everything), `maxPoweredRooms`,
   `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `ventSeconds`, `introHordeSize`, `introGasSeconds`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `scratchProtection`.
-  Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `officerZombie`, `officerHealth`,
+  Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange`, `decoyRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `officerZombie`, `officerHealth`,
   `garrisonZombies`, `swimPose` (1 = try the game's swimming animation, untested).
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles, tier 5 is the garrison.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.

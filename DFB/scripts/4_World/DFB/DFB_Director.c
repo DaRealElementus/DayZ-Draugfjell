@@ -282,6 +282,30 @@ class DFB_Director
 		}
 	}
 
+	//! a voice without a body, from a radio on the floor: they go and look, and leave whoever they cannot make out
+	void Lure(vector pos, float range)
+	{
+		int area = m_Inst.AreaAt(pos);
+		if (area < 0)
+			return;
+		vector lpos = m_Inst.ToLocal(pos);
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Fixed || b.m_Keen || b.m_Stay || b.m_Area < 0)
+				continue;
+			if (b.m_Mode == DFB_Mode.RAID || (b.m_Mode == DFB_Mode.HUNT && !b.HasLost()))
+				continue;
+			float straight = vector.Distance(b.m_Z.GetPosition(), pos);
+			if (straight > range || straight < 1.8)
+				continue;
+			if (b.m_Area != area && !m_Inst.m_Layout.AreNeighbours(b.m_Area, area) && m_Inst.m_Layout.RouteLength(b.m_Area, area) > range * 1.3)
+				continue;
+			b.m_Target = null;
+			b.SetGoal(lpos, area, DFB_Mode.GOTO, 25);
+			b.m_Called = true;
+		}
+	}
+
 	//! somebody could not hold it any longer
 	void Gasp(PlayerBase source, float range)
 	{
