@@ -35,6 +35,56 @@ class ActionDFBUse extends ActionInteractBase
 	}
 }
 
+//! close the open door in front of you, wherever on the doorway you look
+class ActionDFBCloseDoor extends ActionInteractBase
+{
+	void ActionDFBCloseDoor()
+	{
+		m_CommandUID = DayZPlayerConstants.CMD_ACTIONMOD_OPENDOORFW;
+		m_StanceMask = DayZPlayerConstants.STANCEMASK_CROUCH | DayZPlayerConstants.STANCEMASK_ERECT;
+		m_Text = "#close";
+	}
+
+	override void CreateConditionComponents()
+	{
+		m_ConditionItem = new CCINone();
+		m_ConditionTarget = new CCTNone();
+	}
+
+	// the target may be anything: a wall, the hall behind, nothing at all
+	override bool IsLockTargetOnUse()
+	{
+		return false;
+	}
+
+	override bool ActionCondition(PlayerBase player, ActionTarget target, ItemBase item)
+	{
+		return DFB_Door.ToClose(player) != null;
+	}
+
+	override void OnExecuteServer(ActionData action_data)
+	{
+		DFB_Door door = DFB_Door.ToClose(action_data.m_Player);
+		if (door)
+			door.CloseDoor(0);
+	}
+}
+
+//! our doors have their own close action, one entry in the list is enough
+modded class ActionCloseDoors
+{
+	override bool ActionCondition(PlayerBase player, ActionTarget target, ItemBase item)
+	{
+		if (target)
+		{
+			DFB_Door door = DFB_Door.Cast(target.GetObject());
+			if (door && !DFB_TramDoor.Cast(door))
+				return false;
+		}
+		return super.ActionCondition(player, target, item);
+	}
+}
+
 class ActionDFBInsertCB extends ActionContinuousBaseCB
 {
 	override void CreateActionComponent()
@@ -189,6 +239,7 @@ modded class ActionConstructor
 	{
 		super.RegisterActions(actions);
 		actions.Insert(ActionDFBUse);
+		actions.Insert(ActionDFBCloseDoor);
 		actions.Insert(ActionDFBInsert);
 		actions.Insert(ActionDFBSample);
 		actions.Insert(ActionDFBRepair);

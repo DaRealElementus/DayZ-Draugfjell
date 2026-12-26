@@ -202,8 +202,53 @@ class DFB_Door extends DFB_Struct
 	protected float m_SfxCooldown;
 	protected float m_CloseTimer;
 
+	// every door on this machine, for the close action
+	static ref array<DFB_Door> s_Doors = new array<DFB_Door>;
+
+	void ~DFB_Door()
+	{
+		if (s_Doors)
+			s_Doors.RemoveItem(this);
+	}
+
+	//! The open leaf hangs in the ceiling where nobody looks, so closing goes by the doorway in front of the player.
+	static DFB_Door ToClose(PlayerBase player)
+	{
+		if (!player || !s_Doors)
+			return null;
+		vector pos = player.GetPosition();
+		vector facing = player.GetDirection();
+		facing[1] = 0;
+		facing.Normalize();
+		DFB_Door best;
+		float bestD = 2.6;
+		foreach (DFB_Door d : s_Doors)
+		{
+			if (!d || vector.Distance(d.GetPosition(), pos) > 3 || !d.HandClosable())
+				continue;
+			vector spot = d.WorldToModel(pos);
+			// not while standing right under it
+			if (Math.AbsFloat(spot[2] - 0.28) < 0.45 && Math.AbsFloat(spot[0]) < 1.1)
+				continue;
+			vector to = d.ModelToWorld("0 0 0.28") - pos;
+			to[1] = 0;
+			float gap = to.Length();
+			if (gap > bestD || vector.Dot(to.Normalized(), facing) < 0.6)
+				continue;
+			bestD = gap;
+			best = d;
+		}
+		return best;
+	}
+
+	bool HandClosable()
+	{
+		return !m_Broken && IsDoorOpened(0) && CanDoorBeClosed(0);
+	}
+
 	void DFB_Door()
 	{
+		s_Doors.Insert(this);
 		RegisterNetSyncVariableBool("m_Sealed");
 		RegisterNetSyncVariableBool("m_Broken");
 		RegisterNetSyncVariableBool("m_Protected");
@@ -357,6 +402,11 @@ class DFB_Door extends DFB_Struct
 //! sliding door of a tram car: stands open between rides
 class DFB_TramDoor extends DFB_Door
 {
+	override bool HandClosable()
+	{
+		return false;
+	}
+
 	override void Restore()
 	{
 		super.Restore();

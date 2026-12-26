@@ -4,6 +4,7 @@ modded class PlayerBase
 	{
 		super.SetActions(InputActionMap);
 		AddAction(ActionDFBUse, InputActionMap);
+		AddAction(ActionDFBCloseDoor, InputActionMap);
 	}
 
 	override void EEKilled(Object killer)
