@@ -10,6 +10,7 @@ class DFB_Const
 	static const int RPC_CHAT = 91447201;
 	static const int RPC_GAS = 91447202;
 	static const int RPC_CUE = 91447203;
+	static const int RPC_DARK = 91447204;
 	static const int VERSION = 1;
 }
 

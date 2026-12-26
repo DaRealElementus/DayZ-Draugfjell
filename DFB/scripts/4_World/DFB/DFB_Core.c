@@ -42,6 +42,7 @@ class DFB_Core
 	protected float m_ItemTimer;
 	protected float m_SaveTimer;
 	protected int m_SurgeStep;
+	protected int m_DarkTick;
 	protected ref map<PlayerBase, float> m_HordeCue = new map<PlayerBase, float>;
 	protected float m_NextScream;
 	protected float m_NextRoar;
@@ -190,6 +191,7 @@ class DFB_Core
 		m_Slow = 0;
 
 		TickPlayers();
+		SendDark();
 		TickBadAir(sec);
 		TickHordeCue();
 		TickVoices();
@@ -518,6 +520,30 @@ class DFB_Core
 			}
 			m_Outside.Insert(p);
 			m_Surface.SetGas(p, DFB_Config.Get().gasOutside == 1);
+		}
+	}
+
+	//! a new character or a lost packet gets the next one
+	protected void SendDark()
+	{
+		m_DarkTick++;
+		if (m_DarkTick < 3)
+			return;
+		m_DarkTick = 0;
+		foreach (PlayerBase p : m_All)
+		{
+			if (!p || !p.IsAlive() || !p.GetIdentity())
+				continue;
+			float eye = -1;
+			DFB_Intro intro = IntroOf(DFB_Util.Uid(p));
+			if (m_Bunker.AreaAt(p.GetPosition()) >= 0)
+				eye = DFB_Config.Get().bunkerEyeAccommodation;
+			else if (intro && intro.m_Player == p)
+				eye = DFB_Config.Get().introEyeAccommodation;
+			// 1 is the setting for normal light
+			if (eye >= 1)
+				eye = -1;
+			g_Game.RPCSingleParam(p, DFB_Const.RPC_DARK, new Param1<float>(eye), true, p.GetIdentity());
 		}
 	}
 

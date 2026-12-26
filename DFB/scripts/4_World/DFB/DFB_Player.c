@@ -33,6 +33,13 @@ modded class PlayerBase
 				DFB_Cue.Play(this, cue.param1, cue.param2);
 			return;
 		}
+		if (rpc_type == DFB_Const.RPC_DARK && !g_Game.IsDedicatedServer())
+		{
+			Param1<float> dark = new Param1<float>(-1);
+			if (ctx.Read(dark) && IsControlledPlayer() && GetUndergroundHandler())
+				GetUndergroundHandler().DfbDark(dark.param1);
+			return;
+		}
 		if (rpc_type == DFB_Const.RPC_GAS && !g_Game.IsDedicatedServer())
 		{
 			Param1<bool> gas = new Param1<bool>(false);
