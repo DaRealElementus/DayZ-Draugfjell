@@ -88,6 +88,7 @@ class DFB_Config
 	int introEnabled = 1;
 	float introForceDeathSeconds = 150;
 	int introHordeSize = 28;
+	float introGasSeconds = 90;		// gas creeps in at the latest now, sooner when nobody is left to fight
 
 	// darkness: 0 is pitch black, 1 is normal light
 	float bunkerEyeAccommodation = 0;

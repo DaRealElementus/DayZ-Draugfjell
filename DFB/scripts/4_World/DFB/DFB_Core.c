@@ -504,13 +504,14 @@ class DFB_Core
 				m_Surface.SetGas(p, false);
 				continue;
 			}
-			m_Surface.SetHaze(p, false);
 			DFB_Intro intro = IntroOf(DFB_Util.Uid(p));
 			if (intro && intro.m_Player == p)
 			{
 				m_Surface.SetGas(p, false);
+				m_Surface.SetHaze(p, intro.InGas());
 				continue;
 			}
+			m_Surface.SetHaze(p, false);
 			// below ground but in no room: fell out of the bunker, or stranded in the intro set
 			if (pos[1] < g_Game.SurfaceY(pos[0], pos[2]) - 6)
 			{

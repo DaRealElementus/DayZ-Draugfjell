@@ -18,6 +18,13 @@ class DFB_Intro
 	protected int m_CheckArea;
 	protected int m_Step;			// 0 empty the pockets, 1 clothes, 2 rifle, 3 done
 	protected float m_StepAt;
+	protected float m_Lonely;		// how long no infected has been near
+	protected bool m_Gas;
+	protected float m_GasX;			// the front; everything beyond it is full of gas
+	protected float m_NextCloud;
+	protected float m_NextCough;
+	static const float GAS_FROM = 51;
+	static const float GAS_SPEED = 1.5;		// 34 s from the checkpoint to the ready room
 
 	void DFB_Intro(DFB_Instance inst)
 	{
@@ -67,6 +74,8 @@ class DFB_Intro
 		m_Alarm = false;
 		m_Horde = false;
 		m_Open = false;
+		m_Lonely = 0;
+		m_Gas = false;
 		foreach (int idx, DFB_Door d : m_Inst.m_Doors)
 			d.Restore();
 		if (m_HordeDoor)
@@ -151,6 +160,57 @@ class DFB_Intro
 		gun.GetInventory().CreateAttachment("M68Optic");
 		gun.SpawnAttachedMagazine("Mag_STANAG_60Rnd");
 		return true;
+	}
+
+	bool InGas()
+	{
+		if (!m_Gas || !m_Player)
+			return false;
+		vector at = m_Inst.ToLocal(m_Player.GetPosition());
+		return at[0] > m_GasX;
+	}
+
+	//! nobody survives this level, and whoever holds out against the horde gets to see why
+	protected void TickGas(float dt)
+	{
+		if (!m_Gas)
+		{
+			bool near = false;
+			foreach (DFB_Brain b : m_Dir.m_Brains)
+			{
+				if (b && b.m_Z && vector.Distance(b.m_Z.GetPosition(), m_Player.GetPosition()) < 25)
+					near = true;
+			}
+			if (near || !m_Open)
+				m_Lonely = 0;
+			else
+				m_Lonely += dt;
+			if (m_Lonely < 10 && m_Time < DFB_Config.Get().introGasSeconds)
+				return;
+			m_Gas = true;
+			m_GasX = GAS_FROM;
+			m_NextCloud = GAS_FROM;
+			m_NextCough = 0;
+			DFB_Cue.Send(m_Player, DFB_Cue.ALARM);
+			DFB_Util.Tell(m_Player, "CONTAINMENT LOST. This level is being gassed.");
+		}
+
+		m_GasX -= GAS_SPEED * dt;
+		while (m_NextCloud > 0 && m_NextCloud >= m_GasX)
+		{
+			DFB_Cue.Send(m_Player, DFB_Cue.GAS, m_Inst.ToWorld(Vector(m_NextCloud, 0.4, 2)));
+			if (m_NextCloud > 40)
+				DFB_Cue.Send(m_Player, DFB_Cue.GAS, m_Inst.ToWorld(Vector(m_NextCloud, 0.4, 7.5)));
+			m_NextCloud -= 3;
+		}
+		if (!InGas())
+			return;
+		m_Player.DecreaseHealth("", "Health", 8 * dt);
+		if (m_Time > m_NextCough && m_Player.GetSymptomManager())
+		{
+			m_NextCough = m_Time + 4;
+			m_Player.GetSymptomManager().QueueUpPrimarySymptom(SymptomIDs.SYMPTOM_COUGH);
+		}
 	}
 
 	protected void Wave(int count, bool pen)
@@ -240,6 +300,7 @@ class DFB_Intro
 			m_NextWave = m_Time + 3;
 			Wave(5, !m_Open);
 		}
+		TickGas(dt);
 		if (m_Time > DFB_Config.Get().introForceDeathSeconds)
 			m_Player.DecreaseHealth("", "Health", 9 * dt);
 		if (m_Inst.AreaAt(m_Player.GetPosition()) < 0 && m_Time > 5)

@@ -20,6 +20,7 @@ class DFB_Cue
 	static const int ROAR = 13;
 	static const int PILOT = 14;
 	static const int ANSWER = 15;
+	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
 	static string SoundSet(int id)
 	{
@@ -54,9 +55,22 @@ class DFB_Cue
 		g_Game.RPCSingleParam(player, DFB_Const.RPC_CUE, data, true, player.GetIdentity());
 	}
 
+	static void StopCloud(Particle cloud)
+	{
+		if (cloud)
+			cloud.Stop();
+	}
+
 	//! client
 	static void Play(PlayerBase player, int id, vector where)
 	{
+		if (id == GAS)
+		{
+			Particle cloud = Particle.PlayInWorld(ParticleList.CONTAMINATED_AREA_GAS_TINY, where);
+			if (cloud)
+				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Cue.StopCloud, 60000, false, cloud);
+			return;
+		}
 		string setName = SoundSet(id);
 		if (setName == "")
 			return;
