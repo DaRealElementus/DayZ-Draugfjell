@@ -17,7 +17,7 @@ for n in order:
 for x0, x1 in ((-9, 261),):
     for z in (80.63, 82.07): d.line([P(x0, z), P(x1, z)], fill='#8b8f94', width=2)
 for k, a, x, z, yaw in L.PROPS:
-    sz = {'shack': (5.2, 3.8), 'loft': (5.2, 3.8), 'bunk': (.9, 2), 'bed': (.9, 2), 'shelf': (2.1, .5), 'table': (2, .8), 'mess': (3, 1.7), 'tank': (2, 2), 'planter': (3.6, .8), 'pew': (2.8, .5), 'deadturbine': (5.6, 2.4), 'wreck': (11, 2.6), 'watertank': (1.7, 1.7), 'column': (.6, .6), 'gunrack': (2.2, .5), 'collapse': (5.6, 6), 'growth': (2.6, 2), 'lift': (3.4, 3.4), 'switchgear': (2.4, .7)}.get(k)
+    sz = {'shack': (5.2, 3.8), 'loft': (5.2, 3.8), 'bunk': (.9, 2), 'bed': (.9, 2), 'shelf': (2.1, .5), 'table': (2, .8), 'mess': (3, 1.7), 'tank': (2, 2), 'planter': (3.6, .8), 'pew': (2.8, .5), 'sparerunner': (2.3, 2.3), 'turbinepit': (8, 8), 'wreck': (11, 2.6), 'watertank': (1.7, 1.7), 'column': (.6, .6), 'gunrack': (2.2, .5), 'collapse': (5.6, 6), 'growth': (2.6, 2), 'lift': (3.4, 3.4), 'switchgear': (2.4, .7)}.get(k)
     if sz:
         q = [rot((sx*sz[0]/2, 0, sz_*sz[1]/2), yaw) for sx, sz_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; d.polygon([P(x+c[0], z+c[2]) for c in q], fill='#c7c2b4' if k in ('shack', 'loft') else '#00000000' and '#9aa0a4')
 for n, x in L.CARS.items(): d.rectangle([P(x-5.5, 82.6), P(x+5.5, 80)], fill='#d9a441', outline='#0b0d10', width=2)

@@ -60,6 +60,7 @@ area('m4', 0, 86, 3, 114, 8.2, theme='rock', y=TRACK, slope=('z', 88, 110, TRACK
 
 # ---- HELIPAD: an old launch silo with a steel roof, north of the works
 area('pad', 98, 102.8, 126, 123, 12.0, COM, 2, 'plant', MID)
+PITS = {'turbine': (117, 20, 125, 28, 6.5, (120, 24.9, 122, 28))}      # hole in the floor (x0, z0, x1, z1), depth, and the walkway across it
 SILO = {'pad': (106.5, 107.5, 118.5, 118.5, 9.0)}     # opening in the ceiling (x0, z0, x1, z1) and how far the silo goes up
 WRECK = (103.5, 109.5, 120.5, 116.5)                  # kept free of furniture: the helicopter comes down here
 
@@ -101,7 +102,7 @@ for n, ax, co, a, b, st in (('sh_s', 'z', 102, 162.5, 186.5, 3.0), ('sh_w', 'x',
 WINDOWS = []
 # station: (model, area, x, z, yaw, kind, index)
 STATIONS = [
-    ('turbine', 'turbine', 121, 25, 0, 'GENERATOR', 0), ('generator', 'workshop', 104.6, 44.4, 0, 'GENERATOR', 1), ('generator', 'storage', 123.4, 61, 270, 'GENERATOR', 2),
+    ('turbine', 'turbine', 121, 24, 0, 'GENERATOR', 0), ('generator', 'workshop', 104.6, 44.4, 0, 'GENERATOR', 1), ('generator', 'storage', 123.4, 61, 270, 'GENERATOR', 2),
     *[('breaker', 'power', 138.2, 41.9+i*1.35, 90, 'BREAKER', r) for i, r in enumerate((BAR, ARM, WRK, MED, TUR, SEC, STO, LAB, TRAM, COM))],
     ('console', 'security', 197, 42.4, 0, 'CONSOLE', 0), ('centrifuge', 'medical', 222, 41.9, 0, 'CENTRIFUGE', 0), ('encoder', 'workshop', 112, 42.6, 0, 'ENCODER', 0),
     ('reader', 'r4', 184.3, 92.2, 270, 'READER', 0),
@@ -134,7 +135,7 @@ put('wash', ('sinkrow', 18, 25.2, 180), ('sinkrow', 25, 25.2, 180), ('stalls', 1
 row('school', 'desk', (50, 53, 56), (18.6, 21.2), 0); put('school', ('blackboard', 53, 25.6, 180), ('table', 53, 24.2, 180), ('shelf', 46.7, 18, 90), ('shelf', 46.7, 21, 90), ('rug', 59.6, 22, 0), ('crate', 60.8, 24.6, 210))
 for z in (18.5, 20.7, 22.9, 25.1): row('chapel', 'pew', (69, 75.4), (z,), 0)
 put('chapel', ('altar', 72.2, 29, 180), ('shelf', 64.7, 28, 90), ('crate', 79, 16, 300))
-put('turbine', ('deadturbine', 121, 33.4, 180), ('crate', 109.6, 18, 80), ('crate', 132.6, 36, 200), ('shelf', 133.3, 20, 270), ('shelf', 133.3, 23, 270), ('table', 112, 37, 180), ('barrel', 109, 35.6, 0), ('barrel', 109.3, 36.7, 0), ('watertank', 131, 30, 270), ('crate', 116, 20.6, 15), ('crate', 116.2, 18.4, 100), ('barrel', 126, 18, 0), ('barrel', 126.8, 18.5, 0), ('pump', 113.6, 23, 90), ('switchgear', 128.6, 37.4, 180), ('switchgear', 131.2, 37.4, 180), ('table', 128, 29.4, 90), ('ductrun', 121, 17, 0), ('gantry', 121, 20.4, 0))
+put('turbine', ('sparerunner', 121, 33.6, 20), ('turbinepit', 121, 24, 0), ('crate', 109.6, 18, 80), ('crate', 132.6, 36, 200), ('shelf', 133.3, 20, 270), ('shelf', 133.3, 23, 270), ('table', 112, 37, 180), ('barrel', 109, 35.6, 0), ('barrel', 109.3, 36.7, 0), ('watertank', 131, 30, 270), ('crate', 115, 20.6, 15), ('crate', 115.2, 18.4, 100), ('barrel', 126, 18, 0), ('barrel', 126.8, 18.5, 0), ('pump', 113.6, 23, 90), ('switchgear', 128.6, 37.4, 180), ('switchgear', 131.2, 37.4, 180), ('table', 128, 29.4, 90), ('ductrun', 121, 17, 0), ('gantry', 121, 24, 0))
 put('workshop', ('table', 106, 55, 180), ('table', 114.8, 55, 180), ('shelf', 117.4, 45, 270), ('shelf', 117.4, 48, 270), ('crate', 103.4, 52, 90), ('lathe', 110, 48.6, 0), ('barrel', 116.8, 51.4, 0), ('lockers', 108, 42.6, 0))
 put('pumps', ('watertank', 124.4, 45, 90), ('watertank', 124.4, 50, 90), ('watertank', 133.6, 45, 270), ('pump', 129, 44, 0), ('pump', 129, 48, 0), ('crate', 134.6, 54.6, 200), ('shelf', 135.4, 50, 270))
 put('power', ('table', 147, 41, 0), ('shelf', 155.4, 45, 270), ('switchgear', 153.4, 50, 270), ('switchgear', 153.4, 53, 270), ('crate', 151, 41.2, 10), ('stool', 146, 42.4, 30), ('switchgear', 149.4, 51.4, 90), ('switchgear', 149.4, 47, 90), ('switchgear', 143.6, 51.4, 270), ('barrel', 139, 55, 0), ('crate', 155, 41.6, 250))

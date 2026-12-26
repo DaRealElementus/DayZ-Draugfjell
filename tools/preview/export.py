@@ -48,7 +48,7 @@ def main(out):
             pts, nor, F, uv2 = visual(os.path.join(MOD, f+'.p3d')); g = {}; k2 = 0
             for v, t in F:
                 b = g.setdefault(t.split('dfb_')[-1].rsplit('_', 1)[0] if 'dfb_' in t else 'black' if '0.01,0.01' in t else 'glass', [array.array('f') for _ in range(4)]); q = [(pts[i], nor[j], (u, w), uv2[2*(k2+n)], uv2[2*(k2+n)+1]) for n, (i, j, u, w) in enumerate(v)]; k2 += len(v)
-                for tri in ((0, 1, 2), (0, 2, 3))[:len(v)-2]:
+                for tri in ((0, 2, 1), (0, 3, 2))[:len(v)-2]:
                     for i in tri: b[0].extend(q[i][0]); b[1].extend(q[i][1]); b[2].extend(q[i][2]); b[3].extend((q[i][3], q[i][4]))
             r = []
             for t, b in g.items():

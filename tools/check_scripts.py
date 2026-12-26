@@ -199,7 +199,7 @@ class Check:
             if t[j+1][0] == 'Cast': ty = ('Class', []); e = match(t, j+2, '(', ')'); ty = r[:2]; j = e+1
         elif w in s.K or w in KW or w in ('ref',): return
         else:
-            if not any(w in c.f for c in s.K.values() if c.enum): s.e(ln, 'unknown name '+w)
+            if not w.startswith('ObjIntersect') and not any(w in c.f for c in s.K.values() if c.enum): s.e(ln, 'unknown name '+w)
             return
         while j < len(t):
             if t[j][0] == '[':

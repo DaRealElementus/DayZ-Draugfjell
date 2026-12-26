@@ -41,15 +41,15 @@ def shelf(m, R):
         for z in (-.25, .2): box(m, (x, 0, z), (x+.05, 1.98, z+.05), 'steel', .008)
     for y in (.12, .75, 1.4): box(m, (-1.05, y, -.25), (1.05, y+.035, .25), 'metal', .01, hull=True); jars(m, R, -.95, .95, y+.035, -.08, 7)
     for z in (-.23,): tube(m, [(-1.03, .2, z), (1.03, 1.9, z)], .008, 'steel', 4); tube(m, [(1.03, .2, z), (-1.03, 1.9, z)], .008, 'steel', 4)
-    m.hull((-1.05, 0, -.25), (-1.0, 1.95, .25), P); m.hull((1.0, 0, -.25), (1.05, 1.95, .25), P)
+    m.hull((-1.05, 0, -.25), (-1.0, 1.95, .25), P, fire=False); m.hull((1.0, 0, -.25), (1.05, 1.95, .25), P, fire=False)
     return [(x, y+.05, .12) for y in (.12, .75, 1.4) for x in (-.6, .6)], (0, .80, .12)
 @piece
 def table(m, R):
     box(m, (-1, .76, -.4), (1, .815, .4), 'wood', .015, hull=True); legs(m, 2, .8, .76, 'wood_d', .04); box(m, (-.94, .64, -.34), (.94, .76, -.31), 'wood_d'); box(m, (-.94, .64, .31), (.94, .76, .34), 'wood_d')
-    m.hull((-.98, 0, -.38), (.98, .76, .38), PW); jars(m, R, -.9, .9, .815, -.22, 4); return [(-.6, .84, .1), (.65, .84, .1)], (0, .84, .1)
+    m.hull((-.98, 0, -.38), (.98, .76, .38), PW, fire=False); jars(m, R, -.9, .9, .815, -.22, 4); return [(-.6, .84, .1), (.65, .84, .1)], (0, .84, .1)
 @piece
 def smalltable(m, R):
-    box(m, (-.4, .68, -.35), (.4, .72, .35), 'wood_p', .012, hull=True); legs(m, .8, .7, .68, 'wood_d', .03); m.hull((-.38, 0, -.33), (.38, .68, .33), PW); jars(m, R, -.3, .3, .72, -.18, 2); cyl(m, (.2, .72, .1), .03, .06, 'y', 'canvas', 8); return [(-.1, .74, .1)], (0, .74, .1)
+    box(m, (-.4, .68, -.35), (.4, .72, .35), 'wood_p', .012, hull=True); legs(m, .8, .7, .68, 'wood_d', .03); m.hull((-.38, 0, -.33), (.38, .68, .33), PW, fire=False); jars(m, R, -.3, .3, .72, -.18, 2); cyl(m, (.2, .72, .1), .03, .06, 'y', 'canvas', 8); return [(-.1, .74, .1)], (0, .74, .1)
 @piece
 def stool(m, R): cyl(m, (0, .42, 0), .18, .04, 'y', 'wood', 14); legs(m, .32, .32, .42, 'wood_d', .018); m.hull((-.16, 0, -.16), (.16, .46, .16), PW); return [], None
 @piece
@@ -86,7 +86,7 @@ def rug(m, R): box(m, (-.95, 0, -.65), (.95, .012, .65), 'blanket_r', .004); box
 @piece
 def curtain(m, R): tube(m, [(-.8, 2.2, 0), (.8, 2.2, 0)], .012, 'steel'); cloth(m, -.75, -.3, 2.18, .1, 0, 'blanket', 1, .05); return [], None
 @piece
-def bench(m, R): box(m, (-.9, .42, -.18), (.9, .47, .18), 'wood', .015); [box(m, (x-.04, 0, -.16), (x+.04, .42, .16), 'wood_d') for x in (-.7, .7)]; m.hull((-.9, 0, -.18), (.9, .47, .18), PW); return [], None
+def bench(m, R): box(m, (-.9, .42, -.18), (.9, .47, .18), 'wood', .015); [box(m, (x-.04, 0, -.16), (x+.04, .42, .16), 'wood_d') for x in (-.7, .7)]; m.hull((-.9, 0, -.18), (.9, .47, .18), PW, fire=False); m.hull((-.9, .42, -.18), (.9, .47, .18), PW, solid=False); return [], None
 @piece
 def sandbags(m, R):
     for j in range(4):
@@ -97,7 +97,7 @@ def sandbags(m, R):
 def watertank(m, R):
     cyl(m, (0, .5, 0), .85, 1.7, 'y', 'metal', 24); cyl(m, (0, 2.2, 0), .85, .22, 'y', 'metal', 24, .25)
     for y in (.55, 1.3, 2.1): cyl(m, (0, y, 0), .875, .06, 'y', 'steel', 24)
-    legs(m, 1.3, 1.3, .55, 'plate', .06); tube(m, [(0, .75, .85), (0, .75, 1.02), (0, .6, 1.06)], .03, 'rust'); m.hull((-.7, 0, -.7), (.7, 2.3, .7), P); return [], None
+    legs(m, 1.3, 1.3, .55, 'plate', .06); tube(m, [(0, .75, .85), (0, .75, 1.02), (0, .6, 1.06)], .03, 'rust'); m.hull((-.7, 0, -.7), (.7, 2.3, .7), P, fire=False); round_hull(m, .85, .5, 2.3, solid=False); return [], None
 @piece
 def shack(m, R):
     """a dwelling knocked together from sheet metal and planks, open front with a curtain"""
@@ -127,7 +127,7 @@ def screen(m, R):
     m.hull((-1.1, 0, -.03), (1.1, 1.9, .03), PW); return [], None
 @piece
 def stall(m, R):
-    box(m, (-1.1, .8, -.45), (1.1, .85, .45), 'wood', hull=True, pen=PW); box(m, (-1.1, 0, .38), (1.1, .8, .42), 'corr_b', .005); m.hull((-1.1, 0, -.4), (1.1, .8, .42), PW)
+    box(m, (-1.1, .8, -.45), (1.1, .85, .45), 'wood', hull=True, pen=PW); box(m, (-1.1, 0, .38), (1.1, .8, .42), 'corr_b', .005); m.hull((-1.1, 0, -.4), (1.1, .8, .42), PW, fire=False); m.hull((-1.1, 0, .38), (1.1, .8, .42), PW, solid=False)
     for x in (-1.08, 1.02):
         for z, h in ((-.44, 2.1), (.4, 2.35)): box(m, (x, 0, z), (x+.05, h, z+.05), 'wood_d', .008)
     for sg in (1, -1): m.v.face([(-1.25, 2.4, .75), (1.25, 2.4, .75), (1.25, 2.1, -.5), (-1.25, 2.1, -.5)], (0, sg, 0), *tx('blanket_r'), [(0, 0), (4, 0), (4, 2), (0, 2)])
@@ -145,8 +145,8 @@ def lightline(m, R):
     return [], None
 @piece
 def mess(m, R):
-    box(m, (-1.5, .74, -.4), (1.5, .79, .4), 'wood_p', .012, hull=True, pen=PW); [box(m, (x-.04, 0, -.3), (x+.04, .74, .3), 'steel') for x in (-1.2, 1.2)]; m.hull((-1.4, 0, -.3), (1.4, .74, .3), PW)
-    for z in (-.72, .72): box(m, (-1.5, .42, z-.15), (1.5, .46, z+.15), 'wood', .012); [box(m, (x-.03, 0, z-.12), (x+.03, .42, z+.12), 'steel') for x in (-1.2, 1.2)]; m.hull((-1.5, 0, z-.15), (1.5, .46, z+.15), PW)
+    box(m, (-1.5, .74, -.4), (1.5, .79, .4), 'wood_p', .012, hull=True, pen=PW); [box(m, (x-.04, 0, -.3), (x+.04, .74, .3), 'steel') for x in (-1.2, 1.2)]; m.hull((-1.4, 0, -.3), (1.4, .74, .3), PW, fire=False)
+    for z in (-.72, .72): box(m, (-1.5, .42, z-.15), (1.5, .46, z+.15), 'wood', .012); [box(m, (x-.03, 0, z-.12), (x+.03, .42, z+.12), 'steel') for x in (-1.2, 1.2)]; m.hull((-1.5, 0, z-.15), (1.5, .46, z+.15), PW, fire=False); m.hull((-1.5, .42, z-.15), (1.5, .46, z+.15), PW, solid=False)
     for _ in range(5): x, z = R.uniform(-1.3, 1.3), R.choice((-.2, .2)); cyl(m, (x, .79, z), .1, .015, 'y', 'pipe', 12, .12); cyl(m, (x+.2, .79, z), .035, .08, 'y', 'pipe', 8)
     return [(.4, .82, 0)], (-.5, .82, 0)
 @piece
@@ -175,14 +175,55 @@ def altar(m, R):
     box(m, (-1.1, 0, -.4), (1.1, .9, .4), 'wall_b', .03, hull=True); box(m, (-1.2, .9, -.48), (1.2, .98, .48), 'wood', .015); cloth(m, -.5, .5, .985, .35, .5, 'blanket_r', 1, .01)
     for _ in range(14): x, z = R.uniform(-1.1, 1.1), R.uniform(-.4, .0); cyl(m, (x, .98, z), .025, R.uniform(.04, .2), 'y', 'canvas', 7)
     tube(m, [(0, .98, -.35), (0, 2.6, -.35)], .035, 'rust'); tube(m, [(-.45, 2.1, -.35), (.45, 2.1, -.35)], .035, 'rust'); decal(m, (0, 2.0, -.44), (0, 0, 1), 2.4, 2); return [(.6, 1.01, .25)], (-.5, 1.01, .25)
+def round_hull(m, r, y0, y1, **k):
+    for a in (1, .8, .5): b = math.sqrt(1-a*a) or .35; m.hull((-r*a, y0, -r*b), (r*a, y1, r*b), P, **k)
+def ring(m, R, r, y, t, n=24, k=10): tube(m, [(R*math.cos(i*2*math.pi/n), y, R*math.sin(i*2*math.pi/n)) for i in range(n+1)], r, t, k)
+def bolts(m, R, y, n, h=.1): [cyl(m, (R*math.cos(i*2*math.pi/n), y, R*math.sin(i*2*math.pi/n)), .035, h, 'y', 'rust', 6) for i in range(n)]
 @piece
-def deadturbine(m, R): turbine_body(m); decal(m, (.9, 1.6, 1.0), (0, 0, 1), 1.8, 2); return [], None
+def sparerunner(m, R):
+    """a second blade wheel, taken out and never put back"""
+    for z in (-.8, .8): box(m, (-1.3, 0, z-.12), (1.3, .24, z+.12), 'wood_d', .02)
+    cyl(m, (0, .24, 0), 1.15, .1, 'y', 'rust', 28); cyl(m, (0, .34, 0), .42, .75, 'y', 'steel', 20, .28); cyl(m, (0, 1.09, 0), .12, .5, 'y', 'rust', 12)
+    for k in range(11): q = Model(); box(q, (.3, .3, -.03), (1.12, .95, .03), 'metal', .01); merge(m, q, (0, 0, 0), k*360/11)
+    m.hull((-1.1, 0, -.95), (1.1, .4, .95), P); round_hull(m, .95, .4, .98); return [(1.6, .05, .4)], None
+@piece
+def turbinepit(m, R):
+    """fence, walkway and beams of the turbine pit; origin = middle of the hole at floor height"""
+    E, w = 4.0, 1.0; T = 1.1                               # half the hole, half the walkway, height of the rail
+    def rail(a, b):
+        n = max(1, round(math.dist(a, b)/1.3)); at = lambda k, y: (a[0]+(b[0]-a[0])*k/n, y, a[1]+(b[1]-a[1])*k/n)
+        for k in range(n+1): x, _, z = at(k, 0); box(m, (x-.03, -.08, z-.03), (x+.03, T, z+.03), 'yellow', .008); box(m, (x-.08, 0, z-.08), (x+.08, .02, z+.08), 'steel', .004)
+        for y, r, t in ((T, .03, 'yellow'), (.58, .022, 'yellow')): tube(m, [at(0, y), at(n, y)], r, t, 8)
+        lo, hi = (min(a[0], b[0])-.02, min(a[1], b[1])-.02), (max(a[0], b[0])+.02, max(a[1], b[1])+.02); box(m, (lo[0], 0, lo[1]), (hi[0], .12, hi[1]), 'hazard', .004)
+        m.hull((lo[0]-.02, -.1, lo[1]-.02), (hi[0]+.02, 2.3, hi[1]+.02), P, fire=False)       # too high to climb over, bullets pass
+    o = E+.1
+    for a, b in (((-o, -o), (o, -o)), ((-o, -o), (-o, o)), ((o, -o), (o, o)), ((-o, o), (-w, o)), ((w, o), (o, o)), ((-w, 1.15), (-w, o)), ((w, 1.15), (w, o))): rail(a, b)
+    # walkway: bar grating on two girders
+    for x in (-w, w-.08): box(m, (x, -.3, .9), (x+.08, -.03, E), 'steel', .008)
+    for k in range(int((E-.9)/.07)): z = .92+k*.07; box(m, (-w, -.04, z), (w, 0, z+.022), 'plate', .003)
+    for x in (-.66, -.33, 0, .33, .66): box(m, (x-.01, -.05, .9), (x+.01, -.006, E), 'steel', .003)
+    box(m, (-w, -.01, E-.12), (w, .012, E+.04), 'hazard', .004); m.hull((-w, -.3, .9), (w, 0, E), P)
+    m.r.face([(-w, 0, .6), (w, 0, .6), (w, 0, E+.05), (-w, 0, E+.05)], (0, 1, 0), r'dz\surfaces\data\roadway\metal_thick_int.tga', '', [(0, 0), (1, 0), (1, 1), (0, 1)])
+    # the head rests on two beams from wall to wall
+    for z in (-.95, .7): box(m, (-E, -.62, z), (E, -.22, z+.25), 'steel', .02, hull=True)
+    # water comes in through the wall and leaves through the floor
+    tube(m, [(-E, -4.6, 2.35), (0, -4.6, 2.35)], .62, 'rust', 18); [cyl(m, (x, -4.6, 2.35), .74, .1, 'x', 'steel', 24) for x in (-E, -2.9, -1.7)]; m.hull((-E, -5.2, 1.75), (0, -4, 2.95), P)
+    for x, t in ((3.6, 'pipe'), (3.3, 'rust')): tube(m, [(x, -6.5, -3.8), (x, -.4, -3.8), (x, -.4, -.6), (1.2, -.4, -.6)], .08, t, 8)
+    for k in range(9): box(m, (E-.09, -6+k*.62, -2.2), (E-.04, -5.95+k*.62, -1.7), 'steel', .004)
+    ring(m, 2.55, .03, -2.9, 'yellow', 24, 6); return [], None
 def turbine_body(m):
-    box(m, (-2.9, 0, -1.25), (2.9, .4, 1.25), 'wall_b', .04, hull=True); cyl(m, (-2.2, 1.45, 0), .98, 2.5, 'x', 'metal', 32); cyl(m, (.3, 1.45, 0), .98, .8, 'x', 'steel', 32, .55); cyl(m, (1.1, 1.45, 0), .55, 1.4, 'x', 'metal', 24); cyl(m, (2.5, 1.45, 0), .3, .25, 'x', 'steel', 16)
-    for x in (-2.3, -1.55, -.8, -.05, .28): cyl(m, (x, 1.45, 0), 1.06, .09, 'x', 'steel', 32); [cyl(m, (x-.03, 1.45+1.02*math.cos(k*math.pi/8), 1.02*math.sin(k*math.pi/8)), .03, .15, 'x', 'rust', 6) for k in range(16)]
-    for x in (-1.9, -.4, 1.8): box(m, (x-.15, .4, -.8), (x+.15, .9, .8), 'plate', .03)
-    tube(m, [(-1.2, 2.3, 0), (-1.2, 3.4, 0), (-1.2, 3.9, -.5), (-1.2, 3.9, -2.5)], .26, 'pipe', 14); tube(m, [(-1.9, .9, .95), (-1.9, .55, 1.15), (1.6, .55, 1.15), (1.6, 1.1, .7)], .06, 'rust', 8); tube(m, [(-.6, .6, 1.12), (2.2, .6, 1.12)], .03, 'yellow', 6)
-    m.hull((-2.4, .4, -.95), (.8, 2.45, .95), P); m.hull((.8, .4, -.6), (2.8, 2.05, .6), P)
+    """upright water turbine: generator head at floor height, open shaft, spiral casing deep in the pit; origin = floor height"""
+    cyl(m, (0, -.22, 0), 1.2, .22, 'y', 'steel', 32); cyl(m, (0, 0, 0), .95, 1.15, 'y', 'metal', 32); cyl(m, (0, 1.15, 0), .95, .3, 'y', 'steel', 32, .5); cyl(m, (0, 1.45, 0), .2, .22, 'y', 'yellow', 16); bolts(m, 1.08, 0, 16, .06)
+    for k in range(20): a = k*2*math.pi/20; q = Model(); box(q, (.93, .15, -.03), (1.03, 1.0, .03), 'plate', .008); merge(m, q, (0, 0, 0), k*18)
+    cyl(m, (0, -2.5, 0), .2, 2.3, 'y', 'pipe', 20); cyl(m, (0, -1.5, 0), .42, .28, 'y', 'steel', 24); bolts(m, .34, -1.56, 10, .42)
+    for k in range(4): a = math.pi/4+k*math.pi/2; tube(m, [(1.0*math.cos(a), -.25, 1.0*math.sin(a)), (1.55*math.cos(a), -2.5, 1.55*math.sin(a))], .09, 'steel', 8)
+    cyl(m, (0, -2.75, 0), 1.85, .25, 'y', 'steel', 36); bolts(m, 1.72, -2.5, 24, .07); cyl(m, (0, -3.7, 0), 1.6, .95, 'y', 'metal', 36); cyl(m, (0, -4.0, 0), 1.85, .2, 'y', 'steel', 36)
+    n = 26                                                   # the snail shell gets thinner on its way round
+    for i in range(n):
+        a, b = (k/n*2*math.pi*.94+math.pi/2 for k in (i, i+1)); r = .72-.4*i/n; tube(m, [(1.75*math.cos(a), -4.6, 1.75*math.sin(a)), (1.75*math.cos(b), -4.6, 1.75*math.sin(b))], r, 'metal', 14)
+        if i % 4 == 0: q = Model(); cyl(q, (0, 0, -.04), r+.08, .08, 'z', 'steel', 18); merge(m, q, (1.75*math.cos(a), -4.6, 1.75*math.sin(a)), -math.degrees(a))
+    cyl(m, (0, -6.5, 0), 1.35, 1.6, 'y', 'metal', 32, 1.0)
+    round_hull(m, .98, -.22, 1.2); round_hull(m, .6, 1.2, 1.5); m.hull((-.2, -2.5, -.2), (.2, -.22, .2), P); round_hull(m, 1.7, -4, -2.5); round_hull(m, 2.2, -5.2, -4); round_hull(m, 1.2, -6.5, -5.2)
 @piece
 def ductrun(m, R):
     box(m, (-10, 5.6, -.45), (10, 6.4, .45), 'corr_b', .03)
@@ -210,7 +251,9 @@ def lift(m, R):
     for x in (-1.38, 1.34): box(m, (x, 6.25, -1.4), (x+.04, 7.3, 1.4), 'corr', .01)
     for x, z in ((-1.35, -1.35), (1.35, -1.35), (1.35, 1.35), (-1.35, 1.35)): box(m, (x-.04, 6.25, z-.04), (x+.04, 8.6, z+.04), 'steel', .008)
     for x in (-.3, .3): tube(m, [(x, 8.7, 0), (x, H, 0)], .02, 'steel', 5)
-    tube(m, [(-.8, 6.1, .4), (-.8, .5, .4)], .02, 'steel', 5); m.hull((-1.7, 0, -1.7), (1.7, H, 1.7), P); return [], None
+    tube(m, [(-.8, 6.1, .4), (-.8, .5, .4)], .02, 'steel', 5); m.hull((-1.7, 0, -1.7), (1.7, H, 1.7), P, fire=False)
+    for x, z in c: m.hull((x-.1, 0, z-.1), (x+.1, H, z+.1), P, solid=False)
+    m.hull((-1.4, 6.1, -1.4), (1.4, 7.3, 1.4), P, solid=False); m.hull((-1.4, 8.6, -1.4), (1.4, 8.7, 1.4), P, solid=False); return [], None
 @piece
 def gantry(m, R):
     for x in (-8, 8): [box(m, (x-.1, 0, z-.1), (x+.1, 4.2, z+.1), 'yellow', .02, hull=True) for z in (-.6, .6)]
@@ -230,8 +273,8 @@ def switchgear(m, R):
     quad(m, [(-.3, .35, .34), (.3, .35, .34), (.3, .75, .34), (-.3, .75, .34)], (0, 0, 1), 'danger', [(1, 1), (0, 1), (0, .2), (1, .2)]); return [], None
 @piece
 def cage(m, R):
-    for x in (-1.4, 1.4): m.hull((x-.03, 0, -1), (x+.03, 2.2, 1), P)
-    m.hull((-1.4, 0, -1), (1.4, 2.2, -.95), P)
+    for x in (-1.4, 1.4): m.hull((x-.03, 0, -1), (x+.03, 2.2, 1), P, fire=False)
+    m.hull((-1.4, 0, -1), (1.4, 2.2, -.95), P, fire=False)
     for i in range(15): x = -1.4+i*.2; [tube(m, [(x, 0, z), (x, 2.2, z)], .012, 'steel', 5) for z in ((-1, 1) if not 5 < i < 10 else (-1,))]
     for i in range(1, 10): [tube(m, [(x, 0, -1+i*.2), (x, 2.2, -1+i*.2)], .012, 'steel', 5) for x in (-1.4, 1.4)]
     for y in (.05, 2.2): [tube(m, q, .025, 'plate', 6) for q in ([(-1.4, y, -1), (1.4, y, -1)], [(-1.4, y, 1), (1.4, y, 1)], [(-1.4, y, -1), (-1.4, y, 1)], [(1.4, y, -1), (1.4, y, 1)])]
@@ -245,7 +288,7 @@ def gunrack(m, R):
     for k in range(10): x = -.95+k*.21; box(m, (x-.02, 1.3, -.02), (x+.02, 1.34, .06), 'steel', .003)
     box(m, (-1.1, .3, -.2), (1.1, .33, .25), 'canvas', .01); m.hull((-1.1, 0, -.25), (1.1, .33, .25), P); m.hull((-1.1, .3, -.25), (1.1, 1.95, -.18), P); return [(-.7, .36, .05), (0, .36, .05), (.7, .36, .05)], None
 @piece
-def maptable(m, R): box(m, (-1.8, .8, -1.1), (1.8, .88, 1.1), 'wood', .02, hull=True, pen=PW); legs(m, 3.4, 2, .8, 'wood_d', .06); box(m, (-1.6, .88, -.9), (1.6, .885, .9), 'canvas', .001); decal(m, (.4, .886, .2), (0, 1, 0), 1.2, 1, 1); jars(m, R, -1.5, 1.5, .885, .7, 6); m.hull((-1.7, 0, -1), (1.7, .8, 1), PW); return [(-1, .9, 0), (1, .9, -.3), (0, .9, .4)], (0, .9, 0)
+def maptable(m, R): box(m, (-1.8, .8, -1.1), (1.8, .88, 1.1), 'wood', .02, hull=True, pen=PW); legs(m, 3.4, 2, .8, 'wood_d', .06); box(m, (-1.6, .88, -.9), (1.6, .885, .9), 'canvas', .001); decal(m, (.4, .886, .2), (0, 1, 0), 1.2, 1, 1); jars(m, R, -1.5, 1.5, .885, .7, 6); m.hull((-1.7, 0, -1), (1.7, .8, 1), PW, fire=False); return [(-1, .9, 0), (1, .9, -.3), (0, .9, .4)], (0, .9, 0)
 @piece
 def radio(m, R): box(m, (-1.3, 0, -.4), (1.3, .75, .3), 'wood_d', .015, hull=True, pen=PW); [box(m, (-1.1+k*.75, .75, -.3), (-.42+k*.75, 1.25, .1), 'crate', .015) for k in range(3)]; [cyl(m, (-1.0+k*.25, 1.0+(k % 2)*.12, .1), .035, .03, 'z', 'steel', 10) for k in range(8)]; m.hull((-1.1, .75, -.3), (1.1, 1.25, .1), P); tube(m, [(1.1, 1.25, -.2), (1.2, 2.6, -.3)], .008, 'steel', 4); return [(-.9, .78, .2)], None
 @piece
@@ -256,7 +299,8 @@ def column(m, R): box(m, (-.28, 0, -.28), (.28, 5.3, .28), 'wall_b', .05, hull=T
 def collapse(m, R):
     for _ in range(34): x, z = R.uniform(-2.7, 2.7), R.uniform(-3, 2.6); s = R.uniform(.3, 1.0); m.v.blob((x, max(0, (2.8-z)*.42*R.random()), z), (s, s*.75, s*.9), *tx(R.choice(('rock', 'rock', 'wall_c'))), seed=R.randrange(99), n=9, m=6, rough=.3)
     for _ in range(7): a = R.uniform(-1, 1); tube(m, [(a*2, .3, 1.5), (a*2+R.uniform(-1, 1), 2.6, -1.5)], .03, 'rust', 5)
-    m.hull((-2.8, 0, -3.2), (2.8, 5, -.6)); m.hull((-2.8, 0, -.6), (2.8, 1.4, 1.6)); return [], None
+    m.hull((-2.8, 0, -3.2), (2.8, 5, -.6), fire=False); m.hull((-2.8, 0, -.6), (2.8, 1.4, 1.6), fire=False)
+    m.hull((-2.8, 0, -3.2), (2.8, 1, 1.6), solid=False, top=lambda x, z: .05+(1.6-z)*.25); return [], None
 @piece
 def rubble(m, R):
     for _ in range(16): s = R.uniform(.15, .55); m.v.blob((R.gauss(0, .8), s*.4, R.gauss(0, .7)), (s, s*.7, s*.9), *tx('rock'), seed=R.randrange(99), n=8, m=5, rough=.3)
@@ -298,7 +342,7 @@ def tank(m, R):
     for k in range(6): a = k*math.pi/3; tube(m, [(math.cos(a)*1.0, .5, math.sin(a)*1.0), (math.cos(a)*1.0, 3.05, math.sin(a)*1.0)], .03, 'steel', 6)
     for y in (.5, 2.98): cyl(m, (0, y, 0), 1.1, .08, 'y', 'steel', 28)
     for k in range(4): a = k*1.6; tube(m, [(math.cos(a)*.3, 2.98, math.sin(a)*.3), (math.cos(a)*.34, 2.3, math.sin(a)*.34)], .025, 'flesh', 6)
-    tube(m, [(0, 3.4, 0), (0, 5, 0)], .2, 'rust', 12); tube(m, [(.7, 3.4, 0), (.7, 5, 0)], .07, 'pipe', 8); box(m, (-.3, .1, 1.0), (.3, .45, 1.12), 'steel', .02); m.hull((-.8, 0, -.8), (.8, 3.4, .8), P); return [], None
+    tube(m, [(0, 3.4, 0), (0, 5, 0)], .2, 'rust', 12); tube(m, [(.7, 3.4, 0), (.7, 5, 0)], .07, 'pipe', 8); box(m, (-.3, .1, 1.0), (.3, .45, 1.12), 'steel', .02); round_hull(m, 1.0, 0, 3.4); return [], None
 @piece
 def growth(m, R):
     for k in range(7): a, d = R.uniform(0, 6.28), R.uniform(0, 1.5); s = R.uniform(.4, 1.0); m.v.blob((math.cos(a)*d, s*.25, math.sin(a)*d), (s, s*.6, s*.85), *tx('flesh'), seed=k*3+R.randrange(50), n=16, m=9, rough=.3)
@@ -340,7 +384,9 @@ def singles(save):
     save(m, 'TramDoor', ['led'], 'tramdoor')
     m = Model(); box(m, (-.72, -.1, -.13), (.72, -.02, .13), 'metal', .015); led(m, (-.64, -.15, -.07), (.64, -.1, .07)); [box(m, (x, -.17, -.12), (x+.015, -.09, .12), 'steel', .003) for x in (-.6, -.3, 0, .3, .59)]; m.hull((-.7, -.14, -.12), (.7, -.02, .12), P); save(m, 'Lamp', ['glow'], 'lamp')
     m = Model(); cyl(m, (0, -.06, 0), .12, .06, 'y', 'steel', 16); m.v.cyl((0, -.22, 0), .09, .16, 'y', *LAMP, sels=('glow',)); m.hull((-.1, -.22, -.1), (.1, 0, .1), P); save(m, 'Beacon', ['glow'], 'lamp')
-    m = Model(); turbine_body(m); box(m, (-.95, .4, .85), (.15, 1.45, 1.12), 'metal', .02); [cyl(m, (-.75+k*.35, 1.28, 1.12), .08, .02, 'z', 'canvas', 14) for k in range(3)]; led(m, (-.8, .95, 1.12), (0, 1.1, 1.135)); save(m, 'Turbine', ['glow'])
+    m = Model(); turbine_body(m); box(m, (-.55, 0, .8), (.55, 1.25, 1.12), 'metal', .02, hull=True); [cyl(m, (-.35+k*.35, 1.05, 1.12), .08, .02, 'z', 'canvas', 14) for k in range(3)]; led(m, (-.4, .75, 1.12), (.4, .88, 1.135))
+    for k in range(12): q = Model(); led(q, (-.09, -2.68, 1.85), (.09, -2.58, 1.87)); merge(m, q, (0, 0, 0), k*30)        # lamps deep in the pit, lit while it runs
+    save(m, 'Turbine', ['glow'])
     m = Model()          # generator
     box(m, (-1.2, 0, -.6), (1.2, .18, .6), 'yellow', .02, hull=True); box(m, (-1.05, .18, -.42), (.15, 1.05, .42), 'metal', .04, hull=True); box(m, (.25, .18, -.45), (1.05, 1.4, .45), 'plate', .03, hull=True); [cyl(m, (-.9+k*.28, 1.05, 0), .09, .12, 'y', 'steel', 12) for k in range(4)]
     tube(m, [(-.8, 1.0, .3), (-.8, 1.35, .3), (.1, 1.35, .3), (.1, 2.4, .3)], .055, 'rust', 8); cyl(m, (-1.12, .55, 0), .3, .06, 'x', 'steel', 18); [box(m, (-.95+k*.15, .35, .42), (-.9+k*.15, .85, .45), 'steel', .005) for k in range(7)]; [cyl(m, (.45+k*.2, 1.2, .45), .07, .02, 'z', 'canvas', 12) for k in range(3)]; led(m, (.4, .9, .45), (.85, 1.0, .465)); save(m, 'Generator', ['glow'])

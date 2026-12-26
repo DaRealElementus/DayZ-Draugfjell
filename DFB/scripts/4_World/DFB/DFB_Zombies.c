@@ -43,6 +43,8 @@ class DFB_Brain
 	protected vector m_StepPoint;
 	protected float m_StepTimer;
 	protected bool m_HasStep;
+	protected float m_TouchTimer;
+	protected bool m_Walled;		// the target is within reach, but behind something
 	static int s_PathBudget;		// searches left this server tick, refilled by the director
 
 	void DFB_Brain(ZombieBase z, DFB_Instance inst)
@@ -168,11 +170,28 @@ class DFB_Brain
 			m_Z.SetPosition(m_Inst.ToWorld(good));
 	}
 
-	protected bool CanReachTarget()
+	//! CanTouch for every step: asks again a few times a second only
+	protected bool CanTouchTarget(float dt)
 	{
-		vector theirs = m_Inst.ToLocal(m_Target.GetPosition());
+		m_TouchTimer -= dt;
+		if (m_TouchTimer <= 0)
+		{
+			m_TouchTimer = 0.25;
+			m_Walled = !CanTouch(m_Target);
+		}
+		return !m_Walled;
+	}
+
+	//! rooms and doors first, then whatever stands in the way inside the room: huts, fences, bars, the side of a tram
+	bool CanTouch(EntityAI victim)
+	{
+		if (!victim)
+			return false;
+		vector theirs = m_Inst.ToLocal(victim.GetPosition());
 		vector mine = m_Inst.ToLocal(m_Z.GetPosition());
-		return m_Inst.NoWallBetween(mine, m_Inst.m_Layout.AreaAt(mine), theirs, m_Inst.m_Layout.AreaAt(theirs));
+		if (!m_Inst.NoWallBetween(mine, m_Inst.m_Layout.AreaAt(mine), theirs, m_Inst.m_Layout.AreaAt(theirs)))
+			return false;
+		return !DFB_Util.Blocked(m_Z, victim);
 	}
 
 	//! movement, every simulation step while the infected can walk
@@ -218,7 +237,9 @@ class DFB_Brain
 		if (m_Mode == DFB_Mode.HUNT && m_Target)
 		{
 			float gap = vector.Distance(Flat(m_Target.GetPosition()), Flat(pos));
-			if (gap < REACH && !m_Blocker && CanReachTarget())
+			if (gap >= REACH)
+				m_Walled = false;
+			if (gap < REACH && !m_Blocker && CanTouchTarget(dt))
 			{
 				to = Flat(m_Target.GetPosition()) - Flat(pos);
 				speed = 0;
@@ -260,7 +281,7 @@ class DFB_Brain
 	{
 		m_StepTimer -= dt;
 		DFB_Nav nav = m_Inst.m_Nav;
-		if (!nav || vector.Distance(Flat(here), Flat(aim)) < 1.6 || m_Area >= m_Inst.m_Layout.m_Areas.Count())
+		if (!nav || (vector.Distance(Flat(here), Flat(aim)) < 1.6 && !m_Walled) || m_Area >= m_Inst.m_Layout.m_Areas.Count())
 			return aim;
 		if (m_Inst.Area(m_Area).IsCar())
 			return aim;
@@ -332,6 +353,16 @@ class DFB_Brain
 	{
 		if (m_Cooldown > 0)
 			return false;
+		// the game's own senses found somebody within arm's reach: that counts as noticing them
+		if (m_Mode != DFB_Mode.HUNT)
+		{
+			DayZInfectedInputController senses = m_Z.GetInputController();
+			PlayerBase near = null;
+			if (senses)
+				near = PlayerBase.Cast(senses.GetTargetEntity());
+			if (near && near.IsAlive() && vector.Distance(near.GetPosition(), m_Z.GetPosition()) < REACH && CanTouch(near))
+				Hunt(near, 15);
+		}
 		EntityAI victim = m_BashTarget;
 		float gap = 1.0;
 		int pitch = 0;
@@ -341,7 +372,7 @@ class DFB_Brain
 			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker)
 				return false;
 			gap = vector.Distance(m_Target.GetPosition(), m_Z.GetPosition());
-			if (gap > REACH + 0.25 || !CanReachTarget())
+			if (gap > REACH + 0.25)
 				return false;
 			victim = m_Target;
 			pitch = m_Z.GetAttackPitch(victim);
@@ -351,6 +382,12 @@ class DFB_Brain
 		vector to = Flat(victim.GetPosition()) - Flat(m_Z.GetPosition());
 		if (Math.AbsFloat(Math.DiffAngle(to.VectorToAngles()[0], m_Z.GetOrientation()[0])) > 40)
 			return false;
+		// last, because it is the expensive question; a miss waits a moment before asking again
+		if (melee && !CanTouch(m_Target))
+		{
+			m_Cooldown = 0.25;
+			return false;
+		}
 
 		DayZInfectedAttackType at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, gap, pitch);
 		if (!at)
@@ -423,6 +460,33 @@ modded class ZombieBase
 				return true;
 		}
 		return super.ModCommandHandlerInside(pDt, pCurrentCommandID, pCurrentCommandFinished);
+	}
+
+	//! The game's own attacks know nothing about our walls. In the bunker every attack starts in DFB_Brain.TryAttack.
+	override bool ChaseAttackLogic(int pCurrentCommandID, DayZInfectedInputController pInputController, float pDt)
+	{
+		if (m_DfbBrain)
+			return false;
+		return super.ChaseAttackLogic(pCurrentCommandID, pInputController, pDt);
+	}
+
+	override bool FightAttackLogic(int pCurrentCommandID, DayZInfectedInputController pInputController, float pDt)
+	{
+		if (m_DfbBrain)
+			return false;
+		return super.FightAttackLogic(pCurrentCommandID, pInputController, pDt);
+	}
+
+	//! the swing takes a moment: whoever got behind a wall or shut a door by then is not hit
+	override bool FightLogic(int pCurrentCommandID, DayZInfectedInputController pInputController, float pDt)
+	{
+		if (m_DfbBrain && m_ActualTarget && pCurrentCommandID == DayZInfectedConstants.COMMANDID_ATTACK)
+		{
+			DayZInfectedCommandAttack swing = GetCommand_Attack();
+			if (swing && swing.WasHit() && !m_DfbBrain.CanTouch(m_ActualTarget))
+				m_ActualTarget = null;
+		}
+		return super.FightLogic(pCurrentCommandID, pInputController, pDt);
 	}
 
 	// clients pick growls and screams from the synced mind state

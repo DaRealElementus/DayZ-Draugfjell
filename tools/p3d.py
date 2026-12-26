@@ -165,8 +165,11 @@ class Model:
     def solid(self, a, b, tex, mat, scale=2.0, pen=PEN_CONCRETE, sels=(), skip='', view=True):
         self.v.box(a, b, tex, mat, scale, sels, skip); self.hull(a, b, pen, sels, view)
 
-    def hull(self, a, b, pen=PEN_CONCRETE, sels=(), view=True, top=None):
-        self.g.comp_box(a, b, '', sels, top); self.f.comp_box(a, b, pen, sels, top)
+    def hull(self, a, b, pen=PEN_CONCRETE, sels=(), view=True, top=None, fire=True, solid=True):
+        """fire=False: stops people but not bullets (railings, bars). solid=False: the other way round."""
+        if solid: self.g.comp_box(a, b, '', sels, top)
+        if fire: self.f.comp_box(a, b, pen, sels, top)
+        if not (fire and solid): return
         if view: self.w.comp_box(a, b, '', sels, top)
 
     def road(self, x0, z0, x1, z1, y=0.0):

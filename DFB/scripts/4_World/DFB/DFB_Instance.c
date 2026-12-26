@@ -3,6 +3,30 @@ class DFB_Util
 	static const int FLAGS_STATIC = ECE_SETUP | ECE_UPDATEPATHGRAPH | ECE_CREATEPHYSICS | ECE_NOLIFETIME;
 	static const int FLAGS_ITEM = ECE_KEEPHEIGHT | ECE_NOSURFACEALIGN | ECE_CREATEPHYSICS;
 
+	//! is a part of the bunker between the chests of these two?
+	static bool Blocked(EntityAI from, EntityAI to)
+	{
+		vector a = from.GetPosition() + "0 1.2 0";
+		vector b = to.GetPosition() + "0 1.2 0";
+		vector hitPos;
+		vector hitDir;
+		int part;
+		set<Object> hits = new set<Object>;
+		if (!DayZPhysics.RaycastRV(a, b, hitPos, hitDir, part, hits, null, from, false, false, ObjIntersectGeom, 0, CollisionFlags.ALLOBJECTS))
+			return false;
+		for (int i = 0; i < hits.Count(); i++)
+		{
+			Object thing = hits.Get(i);
+			if (!thing || thing == from || thing == to || thing.IsMan() || thing.IsDayZCreature() || ItemBase.Cast(thing))
+				continue;
+			string kind = thing.GetType();
+			kind.ToLower();
+			if (kind.IndexOf("dfb_") == 0)
+				return true;
+		}
+		return false;
+	}
+
 	//! new item into the inventory, or at the feet when it does not fit
 	static void GiveOrDrop(PlayerBase player, string type)
 	{
@@ -265,6 +289,17 @@ class DFB_Instance
 		p[0] = Math.Clamp(p[0], a.m_X0 + mx, a.m_X1 - mx);
 		p[2] = Math.Clamp(p[2], a.m_Z0 + mz, a.m_Z1 - mz);
 		return p;
+	}
+
+	//! whatever fell down the turbine pit comes back up in front of the walkway
+	void OutOfPit(EntityAI e)
+	{
+		vector p = ToLocal(e.GetPosition());
+		if (p[1] > DFB_LayoutData.PIT_Y - 0.6 || p[1] < DFB_LayoutData.PIT_Y - 9)
+			return;
+		if (p[0] < DFB_LayoutData.PIT_X0 || p[0] > DFB_LayoutData.PIT_X1 || p[2] < DFB_LayoutData.PIT_Z0 || p[2] > DFB_LayoutData.PIT_Z1)
+			return;
+		e.SetPosition(ToWorld(Vector((DFB_LayoutData.PIT_X0 + DFB_LayoutData.PIT_X1) * 0.5, DFB_LayoutData.PIT_Y + 0.1, DFB_LayoutData.PIT_Z1 + 0.8)));
 	}
 
 	//! no wall and no closed door between two spots that are close together

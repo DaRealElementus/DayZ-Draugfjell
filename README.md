@@ -49,7 +49,8 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 
 Every step is something you do with an item or a machine. The numbers are on the floor plan.
 
-1. **Turbine.** Find the shaft and the blades, combine them, seat the rotor in the turbine (hold the rotor, use the machine).
+1. **Turbine.** Find the shaft and the blades, combine them, seat the rotor in the turbine: it stands
+   upright in a pit, its head is at the end of the railed walkway (hold the rotor, use the machine).
    One running generator feeds one room. The **ignition coil** (workshop generator) and the **cable spool** (storage generator) bring that to two and three. Three is the limit.
 2. **Switchboard** in the power station: choose which rooms get power. Powered doors cannot be broken. Packs of zombies go for the generators; repair them with a lug wrench or a hammer.
 3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
@@ -116,6 +117,7 @@ to the path of a complete survivor model that you have the right to use, and pac
 ```
 python3 tools/build_assets.py            # models, textures, sounds, config.cpp, layout script
 python3 tools/test_paths.py              # do the zombies get everywhere?
+python3 tools/test_shots.py              # does anything invisible stop a bullet?
 python3 tools/check_scripts.py <vanilla scripts folder> <file with vanilla classnames>
 ```
 

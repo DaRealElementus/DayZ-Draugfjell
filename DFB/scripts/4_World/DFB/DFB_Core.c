@@ -483,6 +483,11 @@ class DFB_Core
 
 	protected void TickPlayers()
 	{
+		foreach (DFB_QuestItem dropped : DFB_QuestItem.s_All)
+		{
+			if (dropped && !dropped.GetHierarchyParent())
+				m_Bunker.OutOfPit(dropped);
+		}
 		array<Man> men = new array<Man>;
 		g_Game.GetPlayers(men);
 		m_All.Clear();
@@ -497,6 +502,7 @@ class DFB_Core
 			if (!p.IsAlive())
 				continue;
 			m_Gear.Remember(p);
+			m_Bunker.OutOfPit(p);
 			vector pos = p.GetPosition();
 			if (m_Bunker.AreaAt(pos) >= 0)
 			{
@@ -1323,6 +1329,8 @@ class DFB_Core
 				continue;
 			vector to = p.GetPosition() - from.GetPosition();
 			if (to.Length() > range || vector.Dot(to.Normalized(), from.GetDirection()) < 0.2)
+				continue;
+			if (from.m_DfbBrain && !from.m_DfbBrain.CanTouch(p))
 				continue;
 			p.DecreaseHealth("", "Health", damage);
 			p.DecreaseHealth("", "Shock", damage);
