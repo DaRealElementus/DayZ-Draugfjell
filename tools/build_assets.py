@@ -186,7 +186,7 @@ def config(cfg):
     for c, f, sel, k, *_ in cfg:
         if c.startswith('Area_'): cls('DFB_'+c, 'DFB_AreaBase', ['scope = 1;', MDL(f)])
         elif c.startswith('Set_'): cls('DFB_'+c, 'DFB_SetBase', ['scope = 1;', MDL(f)])
-        elif k == 'flesh': cls('DFB_'+c, 'HouseNoDestruct', ['scope = 1;', MDL(f)])
+        elif k == 'flesh': cls('DFB_'+c, 'HouseNoDestruct', ['scope = 1;', MDL(f), *LIT('glow', 'flesh')])
         elif k in ('door', 'tramdoor'):
             snd = 'doorMetalSlideBig' if 0 else 'doorMetalSmall'
             cls('DFB_'+c, 'DFB_Struct', ['scope = 1;', 'displayName = "%s";' % ('Blast door' if k == 'door' else 'Tram door'), MDL(f), *LIT('led'), 'class Doors', '{', '\tclass Door1', '\t{', '\t\tdisplayName = "door";', '\t\tcomponent = "door1";', '\t\tsoundPos = "door1_action";', '\t\tanimPeriod = 1.2;', '\t\tinitPhase = 0;', '\t\tinitOpened = 0;', *['\t\tsound%s = "%s%s";' % (a, snd, b) for a, b in (('Open', 'Open'), ('Close', 'Close'), ('Locked', 'Rattle'), ('OpenABit', 'OpenABit'))], '\t};', '};'])

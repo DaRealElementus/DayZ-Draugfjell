@@ -61,6 +61,22 @@ class DFB_FireLight extends PointLightBase
 	}
 }
 
+//! the Growth from inside, driven by DFB_Hulk.OnShudder
+class DFB_HeatLight extends PointLightBase
+{
+	void DFB_HeatLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(14);
+		SetBrightnessTo(0.1);
+		SetAmbientColor(1, 0.16, 0.05);
+		SetDiffuseColor(1, 0.16, 0.05);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		SetFadeOutTime(0.4);
+	}
+}
+
 class DFB_SkyLight extends PointLightBase
 {
 	void DFB_SkyLight()

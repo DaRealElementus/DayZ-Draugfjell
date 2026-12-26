@@ -1274,16 +1274,25 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_flesha.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
 	};
 	class DFB_FleshB: HouseNoDestruct
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_fleshb.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
 	};
 	class DFB_FleshC: HouseNoDestruct
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_fleshc.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
 	};
 	class DFB_Commander: DFB_Struct
 	{

@@ -7,6 +7,7 @@ class DFB_Body
 	static const int LIT = 4;
 	static const int SWIM = 8;
 	static const int TANK = 16;
+	static const int FILM = 32;
 
 	// client side copy of the own body, drawn by DFB_Hud
 	static int s_Flags;
@@ -356,6 +357,8 @@ class DFB_Senses
 			flags |= DFB_Body.SWIM;
 		if (tanks.Count() > 0)
 			flags |= DFB_Body.TANK;
+		if (DFB_Film.IsOn())
+			flags |= DFB_Body.FILM;
 		p.m_DfbSendTimer -= dt;
 		if (flags != p.m_DfbFlags || (p.m_DfbSendTimer <= 0 && (deep || p.m_DfbLung < 1)) || p.m_DfbSendTimer < -5)
 		{

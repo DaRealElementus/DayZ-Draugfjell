@@ -128,6 +128,8 @@ class DFB_Director
 	//! a group that comes running from the rooms around `area`
 	void Surge(int area, int count)
 	{
+		if (DFB_Film.IsOn())
+			return;
 		array<int> from = new array<int>;
 		int i;
 		for (i = 0; i < m_Inst.m_Layout.m_Areas.Count(); i++)
@@ -177,7 +179,7 @@ class DFB_Director
 		vector w = m_Inst.ToWorld(lpos);
 		foreach (PlayerBase p : m_Players)
 		{
-			if (!p || !p.IsAlive())
+			if (!p || !p.IsAlive() || p.m_DfbGhost)
 				continue;
 			float d = vector.Distance(p.GetPosition(), w);
 			if (d < bestD)
@@ -233,6 +235,10 @@ class DFB_Director
 
 	protected bool MayHunt(DFB_Brain hunter, PlayerBase prey)
 	{
+		if (prey.m_DfbGhost)
+			return false;
+		if (DFB_Film.IsOn())
+			return true;
 		int limit = HunterLimit();
 		if (limit <= 0 || (hunter.m_Mode == DFB_Mode.HUNT && hunter.m_Target == prey))
 			return true;
@@ -332,7 +338,7 @@ class DFB_Director
 		PlayerBase best;
 		foreach (PlayerBase p : m_Players)
 		{
-			if (!p || !p.IsAlive())
+			if (!p || !p.IsAlive() || p.m_DfbGhost)
 				continue;
 			float d = vector.Distance(p.GetPosition(), zp);
 			if (d > DFB_Config.Get().detectRange * 2.1 || d > bestD)
@@ -415,7 +421,7 @@ class DFB_Director
 				m_Count.Set(b.m_Area, m_Count.Get(b.m_Area) + 1);
 		}
 
-		if (!m_Crowd)
+		if (!m_Crowd || DFB_Film.IsOn())
 			return;
 		foreach (int cleared : bled)
 		{

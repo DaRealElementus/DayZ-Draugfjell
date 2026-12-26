@@ -451,7 +451,7 @@ def singles(save):
     m = Model(mass=20000)          # surface hatch: concrete portal dug into the slope
     for a, b in (((-2.6, -4, -3), (-1.5, 3.2, 1.5)), ((1.5, -4, -3), (2.6, 3.2, 1.5)), ((-1.5, 2.7, -3), (1.5, 3.2, 1.5)), ((-1.5, -4, -3), (1.5, 0, 1.5))): box(m, a, b, 'wall_b', .06, hull=True, pen=PEN_CONCRETE)
     box(m, (-1.5, 0, -.3), (1.5, 2.7, 0), 'steel', .02, hull=True); m.road(-1.5, 0, 1.5, 1.5); box(m, (-1.4, 1.2, 0), (1.4, 1.55, .02), 'hazard', .005); cyl(m, (0, 1.0, 0), .3, .1, 'z', 'plate', 20); led(m, (-.2, 2.45, 0), (.2, 2.55, .02)); save(m, 'Hatch', ['glow'])
-    for i, r in enumerate(((.42, .36, .34), (.3, .26, .28), (.2, .3, .2))): m = Model(); m.v.blob((0, 0, 0), r, *fl, seed=40+i, n=20, m=14, rough=.4); save(m, 'Flesh%s' % 'ABC'[i], [], 'flesh')
+    for i, r in enumerate(((.42, .36, .34), (.3, .26, .28), (.2, .3, .2))): m = Model(); m.v.blob((0, 0, 0), r, *fl, seed=40+i, n=20, m=14, rough=.4, sels=('glow',)); save(m, 'Flesh%s' % 'ABC'[i], ['glow'], 'flesh')
     # ---- garrison, dive dock
     def bottle(m, x, y, z, h=.62, r=.09, t='yellow'): cyl(m, (x, y, z), r, h, 'y', t, 18); m.v.blob((x, y+h, z), (r, r*.7, r), *tx(t), seed=1, n=14, m=8, rough=0); cyl(m, (x, y+h+.05, z), .022, .06, 'y', 'steel', 8)
     m = Model(); box(m, (-1.0, 0, 0), (1.0, .8, .7), 'metal', .03, hull=True); box(m, (-.95, .8, 0), (.95, 1.35, .3), 'plate', .02, hull=True); m.v.box((-.85, .9, .3), (-.1, 1.28, .31), *tx('screen'), scale=0, sels=('glow',)); cyl(m, (.5, .8, .5), .12, .05, 'y', 'hazard', 18); cyl(m, (.5, .85, .5), .025, .03, 'y', 'steel', 8); [cyl(m, (.1+(k % 5)*.16, 1.0+(k//5)*.16, .3), .03, .03, 'z', ('rust', 'yellow', 'canvas')[k % 3], 8) for k in range(10)]; decal(m, (0, .4, .701), (0, 0, 1), .5, 2); save(m, 'Commander', ['glow'])

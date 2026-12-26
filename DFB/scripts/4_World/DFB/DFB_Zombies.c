@@ -32,6 +32,8 @@ class DFB_Brain
 	float m_DeafUntil;		// just appeared: has not heard the fight it appeared in
 	bool m_Fixed;			// intro horde: never gives up, never wanders
 	bool m_Keen;			// needs no eyes: the Growth
+	bool m_Still;			// film: stands where it was put, until it notices somebody
+	bool m_Frozen;			// film: notices nobody until the cue
 	bool m_Stay;			// placed by the quest: never cleaned up, keeps to its rooms
 	protected float m_SeenAt;
 	protected vector m_LastSeen;	// local, where the prey was noticed last
@@ -75,6 +77,8 @@ class DFB_Brain
 
 	void Hunt(PlayerBase player, float memory)
 	{
+		if (m_Frozen)
+			return;
 		m_Target = player;
 		m_Mode = DFB_Mode.HUNT;
 		m_Memory = memory;
@@ -217,7 +221,10 @@ class DFB_Brain
 	//! rooms and doors first, then whatever stands in the way inside the room: huts, fences, bars, the side of a tram
 	bool CanTouch(EntityAI victim)
 	{
-		if (!victim)
+		if (!victim || m_Frozen)
+			return false;
+		PlayerBase someone = PlayerBase.Cast(victim);
+		if (someone && someone.m_DfbGhost)
 			return false;
 		vector theirs = m_Inst.ToLocal(victim.GetPosition());
 		vector mine = m_Inst.ToLocal(m_Z.GetPosition());
@@ -246,7 +253,7 @@ class DFB_Brain
 			return;
 		}
 
-		if (m_Mode == DFB_Mode.WANDER && m_Pause > 0)
+		if (m_Mode == DFB_Mode.WANDER && (m_Pause > 0 || m_Still))
 		{
 			m_Pause -= dt;
 			ctrl.OverrideMovementSpeed(true, 0);
@@ -588,7 +595,14 @@ class DFB_ProtoZombie extends ZombieMaleBase
 //! the thing in the last lab: a farmer-sized frame buried in moving flesh
 class DFB_Hulk extends ZombieMaleBase
 {
+	static ref array<DFB_Hulk> s_Seen = new array<DFB_Hulk>;		// client
+	static const float SHUDDER = 3;		// seconds, about as long as the roar
+
 	protected ref array<Object> m_Lumps;
+	protected ref array<vector> m_LumpOri = new array<vector>;
+	protected ScriptedLightBase m_Heat;
+	protected float m_Shudder;
+	protected bool m_Lit;
 	protected bool m_Slammed;
 
 	void DFB_Hulk()
@@ -599,6 +613,12 @@ class DFB_Hulk extends ZombieMaleBase
 
 	void ~DFB_Hulk()
 	{
+		if (s_Seen)
+			s_Seen.RemoveItem(this);
+		if (g_Game && m_Shudder > 0)
+			g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.OnShudder);
+		if (m_Heat && g_Game)
+			m_Heat.Destroy();
 		if (!m_Lumps || !g_Game)
 			return;
 		foreach (Object lump : m_Lumps)
@@ -613,6 +633,7 @@ class DFB_Hulk extends ZombieMaleBase
 		super.DeferredInit();
 		if (g_Game.IsDedicatedServer())
 			return;
+		s_Seen.Insert(this);
 		m_Lumps = new array<Object>;
 		AddLump("DFB_FleshA", "Spine3", "0 0.05 0.05", "0 0 0");
 		AddLump("DFB_FleshB", "Spine", "0 0 0.12", "40 10 0");
@@ -635,6 +656,79 @@ class DFB_Hulk extends ZombieMaleBase
 		AddChild(lump, pivot);
 		lump.Update();
 		m_Lumps.Insert(lump);
+		m_LumpOri.Insert(ori);
+	}
+
+	//! client: the roar came from here
+	static void ShudderAt(vector where, PlayerBase player)
+	{
+		foreach (DFB_Hulk hulk : s_Seen)
+		{
+			if (hulk && hulk.IsAlive() && vector.Distance(hulk.GetPosition(), where) < 6)
+				hulk.Shudder(player);
+		}
+	}
+
+	void Shudder(PlayerBase player)
+	{
+		if (m_Shudder <= 0)
+			g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Insert(this.OnShudder);
+		m_Shudder = SHUDDER;
+		if (!m_Heat)
+			m_Heat = ScriptedLightBase.CreateLight(DFB_HeatLight, GetPosition() + "0 1.4 0");
+		if (player && player.GetCurrentCamera() && vector.Distance(player.GetPosition(), GetPosition()) < 25)
+			player.GetCurrentCamera().SpawnCameraShake(1.1, 2, 6, 1.6);
+	}
+
+	//! the flesh swells, twitches and burns from inside, strongest in the middle of the roar
+	protected void OnShudder(float dt)
+	{
+		m_Shudder -= dt;
+		float part = Math.Clamp(1 - m_Shudder / SHUDDER, 0, 1);
+		float force = Math.Sin(part * Math.PI);
+		if (!IsAlive())
+			m_Shudder = 0;
+		bool lit = m_Shudder > 0 && Math.RandomFloat01() < 0.35 + force;
+		for (int i = 0; i < m_Lumps.Count(); i++)
+		{
+			Object lump = m_Lumps.Get(i);
+			if (!lump)
+				continue;
+			vector ori = m_LumpOri.Get(i);
+			float size = 1;
+			if (m_Shudder > 0)
+			{
+				ori = ori + Vector(Math.RandomFloat(-16, 16) * force, Math.RandomFloat(-16, 16) * force, Math.RandomFloat(-16, 16) * force);
+				size = 1 + force * Math.RandomFloat(0.05, 0.3);
+			}
+			lump.SetYawPitchRoll(ori);
+			lump.SetScale(size);
+			if (lit != m_Lit)
+			{
+				EntityAI skin = EntityAI.Cast(lump);
+				if (skin)
+					skin.SetObjectMaterial(0, HeatMaterial(lit));
+			}
+		}
+		m_Lit = lit;
+		if (m_Heat)
+		{
+			m_Heat.SetPosition(GetPosition() + "0 1.4 0");
+			m_Heat.SetBrightnessTo(5 * force * Math.RandomFloat(0.6, 1));
+		}
+		if (m_Shudder > 0)
+			return;
+		if (m_Heat)
+			m_Heat.Destroy();
+		m_Heat = null;
+		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.OnShudder);
+	}
+
+	protected string HeatMaterial(bool lit)
+	{
+		if (lit)
+			return "DFB\\data\\dfb_flesh_on.rvmat";
+		return "DFB\\data\\dfb_flesh.rvmat";
 	}
 
 	override float DfbBashPower()

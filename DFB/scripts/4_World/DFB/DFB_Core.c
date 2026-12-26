@@ -29,6 +29,7 @@ class DFB_Core
 	ref DFB_Surface m_Surface;
 	ref DFB_Disaster m_Disaster;
 	ref DFB_Senses m_Senses;
+	ref DFB_Film m_Film;
 	ref DFB_Gear m_Gear = new DFB_Gear();
 	ref array<ref DFB_Intro> m_Intros = new array<ref DFB_Intro>;
 	DFB_Hatch m_Hatch;
@@ -114,6 +115,7 @@ class DFB_Core
 		m_Bunker.Build();
 		m_Director = new DFB_Director(m_Bunker, true);
 		m_Senses = new DFB_Senses(m_Bunker, m_Director);
+		m_Film = new DFB_Film(this);
 		m_Loot = new DFB_LootSpawner(m_Bunker);
 		m_Surface = new DFB_Surface();
 		m_Disaster = new DFB_Disaster(this, m_Bunker);
@@ -193,6 +195,7 @@ class DFB_Core
 		TickStations(step);
 		TickRide(step);
 		m_Disaster.TickFlight(step);
+		m_Film.Tick(step);
 
 		m_Slow += step;
 		if (m_Slow < 1)
@@ -211,12 +214,15 @@ class DFB_Core
 		m_Loot.Tick(m_Inside);
 		m_Surface.Tick(sec, m_Outside);
 		TickCorpses();
-		TickBoss();
-		TickGarrison();
-		TickReset(sec);
+		if (!DFB_Film.IsOn())
+		{
+			TickBoss();
+			TickGarrison();
+			TickReset(sec);
+		}
 
 		m_ItemTimer += sec;
-		if (m_ItemTimer > 20)
+		if (m_ItemTimer > 20 && !DFB_Film.IsOn())
 		{
 			m_ItemTimer = 0;
 			CheckItems();
@@ -229,6 +235,9 @@ class DFB_Core
 	void Save()
 	{
 		m_SaveTimer = 0;
+		// a film scene is not the players' progress
+		if (DFB_Film.IsOn())
+			return;
 		string err;
 		JsonFileLoader<DFB_StateData>.SaveFile(DFB_Const.FILE_STATE, m_State, err);
 	}
@@ -250,6 +259,8 @@ class DFB_Core
 
 	void TellAll(string text)
 	{
+		if (DFB_Film.IsOn())
+			return;
 		foreach (PlayerBase p : m_Inside)
 			DFB_Util.Tell(p, text);
 	}
@@ -283,12 +294,12 @@ class DFB_Core
 	protected void TickVoices()
 	{
 		float now = g_Game.GetTickTime();
-		if (m_Hulk && m_Hulk.IsAlive() && now > m_NextRoar)
+		if (m_Hulk && m_Hulk.IsAlive() && now > m_NextRoar && !m_Film.IsWaiting())
 		{
 			m_NextRoar = now + Math.RandomFloat(11, 19);
 			VoiceAt(DFB_Cue.ROAR, m_Hulk.GetPosition() + "0 1.8 0", 110);
 		}
-		if (now < m_NextScream || m_Inside.Count() == 0)
+		if (now < m_NextScream || m_Inside.Count() == 0 || m_Film.IsWaiting())
 			return;
 		PlayerBase prey = m_Inside.GetRandomElement();
 		if (!prey)
@@ -1699,6 +1710,53 @@ class DFB_Core
 		m_State.EnsureArrays();
 		DFB_QuestItem.DeleteAll();
 		m_Missing.Clear();
+		ClearStage();
+		m_Loot.RefillAll();
+		ApplyStage();
+		Save();
+		TellAll("The bunker groans. Everything is dark again.");
+	}
+
+	//! film: the bunker as `state` says, with nobody in it
+	void ShowState(DFB_StateData state)
+	{
+		m_State = state;
+		ClearStage();
+		m_Director.Clear();
+		ApplyStage();
+	}
+
+	void LoadState()
+	{
+		string err;
+		DFB_StateData state = new DFB_StateData();
+		if (FileExist(DFB_Const.FILE_STATE))
+			JsonFileLoader<DFB_StateData>.LoadFile(DFB_Const.FILE_STATE, state, err);
+		state.EnsureArrays();
+		ShowState(state);
+	}
+
+	void PowerUp(int room)
+	{
+		if (m_State.poweredRooms.Find(room) < 0)
+			m_State.poweredRooms.Insert(room);
+		Refresh();
+	}
+
+	void FilmHulk(ZombieBase hulk)
+	{
+		m_Hulk = hulk;
+		m_NextRoar = g_Game.GetTickTime() + 100000;		// until RoarNow
+	}
+
+	void RoarNow()
+	{
+		m_NextRoar = 0;
+	}
+
+	//! machines, doors and creatures of the quest back to the start
+	protected void ClearStage()
+	{
 		m_Disaster.Reset();
 		if (m_Hulk)
 			g_Game.ObjectDelete(m_Hulk);
@@ -1717,10 +1775,6 @@ class DFB_Core
 		}
 		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
 			door.Restore();
-		m_Loot.RefillAll();
-		ApplyStage();
-		Save();
-		TellAll("The bunker groans. Everything is dark again.");
 	}
 
 	// ------------------------------------------------------------------ quest items
@@ -2002,6 +2056,8 @@ class DFB_Core
 			cmd = words.Get(1);
 		if (words.Count() > 2)
 			arg = words.Get(2);
+		if (m_Film.Command(player, cmd, arg))
+			return;
 		switch (cmd)
 		{
 			case "tp":

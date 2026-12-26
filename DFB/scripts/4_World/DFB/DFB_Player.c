@@ -6,6 +6,7 @@ modded class PlayerBase
 	bool m_DfbWinded;		// ran out, the key has to come up first
 	bool m_DfbLit = true;
 	bool m_DfbTorch;
+	bool m_DfbGhost;		// film: the infected do not know this player exists
 	float m_DfbLung = 1;
 	float m_DfbCold;
 	float m_DfbAirDebt;

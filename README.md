@@ -49,6 +49,8 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 | Holding B shows a bar, and the drowned cave turns the view blue below the water | `DFB_Hud.c`, `DFB_Senses.c` |
 | The tram takes you to the other stop | `!bunker power`, then switch on Tram Line in the power station |
 
+Filming: `!bunker shot`, `!bunker action` and `!bunker cut` set up scenes for a trailer, see [docs/TRAILER.md](docs/TRAILER.md).
+
 ## The quest
 
 Every step is something you do with an item or a machine. The numbers are on the floor plan.

@@ -106,6 +106,15 @@ modded class MissionGameplay
 		bool holding = (flags & DFB_Body.HOLDING) != 0;
 		if (m_DfbMurk)
 			m_DfbMurk.Show(deep);
+		// nothing of the mod on the screen while a trailer is shot
+		if ((flags & DFB_Body.FILM) != 0)
+		{
+			DfbBar(m_DfbLung, m_DfbLungBack, false, 0);
+			DfbBar(m_DfbAir, m_DfbAirBack, false, 0);
+			if (m_DfbNote)
+				m_DfbNote.Show(false);
+			return;
+		}
 		DfbBar(m_DfbLung, m_DfbLungBack, holding || DFB_Body.s_Lung < 0.99, DFB_Body.s_Lung);
 		DfbBar(m_DfbAir, m_DfbAirBack, deep && (flags & DFB_Body.TANK) != 0, DFB_Body.s_Air / 100);
 		if (!m_DfbNote)

@@ -85,6 +85,8 @@ class DFB_Cue
 			EffectSound voice = SEffectManager.PlaySound(setName, where);
 			if (voice)
 				voice.SetAutodestroy(true);
+			if (id == ROAR)
+				DFB_Hulk.ShudderAt(where, player);
 			return;
 		}
 		float now = g_Game.GetTickTime();
