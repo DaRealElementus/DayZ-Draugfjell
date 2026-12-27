@@ -126,7 +126,8 @@ class DFB_Brain
 				return;
 			}
 			int targetArea = m_Inst.AreaAt(m_Target.GetPosition());
-			if (targetArea < 0)
+			// gone, or taken away by the tram
+			if (targetArea < 0 || (m_Area >= 0 && m_Inst.m_Layout.RouteLength(m_Area, targetArea) > 99999))
 			{
 				m_Target = null;
 				PickWander();
@@ -179,7 +180,7 @@ class DFB_Brain
 		m_Memory = Math.RandomFloat(15, 40);
 		m_Pause = Math.RandomFloat(0, 9);
 		m_GoalArea = m_Area;
-		if (m_Area < 0)
+		if (m_Area < 0 || m_Inst.Area(m_Area).m_Portals.Count() == 0)
 			return;
 		// drift into a neighbouring hallway now and then
 		DFB_AreaDef here = m_Inst.Area(m_Area);

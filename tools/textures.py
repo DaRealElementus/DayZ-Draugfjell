@@ -33,7 +33,7 @@ SCANS = {
 }
 PAINTED = {'screen': 1, 'lamp': 1, 'signs': 1, 'board': 1, 'bone': 1, 'hide': 1, 'crawl': 1, 'sac': 1, 'void': 1}
 SCALE = {k: v[2] for k, v in SCANS.items()}; SCALE.update(screen=1, lamp=1, signs=1, board=1, bone=.25, hide=.5, crawl=.4, sac=.1, void=1)
-SIGNS = ['HEARTH', 'WORKS', 'CITADEL', 'LABS  -  SEALED', '< COMMONS   TRAM >', 'WATER IS LIFE', 'LIGHTS OUT 22:00', 'WE KEEP THE FIRE', 'POWER STATION', 'TURBINE HALL', 'MIND THE GAP', 'DEEP LEVEL 0', 'RATION HALL', 'INFIRMARY', 'ARMORY', 'NO OPEN FLAME']
+SIGNS = ['HEARTH', 'WORKS', 'CITADEL', 'LABS  -  SEALED', '< COMMONS   TRAM >', 'WATER IS LIFE', 'LIGHTS OUT 22:00', 'WE KEEP THE FIRE', 'POWER STATION', 'TURBINE HALL', 'MIND THE GAP', 'DEEP LEVEL 0', 'RATION HALL', 'INFIRMARY', 'ARMORY', 'OLD MINE']
 
 
 def fetch():
@@ -126,7 +126,7 @@ def signs(n=1024):
     """atlas: 2 columns x 8 rows of enamel plates"""
     im = Image.new('RGB', (n, n)); d = ImageDraw.Draw(im); w, h = n//2, n//8
     for i, t in enumerate(SIGNS):
-        x, y = i % 2*w, i//2*h; bg, fg = ((24, 66, 52), (222, 218, 200)) if i < 4 or i in (4, 10) else ((196, 188, 166), (40, 36, 32)) if i % 3 else ((108, 28, 22), (226, 216, 196))
+        x, y = i % 2*w, i//2*h; bg, fg = ((24, 66, 52), (222, 218, 200)) if i < 4 or i in (4, 10, 15) else ((196, 188, 166), (40, 36, 32)) if i % 3 else ((108, 28, 22), (226, 216, 196))
         d.rectangle([x, y, x+w, y+h], fill=bg); d.rectangle([x+7, y+7, x+w-8, y+h-8], outline=fg, width=3)
         s = 72
         while d.textlength(t, font=font(s)) > w-50: s -= 2
@@ -139,7 +139,7 @@ def signs(n=1024):
 def screen(n=512):
     yy = np.mgrid[:n, :n][0]; s = np.zeros((n, n, 3)); s[...] = (5, 16, 12); s[yy % 4 < 2] = (2, 8, 6)
     im = Image.fromarray(s.astype('uint8')); d = ImageDraw.Draw(im); ft = font(23)
-    for i, t in enumerate(['DRAUGFJELL  DEEP LEVEL 0', 'LOCKDOWN ........ ACTIVE', 'CONTAINMENT ..... FAILED', 'GRID ............ 3 LINES MAX', 'LAB SEAL ........ HOLDING', 'TRAM ............ NO POWER', 'RESIDENTS ....... 0 / 412', '', '> _']):
+    for i, t in enumerate(['DRAUGFJELL  DEEP LEVEL 0', 'LOCKDOWN ........ ACTIVE', 'CONTAINMENT ..... FAILED', 'GRID ............ 3 LINES MAX', 'LAB SEAL ........ HOLDING', 'TRAM ............ RUNNING', 'RESIDENTS ....... 0 / 412', '', '> _']):
         d.text((24, 30+i*50), t, fill=(70, 230, 140), font=ft)
     a = np.asarray(im).astype(np.float32); return a+np.asarray(im.filter(ImageFilter.GaussianBlur(6))).astype(np.float32)*.8
 

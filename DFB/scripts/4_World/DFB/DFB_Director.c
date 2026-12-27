@@ -607,7 +607,7 @@ class DFB_Director
 		array<float> dist = new array<float>;
 		array<int> here = new array<int>;
 		foreach (PlayerBase p : m_Players)
-			here.Insert(m_Inst.AreaAt(p.GetPosition()));
+			here.Insert(DFB_Core.Get().m_Tram.Seat(m_Inst.AreaAt(p.GetPosition())));
 
 		int i;
 		for (i = 0; i < m_Count.Count(); i++)
@@ -669,6 +669,9 @@ class DFB_Director
 			if (def.IsCar() || (def.m_Room != DFB_Room.HALL && def.m_Room != DFB_Room.COMMON && def.m_Room != DFB_Room.TRAM && (def.m_Room != DFB_Room.ARMORY || def.m_Tier != 5)))
 				continue;
 			if (dist.Get(area) > cfg.crowdRange)
+				continue;
+			// nobody waits right behind the gate when the tram comes in
+			if (def.m_Room == DFB_Room.TRAM && def.m_Tier == 0)
 				continue;
 
 			bool narrow = Math.Min(def.m_X1 - def.m_X0, def.m_Z1 - def.m_Z0) < 4;

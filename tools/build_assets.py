@@ -64,7 +64,9 @@ def navgrid():
                     if x0-r < cx < x1+r and z0-r < cz < z1+r and g[j][i]:
                         f = L.floor_y(fl[(i, j)], cx, cz)
                         if y1 > f+.35 and y0 < f+1.6: g[j][i] = 0
-    for n, a in L.AREAS.items(): block(shell(n, L.AREAS, L.PORTALS, L.WINDOWS, L.CUTS), ((a[0]+a[2])/2, 0, (a[1]+a[3])/2), 0, .27, L.FLOOR[n])
+    for n, a in L.AREAS.items():
+        if n == 'car0': continue        # far below
+        block(shell(n, L.AREAS, L.PORTALS, L.WINDOWS, L.CUTS), ((a[0]+a[2])/2, 0, (a[1]+a[3])/2), 0, .27, L.FLOOR[n])
     for x0, z0, x1, z1, _, w in L.PITS.values():
         for j in range(int((z0-Z0)/CELL), int((z1-Z0)/CELL)):
             for i in range(int((x0-X0)/CELL), int((x1-X0)/CELL)):
@@ -85,11 +87,16 @@ def navgrid():
 
 def reachable(nav):
     X0, Z0, W, H, g, fl = nav; at = lambda x, z: (int((x-X0)/CELL), int((z-Z0)/CELL)); s = at(*L.START[0][1:]); seen = {s}; st = [s]; assert g[s[1]][s[0]], 'start is blocked'
-    while st:
+    def flood():
+      while st:
         i, j = st.pop()
         for d, e in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             q = (i+d, j+e)
             if 0 <= q[0] < W and 0 <= q[1] < H and g[q[1]][q[0]] and q not in seen: seen.add(q); st.append(q)
+    flood()
+    for p in L.LONELY:          # on foot nobody gets there, by tram everybody
+        a = L.AREAS[p]; assert not any(fl[q][0] != 't' and fl[q] == p for q in seen), 'a way round the tram to '+p
+        s = next(at(x+.5, 84.6) for x in range(int(a[0])+1, int(a[2])) if g[at(x+.5, 84.6)[1]][at(x+.5, 84.6)[0]]); seen.add(s); st.append(s); flood()
     bad = [n for n in L.AREAS if n not in L.CARS and not any(fl[q] == n for q in seen)]+['start %s %s' % q[1:] for q in L.START if at(*q[1:]) not in seen]
     for m, a, x, z, yaw, k, i in L.STATIONS:
         if k == 'TRAM': continue
@@ -184,7 +191,7 @@ def config(cfg):
     def cls(n, parent, body): o.extend(['\tclass %s: %s' % (n, parent), '\t{', *['\t\t'+b for b in body], '\t};'])
     for b in ('Struct', 'AreaBase', 'SetBase'): cls('DFB_'+b, 'HouseNoDestruct', ['scope = 0;', 'storageCategory = 10;'] if 0 else ['scope = 0;'])
     MDL = lambda f: 'model = "\\DFB\\models\\%s.p3d";' % f; LIT = lambda sel, t='lamp': ['hiddenSelections[] = {"%s"};' % sel, 'hiddenSelectionsTextures[] = {"DFB\\data\\dfb_%s_co.paa"};' % t, 'hiddenSelectionsMaterials[] = {"DFB\\data\\dfb_%s.rvmat"};' % t]
-    names = {'Turbine': 'Turbine', 'Generator': 'Generator', **{'Zone%d' % i: 'Grid control' for i in range(1, 12)}, **{'Gridslot%d' % i: 'Grid control' for i in (1, 2, 3, 4)}, 'Console': 'Security console', 'Centrifuge': 'Centrifuge', 'Encoder': 'Card encoder', 'Reader': 'Card reader', 'Valve': 'Containment valve', 'Incinerator': 'Incinerator', 'Locker': 'NBC locker', 'Lever': 'Exit hatch', 'Trampanel': 'Tram controls', 'Hatch': 'Bunker hatch', 'Radioset': 'Radio', 'Roofswitch': 'Helipad roof', 'Vent': 'Ventilation', 'Cask': 'Lead cask', 'Maskbox': 'Emergency masks', 'Breach': 'Rupture', 'Commander': 'Command post', 'Nvgcase': 'Night vision locker', 'Divelocker': 'Dive locker', 'Compressor': 'Air compressor', 'Floodlever': 'Flood door lever'}
+    names = {'Turbine': 'Turbine', 'Generator': 'Generator', **{'Zone%d' % i: 'Grid control' for i in range(1, 12)}, **{'Gridslot%d' % i: 'Grid control' for i in (1, 2, 3, 4)}, 'Console': 'Security console', 'Centrifuge': 'Centrifuge', 'Encoder': 'Card encoder', 'Reader': 'Card reader', 'Valve': 'Containment valve', 'Incinerator': 'Incinerator', 'Locker': 'NBC locker', 'Lever': 'Exit hatch', 'Trampanel': 'Tram controls', 'Tramcall': 'Tram call post', 'Hatch': 'Bunker hatch', 'Radioset': 'Radio', 'Roofswitch': 'Helipad roof', 'Vent': 'Ventilation', 'Cask': 'Lead cask', 'Maskbox': 'Emergency masks', 'Breach': 'Rupture', 'Commander': 'Command post', 'Nvgcase': 'Night vision locker', 'Divelocker': 'Dive locker', 'Compressor': 'Air compressor', 'Floodlever': 'Flood door lever'}
     for c, f, sel, k, *_ in cfg:
         if c.startswith('Area_'): cls('DFB_'+c, 'DFB_AreaBase', ['scope = 1;', MDL(f)])
         elif c.startswith('Set_'): cls('DFB_'+c, 'DFB_SetBase', ['scope = 1;', MDL(f)])

@@ -26,11 +26,17 @@ def floor_y(name, x, z):
     ax, a, b, ya, yb = SLOPE[name]; t = ((x if ax == 'x' else z)-a)/(b-a); return ya+(yb-ya)*min(1, max(0, t))
 
 # tram cars come first: they overlap the station track, and the first match wins when the game asks "which area is this"
-CARS = {'car1': 41, 'car2': 131, 'car3': 211}
-for n, x in CARS.items(): area(n, x-5.5, 80, x+5.5, 82.6, 2.7, TRAM, 0, 'car')
+# one tram, five stops. car0 is where its passengers are during a ride, right below the tunnel: see DFB_Tram.c
+STOPS = {'car1': 41, 'car2': 93.5, 'car3': 131, 'car4': 177, 'car5': 211}       # Hearth, Old Mine, Works, Labs, Citadel
+CARS = {'car0': 160, **STOPS}
+RAIL = 81.55                      # middle of the track
+for n, x in CARS.items(): area(n, x-5.5, RAIL-1.3, x+5.5, RAIL+1.3, 2.7, TRAM, 0, 'car', -13.5 if n == 'car0' else 0)
 # ---- tram line
-for n, a, b in (('t0', -10, 20), ('s1', 20, 60), ('t1a', 60, 85), ('t1b', 85, 110), ('s2', 110, 150), ('t2a', 150, 170), ('t2b', 170, 190), ('s3', 190, 230), ('t3', 230, 262)):
+for n, a, b in (('t0', -10, 20), ('s1', 20, 60), ('t1a', 60, 85), ('t1b', 101, 110), ('s2', 110, 150), ('t2a', 150, 169), ('t2b', 184.8, 190), ('s3', 190, 230), ('t3', 230, 262)):
     area(n, a, 80, b, 86, 5.6 if n[0] == 't' else 6.4, HALL, 0, 'tunnel', TRACK)
+# the two stops without a way in on foot: the tunnel makes room for the platform, people pass on the south side of the tram
+for n, p, a, b in (('x1', 'pm', 85, 101), ('x2', 'pl', 169, 184.8)): area(n, a, 77.2, b, 83.2, 5.6, HALL, 0, 'tunnel', TRACK); area(p, a+1, 83.2, b, 86, 3.6, TRAM, 0, 'station')
+LONELY = ('pm', 'pl')
 for n, a, b in (('p1', 22, 58), ('p2', 112, 148), ('p3', 192, 228)): area(n, a, 70, b, 80, 5.3, TRAM, 1, 'station')
 area('r1', 58, 77.2, 65, 80, 4.4, HALL, 0, 'conc', TRACK, ('x', 58.4, 62.8, 0, TRACK)); area('r2w', 105, 77.2, 112, 80, 4.4, HALL, 0, 'conc', TRACK, ('x', 107.2, 111.6, TRACK, 0))
 area('r2', 148, 77.2, 155, 80, 4.4, HALL, 0, 'conc', TRACK, ('x', 148.4, 152.8, 0, TRACK)); area('r3', 185, 77.2, 192, 80, 4.4, HALL, 0, 'conc', TRACK, ('x', 187.2, 191.6, TRACK, 0))
@@ -49,7 +55,7 @@ area('c10', 160, 36, 162.4, 58.4, 2.7); area('c11', 162.4, 36, 184, 38.4, 4.7, s
 area('c12', 184, 30, 186.4, 60, 2.7, theme='mil', y=HIGH); area('c13', 186.4, 57.6, 236, 60, 2.8, theme='mil', y=HIGH); area('c14', 208.8, 60, 211.2, 70, 4.8, theme='mil', slope=('z', 60.8, 69.2, HIGH, 0)); area('c15', 186.4, 32, 236, 34.4, 2.8, theme='mil', y=HIGH); area('c16', 233.6, 34.4, 236, 57.6, 2.7, theme='mil', y=HIGH)
 area('security', 188, 41, 206, 57.6, 4.0, SEC, 2, 'mil', HIGH); area('medical', 212, 41, 232, 57.6, 3.8, MED, 1, 'med', HIGH); area('armory', 190, 16, 208, 32, 4.0, ARM, 3, 'mil', HIGH); area('maproom', 212, 16, 230, 32, 4.0, COM, 2, 'mil', HIGH)
 # ---- LABS, across the tracks behind the blast doors
-area('r4', 181.5, 86, 184.5, 93, 4.4, HALL, 0, 'mil', TRACK, ('z', 87.4, 91.6, TRACK, 0)); area('airlock', 179, 93, 187, 99, 3.4, LAB, 0, 'lab')
+area('r4', 181.5, 86, 184.5, 93, 3.4, HALL, 0, 'mil'); area('airlock', 179, 93, 187, 99, 3.4, LAB, 0, 'lab')
 # the shaft: an open pit, and a ramp that winds down round its four sides
 area('sh_s', 158, 99, 190, 102, 7.0, HALL, 0, 'mil', -4, ('x', 162, 180.6, -4, 0)); area('sh_w', 158, 102, 161, 123, 6.0, HALL, 0, 'mil', -7, ('z', 103.4, 119, -4, -7))
 area('sh_n', 161, 120, 190, 123, 8.0, HALL, 0, 'mil', DEEP, ('x', 162.4, 186, -7, DEEP)); area('sh_e', 187, 102, 190, 120, 3.0, HALL, 0, 'mil', DEEP); area('pit', 161, 102, 187, 120, 16.0, HALL, 0, 'plant', DEEP)
@@ -70,10 +76,9 @@ AIR = [('air1', 211.6, 152.6), ('air2', 215.6, 158.2), ('air3', 249, 137.4)]
 area('gk', 134, 33.6, 152, 36, 7.7, theme='mil', y=LOW, slope=('x', 135, 151, LOW, HIGH)); area('guard', 170, 24.6, 184, 36, 3.4, HALL, 5, 'mil', HIGH); area('g1', 136, 22, 184, 24.6, 2.8, HALL, 5, 'mil', HIGH)
 area('quarters', 152, 24.6, 170, 36, 3.4, ARM, 5, 'mil', HIGH); area('opsroom', 136, 24.6, 152, 33.6, 3.6, ARM, 5, 'mil', HIGH); area('ordnance', 136, 10.6, 152, 22, 3.8, ARM, 5, 'mil', HIGH)
 area('killhouse', 152, 10.6, 172, 22, 4.4, ARM, 5, 'mil', HIGH); area('brig', 172, 10.6, 184, 22, 3.2, ARM, 5, 'mil', HIGH); area('range', 136, 3, 184, 10.6, 3.4, HALL, 5, 'mil', HIGH)
-# ---- OLD MINE loop: the way round for people who do not want to walk the tunnel
-area('m1', 92, 86, 95, 100, 5.8, theme='rock', y=TRACK, slope=('z', 87.6, 98.4, TRACK, MID)); area('m2', 60, 100, 95, 103, 5.5, theme='rock', y=MID, slope=('x', 78, 91.6, MINE, MID)); area('m5', 95, 100, 127, 102.8, 2.9, theme='rock', y=MID); area('m6', 127, 86, 130, 102.8, 5.8, theme='rock', y=TRACK, slope=('z', 87.6, 99.4, TRACK, MID))
+# ---- OLD MINE, farm and helipad: only the tram goes there
+area('m1', 92, 86, 95, 100, 4.6, theme='rock', slope=('z', 87.6, 98.4, 0, MID)); area('m2', 60, 100, 95, 103, 5.5, theme='rock', y=MID, slope=('x', 78, 91.6, MINE, MID)); area('m5', 95, 100, 122, 102.8, 2.9, theme='rock', y=MID)
 area('mine', 36, 94, 60, 116, 7.0, COM, 1, 'rock', MINE); area('shrine', 64, 103, 80, 117, 4.6, COM, 1, 'rock', MINE); area('farm', 10, 96, 36, 118, 4.5, COM, 1, 'farm', MINE)
-area('m4', 0, 86, 3, 114, 8.2, theme='rock', y=TRACK, slope=('z', 88, 110, TRACK, MINE)); area('m3', 3, 111, 10, 114, 3.0, theme='rock', y=MINE)
 
 # ---- HELIPAD: an old launch silo with a steel roof, north of the works
 area('pad', 98, 102.8, 126, 123, 12.0, COM, 2, 'plant', MID)
@@ -83,8 +88,10 @@ WRECK = (103.5, 109.5, 120.5, 116.5)                  # kept free of furniture: 
 
 # (area a, area b, x, z, axis the opening faces, width, kind)
 #   open = no door, door = normal, tram = sliding car door, airlock/containment/decon = opened by the quest
-PORTALS = [('p%d' % i, 'car%d' % i, CARS['car%d' % i], 80, 'z', 1.4, 'tram') for i in (1, 2, 3)]
-PORTALS += [(a, b, x, 84.2, 'x', 2.8, 'open') for a, b, x in (('t0', 's1', 20), ('s1', 't1a', 60), ('t1a', 't1b', 85), ('t1b', 's2', 110), ('s2', 't2a', 150), ('t2a', 't2b', 170), ('t2b', 's3', 190), ('s3', 't3', 230))]
+PORTALS = [(p, c, STOPS[c], z, 'z', 1.4, 'tram') for p, c, z in (('p1', 'car1', 80), ('pm', 'car2', 83.2), ('p2', 'car3', 80), ('pl', 'car4', 83.2), ('p3', 'car5', 80))]
+TUBE = [('t0', 's1', 20), ('s1', 't1a', 60), ('t1b', 's2', 110), ('s2', 't2a', 150), ('t2b', 's3', 190), ('s3', 't3', 230)]
+NECK = [('t1a', 'x1', 85), ('x1', 't1b', 101), ('t2a', 'x2', 169), ('x2', 't2b', 184.8)]
+PORTALS += [(a, b, x, 84.2, 'x', 2.8, 'open') for a, b, x in TUBE]+[(a, b, x, 81.6, 'x', 2.6, 'open') for a, b, x in NECK]
 PORTALS += [
     ('p1', 'r1', 58, 78.6, 'x', 2.0, 'open'), ('r1', 't1a', 64, 80, 'z', 1.5, 'open'), ('p2', 'r2w', 112, 78.6, 'x', 2.0, 'open'), ('r2w', 't1b', 106, 80, 'z', 1.5, 'open'),
     ('p2', 'r2', 148, 78.6, 'x', 2.0, 'open'), ('r2', 't2a', 154, 80, 'z', 1.5, 'open'), ('p3', 'r3', 192, 78.6, 'x', 2.0, 'open'), ('r3', 't2b', 186, 80, 'z', 1.5, 'open'),
@@ -101,7 +108,7 @@ PORTALS += [
     ('c12', 'c13', 186.4, 58.8, 'x', 1.6, 'open'), ('c13', 'c14', 210, 60, 'z', 1.6, 'open'), ('c14', 'p3', 210, 70, 'z', 1.6, 'open'), ('c12', 'c15', 186.4, 33.2, 'x', 1.6, 'open'), ('c15', 'c16', 234.8, 34.4, 'z', 1.6, 'open'), ('c13', 'c16', 234.8, 57.6, 'z', 1.6, 'open'),
     ('c13', 'security', 197, 57.6, 'z', 1.6, 'door'), ('c13', 'medical', 222, 57.6, 'z', 1.6, 'door'), ('c15', 'armory', 200, 32, 'z', 1.6, 'door'), ('c15', 'maproom', 220, 32, 'z', 1.6, 'door'),
     # labs
-    ('t2b', 'r4', 183, 86, 'z', 2.0, 'open'), ('r4', 'airlock', 183, 93, 'z', 1.6, 'airlock'), ('airlock', 'sh_s', 183, 99, 'z', 1.6, 'airlock'), ('sh_s', 'sh_w', 159.5, 102, 'z', 2.0, 'open'), ('sh_w', 'sh_n', 161, 121.5, 'x', 2.0, 'open'), ('sh_n', 'sh_e', 188.5, 120, 'z', 2.0, 'open'), ('sh_e', 'pit', 187, 106, 'x', 3.0, 'open'), ('sh_e', 'pit', 187, 116, 'x', 3.0, 'open'), ('sh_e', 'dock', 190, 112, 'x', 1.6, 'open'), ('dock', 'laba', 202, 112, 'x', 1.6, 'floodgate'), ('laba', 'labb', 228, 112, 'x', 1.6, 'containment'), ('labb', 'decon', 250, 112, 'x', 1.6, 'decon'),
+    ('pl', 'r4', 183, 86, 'z', 2.0, 'open'), ('r4', 'airlock', 183, 93, 'z', 1.6, 'airlock'), ('airlock', 'sh_s', 183, 99, 'z', 1.6, 'airlock'), ('sh_s', 'sh_w', 159.5, 102, 'z', 2.0, 'open'), ('sh_w', 'sh_n', 161, 121.5, 'x', 2.0, 'open'), ('sh_n', 'sh_e', 188.5, 120, 'z', 2.0, 'open'), ('sh_e', 'pit', 187, 106, 'x', 3.0, 'open'), ('sh_e', 'pit', 187, 116, 'x', 3.0, 'open'), ('sh_e', 'dock', 190, 112, 'x', 1.6, 'open'), ('dock', 'laba', 202, 112, 'x', 1.6, 'floodgate'), ('laba', 'labb', 228, 112, 'x', 1.6, 'containment'), ('labb', 'decon', 250, 112, 'x', 1.6, 'decon'),
     # flooded cave
     ('dock', 'dive', 193.5, 123, 'z', 2.0, 'open'), ('dive', 'w1', 193.5, 136, 'z', 2.0, 'open'), ('w1', 'w2', 205.4, 138.8, 'z', 2.0, 'open'), ('w2', 'w3', 205.4, 145, 'z', 2.0, 'open'), ('w3', 'w4', 192.4, 147.8, 'z', 2.0, 'open'), ('w4', 'w5', 192.4, 154, 'z', 2.0, 'open'), ('w5', 'w6', 198.4, 156.8, 'z', 2.0, 'open'), ('w6', 'w7', 198.4, 163, 'z', 2.0, 'open'),
     ('w7', 'w8', 229.4, 163, 'z', 2.0, 'open'), ('w8', 'w9', 229.4, 156.8, 'z', 2.0, 'open'), ('w9', 'w10', 247.4, 154, 'z', 2.0, 'open'), ('w10', 'outpost', 247.4, 150, 'z', 2.0, 'open'), ('w9', 'w11', 225.4, 154, 'z', 2.0, 'open'), ('w11', 'outpost', 225.4, 150, 'z', 2.0, 'open'), ('outpost', 'w12', 237.4, 142, 'z', 2.0, 'open'), ('w12', 'w13', 237.4, 138.8, 'z', 2.0, 'open'), ('w13', 'rise', 219.5, 136, 'z', 2.0, 'open'), ('rise', 'laba', 219.5, 123, 'z', 1.8, 'open'),
@@ -110,13 +117,14 @@ PORTALS += [
     ('c12', 'guard', 184, 33, 'x', 1.6, 'open'), ('guard', 'g1', 180, 24.6, 'z', 1.6, 'open'), ('g1', 'quarters', 163, 24.6, 'z', 1.6, 'door'), ('g1', 'opsroom', 144, 24.6, 'z', 1.6, 'door'), ('g1', 'ordnance', 146, 22, 'z', 1.6, 'door'), ('g1', 'killhouse', 158, 22, 'z', 1.6, 'open'), ('g1', 'brig', 178, 22, 'z', 1.6, 'open'),
     ('killhouse', 'range', 168, 10.6, 'z', 1.6, 'open'), ('ordnance', 'range', 140, 10.6, 'z', 1.6, 'open'), ('turbine', 'gk', 134, 34.8, 'x', 1.6, 'door'), ('gk', 'quarters', 152, 34.8, 'x', 1.6, 'open'),
     # mine loop
-    ('t1b', 'm1', 93.5, 86, 'z', 2.0, 'open'), ('m1', 'm2', 95-1.5, 100, 'z', 2.2, 'open'), ('m1', 'm5', 94.0, 100, 'z', .01, 'skip'), ('m2', 'm5', 95, 101.4, 'x', 2.0, 'open'), ('m2', 'mine', 60, 101.5, 'x', 2.2, 'open'), ('m2', 'shrine', 72, 103, 'z', 2.0, 'open'),
+    ('pm', 'm1', 93.5, 86, 'z', 2.0, 'open'), ('m1', 'm2', 95-1.5, 100, 'z', 2.2, 'open'), ('m1', 'm5', 94.0, 100, 'z', .01, 'skip'), ('m2', 'm5', 95, 101.4, 'x', 2.0, 'open'), ('m2', 'mine', 60, 101.5, 'x', 2.2, 'open'), ('m2', 'shrine', 72, 103, 'z', 2.0, 'open'),
     ('m5', 'pad', 112, 102.8, 'z', 2.6, 'open'),
-    ('mine', 'farm', 36, 106, 'x', 2.0, 'open'), ('farm', 'm3', 10, 112.5, 'x', 2.0, 'open'), ('m3', 'm4', 3, 112.5, 'x', 2.0, 'open'), ('m4', 't0', 1.5, 86, 'z', 2.0, 'open'), ('m5', 'm6', 127, 101.4, 'x', 2.0, 'open'), ('m6', 's2', 128.5, 86, 'z', 2.0, 'open'),
+    ('mine', 'farm', 36, 106, 'x', 2.0, 'open'),
 ]
 PORTALS = [p for p in PORTALS if p[6] != 'skip']
 # walls that are left out over a stretch: (area a, area b, axis, coordinate, from, to, bottom, top) in world heights
-CUTS = [(a, b, 'x', x, 80.4, 85.6, TRACK, 3.9) for a, b, x in (('t0', 's1', 20), ('s1', 't1a', 60), ('t1a', 't1b', 85), ('t1b', 's2', 110), ('s2', 't2a', 150), ('t2a', 't2b', 170), ('t2b', 's3', 190), ('s3', 't3', 230))]
+CUTS = [(a, b, 'x', x, 80.2, 85.6, TRACK, 3.9) for a, b, x in TUBE]+[(a, b, 'x', x, 80.2, 83.0, TRACK, 3.9) for a, b, x in NECK]
+CUTS += [(p, x, 'z', 83.2, STOPS[c]-.7, STOPS[c]+.7, 0, 2.1) for p, x, c in (('pm', 'x1', 'car2'), ('pl', 'x2', 'car4'))]      # the gates
 CUTS += [(p, s, 'z', 80, a, b, 0, 3.4) for p, s, a, b in (('p1', 's1', 22.6, 57.4), ('p2', 's2', 112.6, 147.4), ('p3', 's3', 192.6, 227.4))]
 # the ramp looks out over the pit: the parapet steps down with the floor
 for n, ax, co, a, b, st in (('sh_s', 'z', 102, 162.5, 186.5, 3.0), ('sh_w', 'x', 161, 103.5, 118.5, 3.0), ('sh_n', 'z', 120, 162.5, 183.5, 3.0)):
@@ -139,8 +147,8 @@ STATIONS = [
     ('breach', 'pad', 104, 122.8, 180, 'BREACH', 0), ('breach', 's2', 119, 85.8, 180, 'BREACH', 1), ('breach', 'p2', 134.6, 70.2, 0, 'BREACH', 2),
     *[('commander', 'opsroom', 141.6+2.4*i, 33.3, 180, 'COMMAND', i) for i in range(3)],      # the colonel's key fits all three, once: see DFB_Order
     ('nvgcase', 'ordnance', 136.3, 18, 90, 'NVG', 0), ('divelocker', 'dock', 190.3, 118.6, 90, 'DIVELOCKER', 0), ('compressor', 'dock', 190.3, 105, 90, 'COMPRESSOR', 0), ('floodlever', 'laba', 202.25, 114.4, 90, 'FLOODGATE', 0),
-    # two destination panels in every tram car; index = station it goes to
-    *[('trampanel', 'car%d' % (i+1), CARS['car%d' % (i+1)]+dx, 82.3, 180, 'TRAM', (i+k) % 3) for i in range(3) for k, dx in ((1, -1.2), (2, 1.2))],
+    # calls the tram; index = 10 + stop. The five buttons inside it come and go with it, see DFB_Tram.Park
+    *[('tramcall', p, STOPS[c]+dx, z, 180, 'TRAM', 10+i) for i, (p, c, dx, z) in enumerate((('p1', 'car1', 2.1, 79), ('pm', 'car2', 2.1, 85.7), ('p2', 'car3', 2.1, 79), ('pl', 'car4', 2.1, 85.7), ('p3', 'car5', 2.1, 79)))],
 ]
 # furniture: (kind, area, x, z, yaw). Front of every piece is +Z at yaw 0.
 P = PROPS = []
@@ -174,11 +182,11 @@ row('armory', 'gunrack', (190.7,), (19, 22, 25), 90); row('armory', 'gunrack', (
 put('maproom', ('maptable', 221, 24, 0), ('shelf', 212.7, 22, 90), ('shelf', 229.3, 22, 270), ('lockers', 214, 17, 0), ('table', 226.6, 30.6, 180), ('stool', 219, 26.2, 10), ('stool', 223.4, 26, 50))
 for p, x in (('p1', 40), ('p2', 130), ('p3', 210)): put(p, ('bench', x-9, 71, 0), ('bench', x+9, 71, 0), ('kiosk', x-14.6, 72, 0), ('crate', x+15.6, 71.4, 10), ('barrel', x+14, 71, 0)); row(p, 'column', (x-12, x-6, x+6, x+12), (74.6,), 0)
 put('p1', ('sandbags', 30, 77.8, 0), ('bed', 47, 71.8, 90), ('bed', 49.4, 74.4, 0)); put('p3', ('sandbags', 204, 77.6, 0), ('sandbags', 216, 77.6, 0)); put('p2', ('sandbags', 138, 77.6, 0))
-put('t0', ('collapse', -6.6, 83, 90)); put('t3', ('collapse', 258.6, 83, 270), ('wreck', 243, 81.6, 0)); put('t1a', ('wreck', 74, 81.6, 0)); put('t2a', ('barrel', 157, 85.3, 0)); put('t2b', ('crate', 174, 85.2, 175))
+put('t0', ('collapse', -6.6, 83, 90)); put('t3', ('collapse', 258.6, 83, 270), ('wreck', 243, 81.6, 0)); put('t2a', ('barrel', 157, 85.3, 0))
 put('farm', *[('planter', x, z, 0) for x in (16, 23, 30) for z in (101, 105, 109, 113)], ('watertank', 12, 116, 90), ('barrel', 34.6, 97.2, 0), ('table', 26, 97, 0), ('shelf', 20.6, 117.3, 180), ('crate', 34.4, 116.4, 220))
 put('mine', ('minecart', 48, 106, 70), ('minecart', 42, 111, 15), ('timber', 48, 100, 15), ('timber', 56, 103, 90), ('timber', 46, 111, 40), ('rubble', 52, 97, 0), ('rubble', 40, 104, 40), ('watertank', 57.6, 109.4, 0), ('timber', 44, 104, 0), ('timber', 52, 108, 0), ('rubble', 57, 113, 0), ('rubble', 38.6, 97, 0), ('crate', 58, 96, 40), ('shelf', 50, 115.3, 180), ('barrel', 39, 114.6, 0)); put('shrine', ('graves', 72, 112, 0), ('altar', 72, 115.6, 180), ('bench', 66, 107, 90))
 row('m2', 'timber', (63, 68, 75), (101.5,), 90)
-put('pit', ('lift', 174, 111, 0), ('crate', 165, 105, 20), ('crate', 166.4, 104.6, 80), ('barrel', 170, 118.6, 0), ('barrel', 170.8, 118.9, 0), ('pump', 164, 116, 90), ('minecart', 181, 108, 30), ('sandbags', 182, 113, 80), ('rubble', 179, 117.6, 0), ('crate', 177.6, 104, 100), ('cage', 168, 111, 0)); row('m5', 'timber', (99, 107, 121), (101.4,), 90)
+put('pit', ('lift', 174, 111, 0), ('crate', 165, 105, 20), ('crate', 166.4, 104.6, 80), ('barrel', 170, 118.6, 0), ('barrel', 170.8, 118.9, 0), ('pump', 164, 116, 90), ('minecart', 181, 108, 30), ('sandbags', 182, 113, 80), ('rubble', 179, 117.6, 0), ('crate', 177.6, 104, 100), ('cage', 168, 111, 0)); row('m5', 'timber', (99, 107, 118), (101.4,), 90)
 put('laba', ('tank', 207, 107, 0), ('tank', 207, 112, 0), ('tank', 207, 117, 0), ('tank', 222, 119, 0), ('table', 214, 107.5, 90), ('table', 214, 115, 90), ('shelf', 220, 101.6, 0), ('shelf', 217.5, 101.6, 0), ('shelf', 227.4, 117, 270), ('crate', 226.6, 121.6, 210), ('operating', 218, 111, 40), ('cage', 205, 121.6, 0), ('table', 211, 103, 0), ('table', 220.6, 107, 90), ('shelf', 214, 119, 0), ('shelf', 214, 118.4, 180), ('shelf', 210.4, 110.8, 90), ('lockers', 204, 101.6, 0), ('barrel', 227.2, 107, 0), ('barrel', 227.2, 108, 0))
 put('labb', ('growth', 234.4, 119.6, 0), ('growth', 244.4, 120.6, 60), ('growth', 230.6, 116, 0), ('tank', 233, 104, 0), ('tank', 245, 116, 0), ('table', 238, 103, 0), ('operating', 242, 106, 60), ('lockers', 248.8, 118, 270), ('growth', 248, 104, 0), ('cage', 231, 104.4, 0)); put('decon', ('shelf', 258.5, 105.6, 0), ('shelf', 261.4, 107.6, 270), ('crate', 252, 106.4, 20), ('shower', 258.4, 117.6, 180))
 # second pass: break the big rooms up into aisles and corners
@@ -206,12 +214,12 @@ put('dock', ('wetrack', 196.4, 101.9, 0), ('bench', 197.6, 119.4, 90), ('table',
 put('outpost', ('sandbags', 228, 146, 90), ('sandbags', 243, 146.6, 90), ('gunrack', 232, 149.3, 180), ('ammostack', 236, 149, 180), ('shelf', 240, 149.3, 180), ('lockers', 249.3, 144, 270), ('table', 232, 143, 0), ('crate', 223, 143.4, 40), ('barrel', 243.4, 143, 0), ('cage', 246, 145, 0), ('crate', 228.6, 143, 100), ('rubble', 241, 143.6, 0))
 put('w7', ('rubble', 236.6, 164.2, 0)); put('w9', ('timber', 215, 155.4, 90), ('timber', 238, 155.4, 90)); put('w3', ('timber', 198, 146.4, 90)); put('w13', ('timber', 228, 137.4, 90))
 # signs: (atlas number, area, x, height above the floor, z, yaw)
-SIGNS = [(0, 'p1', 33, 2.5, 70.23, 0), (0, 'p1', 50, 2.5, 70.23, 0), (1, 'p2', 122, 2.5, 70.23, 0), (1, 'p2', 140, 2.5, 70.23, 0), (2, 'p3', 201, 2.5, 70.23, 0), (2, 'p3', 219, 2.5, 70.23, 0), (10, 'p1', 27, 2.5, 70.23, 0), (4, 'c1', 38.23, 1.9, 64, 90), (5, 'pumps', 129, 2.6, 42.23, 0), (5, 'commons', 26.23, 3.2, 40, 90), (6, 'c3', 27, 1.95, 13.77, 180), (7, 'commons', 45, 3.2, 28.23, 0), (8, 'c7', 150, 1.95, 56.23, 0), (9, 'c6', 119.03, 1.9, 42, 90), (11, 'r4', 181.73, 1.7, 91, 90), (3, 't2b', 178.8, 2.3, 85.77, 180), (3, 't2b', 187.2, 2.3, 85.77, 180), (12, 'canteen', 64, 2.6, 36.23, 0), (13, 'c13', 226, 1.95, 57.83, 0), (14, 'c15', 204, 1.95, 32.23, 0), (15, 'storage', 119, 2.8, 58.63, 0), (6, 'barracks', 18, 2.8, 36.23, 0), (7, 'chapel', 72, 4.4, 30.77, 180)]
+SIGNS = [(0, 'p1', 33, 2.5, 70.23, 0), (0, 'p1', 50, 2.5, 70.23, 0), (1, 'p2', 122, 2.5, 70.23, 0), (1, 'p2', 140, 2.5, 70.23, 0), (2, 'p3', 201, 2.5, 70.23, 0), (2, 'p3', 219, 2.5, 70.23, 0), (10, 'p1', 27, 2.5, 70.23, 0), (4, 'c1', 38.23, 1.9, 64, 90), (5, 'pumps', 129, 2.6, 42.23, 0), (5, 'commons', 26.23, 3.2, 40, 90), (6, 'c3', 27, 1.95, 13.77, 180), (7, 'commons', 45, 3.2, 28.23, 0), (8, 'c7', 150, 1.95, 56.23, 0), (9, 'c6', 119.03, 1.9, 42, 90), (11, 'r4', 181.73, 1.7, 91, 90), (3, 'pl', 179.6, 2.3, 85.77, 180), (3, 'pl', 173, 2.3, 85.77, 180), (15, 'pm', 97.6, 2.3, 85.77, 180), (15, 'pm', 89.6, 2.3, 85.77, 180), (12, 'canteen', 64, 2.6, 36.23, 0), (13, 'c13', 226, 1.95, 57.83, 0), (14, 'c15', 204, 1.95, 32.23, 0), (6, 'barracks', 18, 2.8, 36.23, 0), (7, 'chapel', 72, 4.4, 30.77, 180)]
 # lamps: (area, x, z) hung from the ceiling
 LAMPS = [('barracks', 12, 44), ('barracks', 20, 44), ('commons', 33, 34), ('commons', 47, 34), ('commons', 33, 46), ('commons', 47, 46), ('canteen', 60, 44), ('canteen', 68, 44), ('kitchen', 80, 46), ('wash', 22, 20), ('school', 54, 20), ('chapel', 72, 22),
          *[('home%d' % (i+1), 16+i*10, 7) for i in range(5)], ('turbine', 114, 27), ('turbine', 128, 27), ('workshop', 107, 49), ('workshop', 114, 49), ('pumps', 129, 50), ('power', 147, 50.5), ('storage', 111, 64), ('storage', 121, 64),
          ('security', 193, 49), ('security', 201, 49), ('medical', 217, 49), ('medical', 227, 49), ('armory', 195, 24), ('armory', 203, 24), ('maproom', 221, 24), ('farm', 19, 107), ('farm', 28, 107), ('mine', 48, 105), ('shrine', 72, 110),
-         *[(p, x+d, 76) for p, x in (('p1', 40), ('p2', 130), ('p3', 210)) for d in (-9, 9)], *[(c, x, 81.3) for c, x in CARS.items()],
+         *[(p, x+d, 76) for p, x in (('p1', 40), ('p2', 130), ('p3', 210)) for d in (-9, 9)], ('car0', CARS['car0'], RAIL), ('pm', 90, 84.6), ('pm', 97.4, 84.6), ('pl', 173.4, 84.6), ('pl', 181, 84.6),
          ('pad', 102, 106), ('pad', 122, 106), ('pad', 102, 120), ('pad', 122, 120), ('airlock', 183, 96), ('laba', 210, 109), ('laba', 220, 115), ('labb', 235, 112), ('labb', 244, 112), ('decon', 256, 112), ('dock', 196, 106), ('dock', 196, 117),
          ('quarters', 157, 30), ('quarters', 165, 30), ('opsroom', 144, 29), ('ordnance', 144, 16), ('killhouse', 157, 16), ('killhouse', 167, 16), ('brig', 178, 16)]
 START = [('barracks', 11, 41), ('barracks', 19, 41), ('barracks', 11, 47.4), ('barracks', 22.6, 47.4), ('barracks', 17.6, 47.4), ('barracks', 23.4, 41)]
@@ -244,7 +252,7 @@ def on_board(x, z):
     return BOARD[0]/2+(x-126)*BOARD[3], BOARD[4]+(z-3)*BOARD[3]
 def zone(r):
     """the rooms of one circuit as they are drawn on the screen"""
-    o = [(n, a[:4]) for n, a in AREAS.items() if a[5] == r and n not in CARS and n not in WET]
+    o = [(n, a[:4]) for n, a in AREAS.items() if a[5] == r and n not in CARS and n not in WET and n not in LONELY]
     return o+[('tunnel', (-10, 80, 262, 86))] if r == TRAM else o
 INTRO_SIGNS = [(11, 'i_ready', 6.5, 2.1, .23, 0), (2, 'i_check', 46, 2.4, 10.77, 180)]
 INTRO_START = ('i_ready', 4.5, 1.8)
@@ -260,6 +268,7 @@ def check():
             adj[a].add(b); adj[b].add(a)
             if k != 'tram' and abs(floor_y(a, x, z)-floor_y(b, x, z)) > .02: bad.append(('step in the opening', a, b, floor_y(a, x, z), floor_y(b, x, z)))
             for n in (a, b):
+                if n in CARS: continue
                 r = A[n]
                 on, lo, hi, c = ((abs(x-r[0]) < E or abs(x-r[2]) < E), r[1], r[3], z) if ax == 'x' else ((abs(z-r[1]) < E or abs(z-r[3]) < E), r[0], r[2], x)
                 if not on or c-w/2 < lo+WALL-.01 or c+w/2 > hi-WALL+.01: bad.append(('opening off the wall', a, b, n))
@@ -272,6 +281,13 @@ def check():
         while st:
             n = st.pop()
             if n not in seen: seen.add(n); st += adj[n]
+        if A is AREAS:          # on foot: neither the mine nor the labs. With the tram: everything
+            bad += [('no tram needed', n) for n in ('pm', 'mine', 'farm', 'shrine', 'pad', 'pl', 'r4', 'dock') if n in seen]
+            st = list(STOPS)
+            while st:
+                n = st.pop()
+                if n not in seen or n in STOPS: st += [q for q in adj[n] if q not in seen]; seen.add(n)
+            seen.add('car0')
         bad += [('unreachable', n) for n in A if n not in seen]
         for k, a, x, z, *_ in list(PR)+[(s[0], s[1], s[2], s[3]) for s in ST]:
             r = A[a]

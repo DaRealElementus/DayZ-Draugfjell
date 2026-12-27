@@ -20,7 +20,7 @@ for k, a, x, z, yaw in L.PROPS:
     sz = {'shack': (5.2, 3.8), 'loft': (5.2, 3.8), 'bunk': (.9, 2), 'bed': (.9, 2), 'shelf': (2.1, .5), 'table': (2, .8), 'mess': (3, 1.7), 'tank': (2, 2), 'planter': (3.6, .8), 'pew': (2.8, .5), 'sparerunner': (2.3, 2.3), 'turbinepit': (8, 8), 'wreck': (11, 2.6), 'watertank': (1.7, 1.7), 'column': (.6, .6), 'gunrack': (2.2, .5), 'collapse': (5.6, 6), 'growth': (2.6, 2), 'lift': (3.4, 3.4), 'switchgear': (2.4, .7), 'cage': (2.2, 2.2), 'screen': (2, .2), 'ammostack': (1.2, .8), 'sandbags': (1.8, .6), 'maptable': (2.4, 1.4), 'counter': (3, .6), 'wetrack': (2, .6), 'crate': (1, .7)}.get(k)
     if sz:
         q = [rot((sx*sz[0]/2, 0, sz_*sz[1]/2), yaw) for sx, sz_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; d.polygon([P(x+c[0], z+c[2]) for c in q], fill='#c7c2b4' if k in ('shack', 'loft') else '#00000000' and '#9aa0a4')
-for n, x in L.CARS.items(): d.rectangle([P(x-5.5, 82.6), P(x+5.5, 80)], fill='#d9a441', outline='#0b0d10', width=2)
+for n, x in list(L.CARS.items())[1:]: d.rectangle([P(x-5.5, 82.6), P(x+5.5, 80)], fill='#d9a441', outline='#0b0d10', width=2)
 for a, b, x, z, ax, w, k in L.PORTALS:
     c = {'open': '#aab2bb', 'door': '#ffd27a', 'tram': '#ffd27a'}.get(k, '#ff5a5a'); q = max(w/2, .8)
     d.line([P(x, z-q), P(x, z+q)] if ax == 'x' else [P(x-q, z), P(x+q, z)], fill=c, width=9 if k != 'open' else 5)
@@ -28,6 +28,7 @@ MK = {'GENERATOR': ('G', '#ffb020'), 'BREAKER': None, 'CONSOLE': ('1', '#5ad1ff'
 def mark(p, t, c): d.ellipse([p[0]-17, p[1]-17, p[0]+17, p[1]+17], fill=c, outline='#0b0d10', width=3); d.text(p, t, font=F(22, '-Bold'), fill='#0b0d10', anchor='mm')
 for n, t in NAME.items():
     a = L.AREAS[n]; p = P((a[0]+a[2])/2, (a[1]+a[3])/2+(2.2 if n not in ('decon', 'airlock') and n[0] != 'p' else 0)); lv = L.FLOOR[n]; t += '\n%+g m' % lv if lv and n not in ('airlock', 'decon') else ''; d.multiline_text(p, t, font=F(27 if n not in ('airlock', 'shrine', 'decon', 'kitchen') else 21, '-Bold'), fill='#ffffff', anchor='mm', align='center', stroke_width=5, stroke_fill='#12151a')
+for q, x, t in (('car2', 0, 'OLD MINE stop'), ('car4', 0, 'LABS stop')): d.text(P(L.CARS[q], 78.9), t, font=F(24, '-Bold'), fill='#fff', anchor='mm', stroke_width=5, stroke_fill='#12151a')
 for i in range(5): a = L.AREAS['home%d' % (i+1)]; d.text(P((a[0]+a[2])/2, 5.4), 'Home', font=F(21, '-Bold'), fill='#fff', anchor='mm', stroke_width=4, stroke_fill='#12151a')
 for m, a, x, z, yaw, k, i in L.STATIONS:
     if MK.get(k) and not (k == 'LOCKER' and i): f = rot((0, 0, .9), yaw); mark(P(x+f[0], z+f[2]), *MK[k])

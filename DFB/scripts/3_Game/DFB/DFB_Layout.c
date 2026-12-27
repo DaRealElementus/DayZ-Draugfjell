@@ -93,6 +93,7 @@ class DFB_AreaDef
 	float m_SlopeTo;
 	float m_SlopeY0;
 	float m_SlopeY1;
+	bool m_Off;					// a place for the tram, and no tram in it
 	float m_Water = -10000;		// height of the water, far below everything where it is dry
 	ref array<int> m_Portals = new array<int>;
 
@@ -139,6 +140,8 @@ class DFB_AreaDef
 
 	bool Contains(vector p, float margin)
 	{
+		if (m_Off)
+			return false;
 		if (p[0] < m_X0 - margin || p[0] > m_X1 + margin)
 			return false;
 		if (p[2] < m_Z0 - margin || p[2] > m_Z1 + margin)

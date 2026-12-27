@@ -70,7 +70,7 @@ def spot(a):
         if free(x, z): return x, z
 bad = []; falls = []; runs = 0; blocked = 0; total = 0
 for a in rooms:
-    for ga in R.sample(rooms, 6):
+    for ga in R.sample([r for r in rooms if D[a][r] < INF], 6):      # not to where only the tram goes
         p = spot(a); g = spot(ga); cur = a; lane = R.uniform(-1, 1); st = None; tm = 0; T = 0; runs += 1; home = a
         while T < 400:
             T += .1; tm -= .1; cur = area(*p, cur); y = fy(cur, *p)

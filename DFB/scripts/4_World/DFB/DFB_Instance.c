@@ -233,6 +233,13 @@ class DFB_Instance
 		int i;
 		foreach (DFB_AreaDef area : m_Layout.m_Areas)
 		{
+			if (area.IsCar())
+			{
+				// the parked one comes and goes
+				if (area.m_Name == "car0")
+					m_Shell.Insert(Place("DFB_Area_car0", area.Center() + Vector(0, area.m_Y0, 0), 0));
+				continue;
+			}
 			m_Shell.Insert(Place("DFB_Area_" + area.m_Name, area.Center(), 0));
 			for (int part = 0; part < area.m_Sets; part++)
 				m_Shell.Insert(Place("DFB_Set_" + area.m_Name + "_" + part.ToString(), area.Center(), 0));
@@ -245,7 +252,12 @@ class DFB_Instance
 				continue;
 			string doorType = "DFB_Door";
 			if (portal.m_Kind == DFB_PortalKind.TRAM)
+			{
+				// a gate in the wall of the mine and the labs. Everywhere else the tram brings its own doors: DFB_Tram.c
+				if (Area(portal.m_A).m_Tier != 0)
+					continue;
 				doorType = "DFB_TramDoor";
+			}
 			DFB_Door door = DFB_Door.Cast(Place(doorType, portal.m_Pos, portal.m_Yaw));
 			if (!door)
 				continue;
@@ -324,6 +336,8 @@ class DFB_Instance
 
 	protected bool IsOpenPortal(int idx)
 	{
+		if (Area(m_Layout.m_Portals.Get(idx).m_B).m_Off)
+			return false;
 		DFB_Door door = DoorOf(idx);
 		return !door || door.IsPassable();
 	}

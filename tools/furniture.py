@@ -308,7 +308,7 @@ def rubble(m, R):
     m.hull((-.9, 0, -.8), (.9, .5, .8)); return [], None
 @piece
 def wreck(m, R):
-    q = car(Model(), 11, 2.6, 2.7); merge(m, q, (0, 1.1, 0), 180); decal(m, (2, 2.4, 1.32), (0, 0, 1), 2, 2); return [(1, 1.15, 0), (-3, 1.15, 0)], None
+    q = car(Model(), 11, 2.6, 2.7, False); merge(m, q, (0, 1.1, 0), 180); decal(m, (2, 2.4, 1.32), (0, 0, 1), 2, 2); return [(1, 1.15, 0), (-3, 1.15, 0)], None
 @piece
 def planter(m, R):
     for y in (.35, 1.15, 1.95):
@@ -448,6 +448,7 @@ def singles(save):
     m = Model(); box(m, (-.5, 0, 0), (.5, 2.0, .55), 'metal', .02, hull=True); box(m, (-.44, .08, .55), (.44, 1.85, .575), 'yellow', .012); m.v.box((-.25, 1.2, .576), (.25, 1.65, .582), *GLASS); box(m, (.32, .9, .575), (.37, 1.15, .62), 'steel', .008); led(m, (-.2, 1.9, .55), (.2, 1.95, .565)); save(m, 'Locker', ['glow'])
     m = Model(); box(m, (-1.2, 0, 0), (1.2, 2.6, .15), 'steel', .03, hull=True); box(m, (-1.2, 1.05, .15), (1.2, 1.4, .165), 'hazard', .005); cyl(m, (0, 1.25, .15), .42, .1, 'z', 'plate', 28); tube(m, [(.32*math.cos(k*math.pi/10), 1.25+.32*math.sin(k*math.pi/10), .34) for k in range(21)], .024, 'rust', 8); [tube(m, [(0, 1.25, .3), (.32*math.cos(a), 1.25+.32*math.sin(a), .34)], .016, 'rust', 5) for a in (.5, 2.6, 4.7)]; [box(m, (s*1.05-.1, y, .15), (s*1.05+.1, y+.25, .25), 'plate', .02) for s in (-1, 1) for y in (.4, 1.9)]; led(m, (-.2, 2.3, .15), (.2, 2.38, .165)); save(m, 'Lever', ['glow'])
     m = Model(); box(m, (-.22, .95, 0), (.22, 1.55, .1), 'metal', .015); box(m, (-.16, 1.15, .1), (.16, 1.4, .108), 'steel', .003); cyl(m, (0, 1.05, .1), .04, .03, 'z', 'rust', 12); led(m, (-.12, 1.44, .1), (.12, 1.49, .112)); m.hull((-.22, .95, 0), (.22, 1.55, .1), P); save(m, 'Trampanel', ['glow'])
+    m = Model(); box(m, (-.05, 0, -.05), (.05, 1.62, 0), 'yellow', .01, hull=True); box(m, (-.2, 0, -.2), (.2, .03, .1), 'steel', .008); box(m, (-.16, 1.05, 0), (.16, 1.55, .09), 'yellow', .015); box(m, (-.11, 1.2, .09), (.11, 1.36, .098), 'steel', .003); cyl(m, (0, 1.28, .098), .045, .03, 'z', 'rust', 14); led(m, (-.1, 1.42, .09), (.1, 1.48, .102)); m.hull((-.16, 1.05, 0), (.16, 1.55, .09), P); save(m, 'Tramcall', ['glow'])
     m = Model(mass=20000)          # surface hatch: concrete portal dug into the slope
     for a, b in (((-2.6, -4, -3), (-1.5, 3.2, 1.5)), ((1.5, -4, -3), (2.6, 3.2, 1.5)), ((-1.5, 2.7, -3), (1.5, 3.2, 1.5)), ((-1.5, -4, -3), (1.5, 0, 1.5))): box(m, a, b, 'wall_b', .06, hull=True, pen=PEN_CONCRETE)
     box(m, (-1.5, 0, -.3), (1.5, 2.7, 0), 'steel', .02, hull=True); m.road(-1.5, 0, 1.5, 1.5); box(m, (-1.4, 1.2, 0), (1.4, 1.55, .02), 'hazard', .005); cyl(m, (0, 1.0, 0), .3, .1, 'z', 'plate', 20); led(m, (-.2, 2.45, 0), (.2, 2.55, .02)); save(m, 'Hatch', ['glow'])

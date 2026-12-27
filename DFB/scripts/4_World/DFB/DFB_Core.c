@@ -63,10 +63,7 @@ class DFB_Core
 	protected float m_NextScream;
 	protected float m_NextRoar;
 
-	// tram
-	protected int m_RideFrom = -1;
-	protected int m_RideTo = -1;
-	protected float m_RideTimer;
+	ref DFB_Tram m_Tram;
 
 	static DFB_Core Get()
 	{
@@ -111,6 +108,8 @@ class DFB_Core
 		if (FileExist(DFB_Const.FILE_STATE))
 			JsonFileLoader<DFB_StateData>.LoadFile(DFB_Const.FILE_STATE, m_State, err);
 		m_State.EnsureArrays();
+		// it was a circuit of its own once
+		m_State.poweredRooms.RemoveItem(DFB_Room.TRAM);
 
 		m_People = new DFB_PlayersData();
 		if (FileExist(DFB_Const.FILE_PLAYERS))
@@ -128,6 +127,7 @@ class DFB_Core
 		m_Loot = new DFB_LootSpawner(m_Bunker);
 		m_Surface = new DFB_Surface();
 		m_Disaster = new DFB_Disaster(this, m_Bunker);
+		m_Tram = new DFB_Tram(this, m_Bunker);
 
 		if (DFB_Config.Get().introEnabled)
 		{
@@ -202,7 +202,7 @@ class DFB_Core
 		foreach (DFB_Intro intro : m_Intros)
 			intro.Tick(step);
 		TickStations(step);
-		TickRide(step);
+		m_Tram.Tick(step);
 		m_Disaster.TickFlight(step);
 		m_Film.Tick(step);
 
@@ -627,7 +627,17 @@ class DFB_Core
 
 	bool IsPowered(int room)
 	{
+		// tram and stops have batteries of their own: they are the only way into the mine and to the labs
+		if (room == DFB_Room.TRAM)
+			return true;
 		return m_State.poweredRooms.Find(room) >= 0;
+	}
+
+	//! a platform has light, but its doors are as good as anywhere
+	protected bool IsGuarded(int area)
+	{
+		int room = m_Bunker.Area(area).m_Room;
+		return room != DFB_Room.TRAM && IsPowered(room);
 	}
 
 	protected void PowerChanged()
@@ -737,7 +747,7 @@ class DFB_Core
 		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
 		{
 			DFB_PortalDef p = m_Bunker.m_Layout.m_Portals.Get(idx);
-			door.SetProtected(IsPowered(m_Bunker.Area(p.m_A).m_Room) || IsPowered(m_Bunker.Area(p.m_B).m_Room));
+			door.SetProtected(p.m_Kind == DFB_PortalKind.TRAM || IsGuarded(p.m_A) || IsGuarded(p.m_B));
 		}
 
 		foreach (DFB_Station st : m_Bunker.m_Stations)
@@ -962,12 +972,12 @@ class DFB_Core
 			}
 			case DFB_StationKind.TRAM:
 			{
-				if (m_RideFrom >= 0)
+				if (!m_Tram || m_Tram.IsMoving())
 					Set(st, DFB_StationState.BUSY, DFB_Glow.RED);
-				else if (IsPowered(DFB_Room.TRAM))
-					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
-				else
+				else if (i % DFB_Rail.CALL == m_Tram.Stop())
 					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				else
+					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
 				break;
 			}
 		}
@@ -1101,15 +1111,15 @@ class DFB_Core
 			case DFB_Stage.POWER:
 				if (DFB_QuestItem.Exists("DFB_TurbineRotor"))
 					return "NEXT: carry the rotor to the end of the walkway in the turbine hall and seat it.";
-				return "NEXT: build a rotor for the turbine. The shaft is in the workshop, the storage or the old mine. The blades are in the canteen, the chapel or the farm. Combine them.";
+				return "NEXT: build a rotor for the turbine. The shaft is in the workshop, the storage or the old mine. The blades are in the canteen, the chapel or the farm. Combine them. Mine and farm: take the tram.";
 			case DFB_Stage.OVERRIDE:
 				return "NEXT: give Security power on the touch screen in the power station, start the lockdown console in there and hold the room." + Lacking(DFB_Room.SECURITY);
 			case DFB_Stage.SAMPLE:
 				return "NEXT: find the empty vial in Medical, crouch at a dead infected and take a sample, then spin it in the centrifuge in Medical." + Lacking(DFB_Room.MEDICAL);
 			case DFB_Stage.SIGNAL:
-				return "NEXT: fit a radio tube into the radio in the map room. One lies in the school, in the shrine or in Security." + Lacking(DFB_Room.COMMON);
+				return "NEXT: fit a radio tube into the radio in the map room. One lies in the school, in Security or in the shrine. Shrine: take the tram to the Old Mine." + Lacking(DFB_Room.COMMON);
 			case DFB_Stage.ROOF:
-				return "NEXT: open the helipad roof with the switch on the pad. Then get out of the yellow circle." + Lacking(DFB_Room.COMMON, DFB_Room.SECURITY);
+				return "NEXT: take the tram to the Old Mine and open the helipad roof with the switch on the pad. Then get out of the yellow circle." + Lacking(DFB_Room.COMMON, DFB_Room.SECURITY);
 			case DFB_Stage.BREACH:
 				return BreachStep();
 			case DFB_Stage.KEYCARD:
@@ -1120,7 +1130,7 @@ class DFB_Core
 					return "NEXT: turn the colonel's key in the command post. ONE of three consoles: reserve power, lockdown or the arms locker." + tail;
 				return "NEXT: find the colonel. He walks the garrison between the turbine hall and the citadel. His key belongs in the command post." + tail;
 			case DFB_Stage.READER:
-				return "NEXT: use the encoded card at the lab door, up the ramp from the tram tunnel near the Citadel stop." + Lacking(DFB_Room.LAB, DFB_Room.SECURITY);
+				return "NEXT: take the tram to the Labs and use the encoded card at the door behind the platform." + Lacking(DFB_Room.LAB, DFB_Room.SECURITY);
 			case DFB_Stage.DIVE:
 				return "NEXT: one of you takes a suit and a tank at the dive dock, walks through the flooded cave to Lab A and pulls the lever of the flood door. About 110 seconds the straight way, a tank lasts " + Math.Round(DFB_Config.Get().tankSeconds).ToString() + ".";
 			case DFB_Stage.PURGE:
@@ -1145,11 +1155,11 @@ class DFB_Core
 				bolts++;
 		}
 		if (plates > 0)
-			return "NEXT: close the ruptures on the helipad, in the tunnel and at the Works stop. " + plates.ToString() + " still need a steel plate. Those are in the turbine hall, the workshop and the storage. Then bolt each one with a wrench or a hammer.";
+			return "NEXT: close the ruptures on the helipad (tram to the Old Mine), in the tunnel and at the Works stop. " + plates.ToString() + " still need a steel plate. Those are in the turbine hall, the workshop and the storage. Then bolt each one with a wrench or a hammer.";
 		if (bolts > 0)
 			return "NEXT: " + bolts.ToString() + " steel plate(s) still have to be bolted down with a wrench or a hammer.";
 		if (m_State.canister == 0)
-			return "NEXT: carry the cracked canister from the wreck to the lead cask in the turbine hall. Take turns, it burns whoever holds it." + Lacking(DFB_Room.TURBINE);
+			return "NEXT: carry the cracked canister from the wreck to the lead cask in the turbine hall. Have the tram waiting at the Old Mine. Take turns, it burns whoever holds it." + Lacking(DFB_Room.TURBINE);
 		return "NEXT: start the ventilation in the pump room, and keep the power on until the air is clean." + Lacking(DFB_Room.COMMON, DFB_Room.WORKSHOP);
 	}
 
@@ -1315,7 +1325,7 @@ class DFB_Core
 				}
 				break;
 			case DFB_StationKind.TRAM:
-				StartRide(st, player);
+				m_Tram.Press(st, player);
 				break;
 		}
 	}
@@ -1928,11 +1938,9 @@ class DFB_Core
 	}
 
 	//! a film scene: the tram leaves without anybody touching the panel
-	void FilmRide(string car, PlayerBase player)
+	void FilmRide(int stop)
 	{
-		DFB_Station panel = PanelIn(m_Bunker.m_Layout.AreaIndex(car));
-		if (panel)
-			StartRide(panel, player);
+		m_Tram.Go(stop);
 	}
 
 	void FilmHulk(ZombieBase hulk)
@@ -1951,8 +1959,8 @@ class DFB_Core
 	{
 		m_Disaster.Reset();
 		// a tram on its way stops here, or it would still carry people off later
-		m_RideFrom = -1;
-		m_RideTo = -1;
+		if (m_Tram)
+			m_Tram.Reset();
 		if (m_Hulk)
 			g_Game.ObjectDelete(m_Hulk);
 		m_Hulk = null;
@@ -2041,127 +2049,6 @@ class DFB_Core
 	{
 		if (st && Gone(type, needed))
 			DFB_Util.SpawnItem(type, st.OutputPosition());
-	}
-
-	// ------------------------------------------------------------------ tram
-	protected void StartRide(DFB_Station panel, PlayerBase player)
-	{
-		if (m_RideFrom >= 0)
-			return;
-		if (!IsPowered(DFB_Room.TRAM))
-		{
-			panel.PlaySfx(DFB_Sfx.BUZZ);
-			DFB_Util.Tell(player, "Dead. The tram line has no power.");
-			return;
-		}
-		m_RideFrom = panel.m_AreaIdx;
-		m_RideTo = m_Bunker.m_Layout.AreaIndex("car" + (panel.GetIndex() + 1).ToString());
-		m_RideTimer = DFB_Config.Get().tramRideSeconds;
-		MoveTramDoor(m_RideFrom, false);
-		MoveTramDoor(m_RideTo, false);
-		panel.PlaySfx(DFB_Sfx.BELL);
-		Refresh();
-	}
-
-	protected void MoveTramDoor(int car, bool open)
-	{
-		foreach (int idx, DFB_Door door : m_Bunker.m_Doors)
-		{
-			if (m_Bunker.m_Layout.m_Portals.Get(idx).m_B != car)
-				continue;
-			if (open)
-				door.ForceOpen();
-			else if (!door.IsBroken())
-				door.SetSealed(true);
-		}
-	}
-
-	// The cars never move: while the tunnel rushes past in the dark, everybody aboard changes places with the other car.
-	protected void TickRide(float dt)
-	{
-		if (m_RideFrom < 0)
-			return;
-		float before = m_RideTimer;
-		m_RideTimer -= dt;
-		// the brakes squeal just before the stop
-		if (before > 5.5 && m_RideTimer <= 5.5)
-		{
-			DFB_Station brake = PanelIn(m_RideFrom);
-			if (brake)
-				brake.PlaySfx(DFB_Sfx.BRAKES);
-		}
-		if (m_RideTimer > 0)
-			return;
-
-		int from = m_RideFrom;
-		int to = m_RideTo;
-		m_RideFrom = -1;
-		m_RideTo = -1;
-		vector shift = m_Bunker.Area(to).Center() - m_Bunker.Area(from).Center();
-		array<EntityAI> forward = new array<EntityAI>;
-		array<EntityAI> backward = new array<EntityAI>;
-		foreach (PlayerBase p : m_All)
-		{
-			if (!p)
-				continue;
-			int a = m_Bunker.AreaAt(p.GetPosition());
-			if (a == from)
-				forward.Insert(p);
-			else if (a == to)
-				backward.Insert(p);
-		}
-		foreach (DFB_Brain b : m_Director.m_Brains)
-		{
-			if (!b || !b.m_Z)
-				continue;
-			int za = m_Bunker.AreaAt(b.m_Z.GetPosition());
-			if (za == from)
-				forward.Insert(b.m_Z);
-			else if (za == to)
-				backward.Insert(b.m_Z);
-		}
-		Shift(forward, shift);
-		Shift(backward, vector.Zero - shift);
-		MoveTramDoor(from, true);
-		MoveTramDoor(to, true);
-		Refresh();
-
-		// the bell carries down the platform
-		DFB_Station panel = PanelIn(to);
-		if (panel)
-			panel.PlaySfx(DFB_Sfx.BELL);
-		foreach (EntityAI rider : forward)
-		{
-			PlayerBase loud = PlayerBase.Cast(rider);
-			if (loud)
-			{
-				m_Director.Noise(loud, 30);
-				break;
-			}
-		}
-	}
-
-	protected DFB_Station PanelIn(int car)
-	{
-		foreach (DFB_Station st : m_Bunker.m_Stations)
-		{
-			if (st && st.Kind() == DFB_StationKind.TRAM && st.m_AreaIdx == car)
-				return st;
-		}
-		return null;
-	}
-
-	protected void Shift(array<EntityAI> who, vector by)
-	{
-		foreach (EntityAI e : who)
-		{
-			vector pos = e.GetPosition() + by + "0 0.03 0";
-			PlayerBase p = PlayerBase.Cast(e);
-			if (p)
-				DFB_Util.Teleport(p, pos);
-			else
-				e.SetPosition(pos);
-		}
 	}
 
 	// ------------------------------------------------------------------ chat commands

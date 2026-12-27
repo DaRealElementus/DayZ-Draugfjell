@@ -304,8 +304,6 @@ class DFB_Film
 			state.stage = DFB_Stage.BOSS;
 		if (shot == "chase" || shot == "blackout")
 			state.poweredRooms.Insert(DFB_Room.COMMON);
-		if (shot == "tram")
-			state.poweredRooms.Insert(DFB_Room.TRAM);
 		if (shot == "crash" || shot == "screen" || shot == "lights" || state.poweredRooms.Count() > 0)
 		{
 			for (int g = 0; g < 3; g++)
@@ -478,6 +476,7 @@ class DFB_Film
 			case "tram":
 			{
 				// inside the car, facing its open door
+				m_Core.m_Tram.Reset(0);
 				Put(player, 41, 81.7, "car1", 180);
 				for (i = 0; i < 16; i++)
 				{
@@ -628,7 +627,7 @@ class DFB_Film
 				if (Due(0, 0))
 					Wake();
 				if (Due(1, 1.6))
-					m_Core.FilmRide("car1", m_Star);
+					m_Core.FilmRide(2);
 				break;
 			}
 			case "screen":

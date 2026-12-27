@@ -284,7 +284,7 @@ class DFB_Door extends DFB_Struct
 	void SetSealed(bool state)
 	{
 		m_Sealed = state;
-		if (state && IsDoorOpen(0))
+		if (state && IsDoorOpened(0))
 			CloseDoor(0);
 		UpdateGlow();
 	}
@@ -399,18 +399,12 @@ class DFB_Door extends DFB_Struct
 	}
 }
 
-//! sliding door of a tram car: stands open between rides
+//! sliding door of the tram, and the gate behind it at the mine and the labs
 class DFB_TramDoor extends DFB_Door
 {
 	override bool HandClosable()
 	{
 		return false;
-	}
-
-	override void Restore()
-	{
-		super.Restore();
-		ForceOpen();
 	}
 
 	override void TickServer(float dt)
@@ -644,7 +638,7 @@ class DFB_Breaker extends DFB_Station
 
 	bool IsSwitch()
 	{
-		return m_Index < LAMPS && m_Index != DFB_Room.POWER;
+		return m_Index < LAMPS && m_Index != DFB_Room.POWER && m_Index != DFB_Room.TRAM;
 	}
 
 	override string UseText(PlayerBase player)
@@ -810,7 +804,7 @@ class DFB_Incinerator extends DFB_Station
 	}
 }
 
-//! destination button in a tram car
+//! destination button in the tram
 class DFB_Trampanel extends DFB_Station
 {
 	override int Kind()
@@ -818,31 +812,19 @@ class DFB_Trampanel extends DFB_Station
 		return DFB_StationKind.TRAM;
 	}
 
-	static string StopName(int stop)
-	{
-		switch (stop)
-		{
-			case 0: return "Hearth";
-			case 1: return "Works";
-		}
-		return "Citadel";
-	}
-
 	override string UseText(PlayerBase player)
 	{
-		if (m_State == DFB_StationState.BUSY)
+		if (m_State != DFB_StationState.READY)
 			return "";
-		if (m_State == DFB_StationState.READY)
-			return "Ride to " + StopName(m_Index);
-		return "Ride to " + StopName(m_Index) + " (no power)";
+		if (m_Index >= DFB_Rail.CALL)
+			return "Call the tram";
+		return "Ride to " + DFB_Rail.Name(m_Index);
 	}
+}
 
-	override protected string LoopSoundSet()
-	{
-		if (m_State == DFB_StationState.BUSY)
-			return "DFB_Tram_SoundSet";
-		return "";
-	}
+//! the post on a platform
+class DFB_Tramcall extends DFB_Trampanel
+{
 }
 
 class DFB_Locker extends DFB_Station

@@ -31,6 +31,11 @@ class CfgVehicles
 	{
 		scope = 0;
 	};
+	class DFB_Area_car0: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_car0.p3d";
+	};
 	class DFB_Area_car1: DFB_AreaBase
 	{
 		scope = 1;
@@ -45,6 +50,16 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_area_car3.p3d";
+	};
+	class DFB_Area_car4: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_car4.p3d";
+	};
+	class DFB_Area_car5: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_car5.p3d";
 	};
 	class DFB_Area_t0: DFB_AreaBase
 	{
@@ -65,11 +80,6 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_area_t1a.p3d";
-	};
-	class DFB_Set_t1a_0: DFB_SetBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_set_t1a_0.p3d";
 	};
 	class DFB_Area_t1b: DFB_AreaBase
 	{
@@ -96,11 +106,6 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_area_t2b.p3d";
 	};
-	class DFB_Set_t2b_0: DFB_SetBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_set_t2b_0.p3d";
-	};
 	class DFB_Area_s3: DFB_AreaBase
 	{
 		scope = 1;
@@ -115,6 +120,36 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_set_t3_0.p3d";
+	};
+	class DFB_Area_x1: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_x1.p3d";
+	};
+	class DFB_Area_pm: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_pm.p3d";
+	};
+	class DFB_Set_pm_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_pm_0.p3d";
+	};
+	class DFB_Area_x2: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_x2.p3d";
+	};
+	class DFB_Area_pl: DFB_AreaBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_area_pl.p3d";
+	};
+	class DFB_Set_pl_0: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_pl_0.p3d";
 	};
 	class DFB_Area_p1: DFB_AreaBase
 	{
@@ -861,11 +896,6 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_set_m5_0.p3d";
 	};
-	class DFB_Area_m6: DFB_AreaBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_area_m6.p3d";
-	};
 	class DFB_Area_mine: DFB_AreaBase
 	{
 		scope = 1;
@@ -910,16 +940,6 @@ class CfgVehicles
 	{
 		scope = 1;
 		model = "\DFB\models\dfb_set_farm_3.p3d";
-	};
-	class DFB_Area_m4: DFB_AreaBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_area_m4.p3d";
-	};
-	class DFB_Area_m3: DFB_AreaBase
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_area_m3.p3d";
 	};
 	class DFB_Area_pad: DFB_AreaBase
 	{
@@ -1267,6 +1287,15 @@ class CfgVehicles
 		scope = 1;
 		displayName = "Tram controls";
 		model = "\DFB\models\dfb_trampanel.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Tramcall: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Tram call post";
+		model = "\DFB\models\dfb_tramcall.p3d";
 		hiddenSelections[] = {"glow"};
 		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
 		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};

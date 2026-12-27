@@ -47,7 +47,7 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 | Loud sounds (alarm, helicopter, horde) play for everybody inside | `DFB_Cues.c` |
 | Night vision goggles show a picture in unlit rooms | `DFB_Dark.c` |
 | Holding B shows a bar, and the drowned cave turns the view blue below the water | `DFB_Hud.c`, `DFB_Senses.c` |
-| The tram takes you to the other stop | `!bunker power`, then switch on Tram Line in the power station |
+| The tram drives: from inside the tunnel rushes past the windows, from a platform you see it leave and arrive | `DFB_Tram.c` |
 
 Filming: `!bunker shot`, `!bunker action` and `!bunker cut` set up scenes for a trailer, see [docs/TRAILER.md](docs/TRAILER.md).
 
@@ -63,7 +63,7 @@ Every step is something you do with an item or a machine. The numbers are on the
 3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
 4. **Centrifuge** (Medical powered): take a sample from a dead zombie with the empty vial and spin it. It drops a biomarker.
 5. **Radio** (Commons powered): every speaker crackles. Fit a new radio tube in the map room and a rescue pilot answers.
-6. **Helipad roof** (Commons and Security both powered): pull the switch. About 26 seconds later the helicopter drops through the open roof, spinning and on fire, and burns on the pad from then on.
+6. **Helipad roof** (Commons and Security both powered): take the tram to the Old Mine and pull the switch on the pad. About 26 seconds later the helicopter drops through the open roof, spinning and on fire, and burns on the pad from then on.
    Stay out of the yellow circle, it kills there.
 7. **The crash.** Every room goes dark, one generator is wrecked, the works end fills with gas, zombies come through three ruptures.
    Each rupture has a few places (4 for one player, 8 for six). A dead zombie keeps its place taken for one to two minutes, so killing them buys you time.
@@ -77,7 +77,7 @@ Every step is something you do with an item or a machine. The numbers are on the
 9. **The colonel** walks the dark garrison (ramp at the back of the turbine hall, or from the citadel). Kill him, take the key from his neck.
 10. **Command post** (Armory powered): the key turns once, in one of three consoles. Each releases the shaft, and each gives you one more thing until the quest resets:
     **Reserve power** (one more room can have power), **Lockdown** (half as many zombies in the halls and in raids) or **Arms locker** (grenade launcher and grenades). The rest of the garrison hears the siren.
-11. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the dive dock.
+11. **Lab door** (Labs and Security both powered): take the tram to the Labs and use the card. Behind it a ramp winds 12 m down round an open shaft to the dive dock.
 12. **The drowned cave.** The flood door between dock and Lab A only opens from the lab side, so somebody has to go round through the water.
     The dive locker puts the wetsuit on you and gives you a tank. What you wore lies on the floor.
     Go in, find the way through the maze, and pull the lever on the other side. Everybody else can then walk in.
@@ -86,8 +86,20 @@ Every step is something you do with an item or a machine. The numbers are on the
 15. **NBC lockers** put suit and mask on you. What you wore lies on the floor with everything in the pockets. Works again after a death. Then use the exit hatch. Outside is gas, fog and zombies.
 
 No set of three rooms covers everything, so you go back to the touch screen again and again.
-The tram line counts as a room: power it to ride between the three stops, or walk the tunnel. Parts that get lost come back.
+Parts that get lost come back.
 The quest resets 45 minutes after someone escapes.
+
+## The tram
+
+One tram runs between five stops: Hearth, Old Mine, Works, Labs and Citadel. It has its own batteries and needs no power.
+
+- **Only the tram** goes to the old mine, the farm, the shrine and the helipad (stop Old Mine), and to the labs and the drowned cave (stop Labs).
+  Their platforms lie behind a gate that opens while the tram stands there. The other three stops can be walked to as well.
+- Inside, press the button of the stop. On every platform a call post brings the tram to you. There is only one: whoever takes it leaves the others waiting.
+- It takes 8 to 23 seconds, plus a few for the doors. The bell on arrival is heard by what stands nearby.
+- **Stay off the track.** It kills infected and throws people aside, badly hurt.
+- The cracked canister has to come out by tram: have it waiting at the Old Mine. It radiates everybody in the car.
+- `tramSpeed` in `config.json`: metres a second, 9.
 
 ## Stealth, night vision and diving
 
@@ -125,7 +137,7 @@ Admins are the SteamID64 numbers in `adminSteamIds`.
 ## Levels
 
 The commons and the tram stops are at 0. Homes, chapel and turbine hall lie 3 m lower, the citadel 2 m higher, the old mine and
-farm 4 m higher, the garrison 2 m higher, the labs 12 m down and the flooded cave 16 m down. Ramps connect them all, nothing needs a ladder. When an
+farm 4 m higher, the garrison 2 m higher, the labs 12 m down and the flooded cave 16 m down. Ramps and the tram connect them all, nothing needs a ladder. When an
 update changes the size of the bunker, the mod picks a new place by itself at the next start.
 
 ## Settings

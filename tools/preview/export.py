@@ -26,6 +26,7 @@ CRASH = os.environ.get('CRASH') == '1'
 def main(out):
     P = []
     for n, a in list(L.AREAS.items()):
+        if n == 'car0': continue        # the one below the tunnel
         c = ((a[0]+a[2])/2, 0, (a[1]+a[3])/2); P.append(('dfb_area_'+n, c, 0)); i = 0
         while os.path.exists(os.path.join(MOD, 'dfb_set_%s_%d.p3d' % (n, i))): P.append(('dfb_set_%s_%d' % (n, i), c, 0)); i += 1
     S0 = L.SILO['pad']; pc = ((S0[0]+S0[2])/2, (S0[1]+S0[3])/2); top = L.FLOOR['pad']+L.AREAS['pad'][4]

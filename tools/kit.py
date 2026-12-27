@@ -144,7 +144,7 @@ def cuts_between(lo, hi, extra):
 def shell(name, areas, portals, windows, cuts):
     x0, z0, x1, z1, h, room, tier = areas[name]; th = L.THEME[name]; cx, cz = (x0+x1)/2, (z0+z1)/2; m = Model(mass=20000); R = random.Random(name)
     base = L.FLOOR[name]; top = base+h; X0, X1, Z0, Z1 = x0-cx, x1-cx, z0-cz, z1-cz; fl = lambda x, z: L.floor_y(name, x+cx, z+cz); sl = L.SLOPE.get(name)
-    if th == 'car': return car(m, x1-x0, z1-z0, h)
+    if th == 'car': return car(m, x1-x0, z1-z0, h, name != 'car0')
     rock = th == 'rock'; pan, dado, fm, cm, trim, npipe, ribs = THEMES.get(th, THEMES['conc']) if not rock else (('rock',), None, 'soil', 'rock', 'rock', 1, 0)
     if th == 'cell': pan = (pan[sum(map(ord, name)) % 3],)
     # ---- openings per side: (lo, hi, bottom, top) along the wall
@@ -152,10 +152,10 @@ def shell(name, areas, portals, windows, cuts):
     def add(ax, x, z, lo, hi, bot, tp): H[('-x' if abs(x-x0) < .01 else '+x') if ax == 'x' else ('-z' if abs(z-z0) < .01 else '+z')].append((lo-(cz if ax == 'x' else cx), hi-(cz if ax == 'x' else cx), bot, min(tp, top)))
     cutpairs = {(a, b) for a, b, *_ in cuts}
     for a, b, x, z, ax, w, kind in portals:
-        if name not in (a, b) or (a, b) in cutpairs: continue
+        if name not in (a, b) or (a, b) in cutpairs or kind == 'tram': continue      # tram: a cut in the platform's wall
         c = z if ax == 'x' else x; f = L.floor_y(name, x, z); rk = {L.THEME[a], L.THEME[b]} & {'rock'}
-        hh = 2.1 if kind == 'tram' else 2.3 if kind != 'open' else (2.5 if rk else 2.25)
-        add(ax, x, z, c-w/2, c+w/2, f if kind != 'tram' else 0, f+hh)
+        hh = 2.3 if kind != 'open' else (2.5 if rk else 2.25)
+        add(ax, x, z, c-w/2, c+w/2, f, f+hh)
     for a, b, ax, co, lo, hi, bot, tp in cuts:
         if name in (a, b): add(ax, co, co, lo, hi, bot, tp)
     for a, b, wz, wx0, wx1 in windows:
@@ -165,8 +165,6 @@ def shell(name, areas, portals, windows, cuts):
                 z = wz-cz; m.v.box((wx0-cx, .9, z-.02), (wx1-cx, 2.2, z+.02), *GLASS); m.hull((wx0-cx, .9, z-.05), (wx1-cx, 2.2, z+.05), view=False, fire=False); u = wx0-cx
                 while u <= wx1-cx+.01: box(m, (u-.035, .9, z-.09), (u+.035, 2.2, z+.09), 'steel'); u += 1.5
                 for y in (.86, 2.16): box(m, (wx0-cx, y, z-.12), (wx1-cx, y+.08, z+.12), 'steel')
-    for q in H.values():                    # the tram doors lie inside the long cut along the platform: one opening, not two
-        q[:] = [a for a in q if not any(b is not a and b[0] <= a[0] and b[1] >= a[1] and b[2] <= a[2] and b[3] >= a[3] for b in q)]
     # ---- walls
     ao = lambda u, a, b, k: .5*min(1, min(u-a, b-u)/k)
     for side, holes in H.items():
@@ -192,7 +190,7 @@ def shell(name, areas, portals, windows, cuts):
                     e = (ub-ua, 0, 0) if alongx else (0, 0, ub-ua); rough(m, pt(ua, ya), e, (0, yb-ya, 0), max(1, round((ub-ua)/.55)), max(1, round((yb-ya)/.55)), n, .55, 'rock', (cx, 0, cz), mask)
         else:
             us = cuts_between(lo, hi, [v for a, b, *_ in holes for v in (a, b)]+[lo+1.3, hi-1.3]+[lo+k*2.6 for k in range(1, int((hi-lo)/2.6)+1)])
-            ytop = base+3.0 if th == 'tunnel' else top
+            ytop = base+3.9 if th == 'tunnel' and alongx else top
             ys = cuts_between(base-.05, ytop, [v for *_, bo, tp in holes for v in (bo, tp)]+[base+.7, ytop-.8]+([base+dado[1]] if dado else []))
             for ua, ub in zip(us, us[1:]):
                 pm = R.choice(pan)
@@ -211,8 +209,8 @@ def shell(name, areas, portals, windows, cuts):
                 seg = b if bo <= base+.1 else a
             for a, b, bo, tp in holes:                               # opening frame
                 if b-a > 4: continue
-                for u, d in ((a, 1), (b, -1)): box(m, pt(u-d*.14, bo, 0), pt(u+d*.02, tp+.02, .06), trim if th in ('home', 'school', 'chapel', 'cell', 'canteen') else 'steel', .012)
-                box(m, pt(a-.14, tp, 0), pt(b+.14, tp+.15, .07), trim if th in ('home', 'school', 'chapel', 'cell', 'canteen') else 'steel', .012)
+                for u, d in ((a, 1), (b, -1)): box(m, pt(u-d*.14, bo, 0), pt(u+d*.02, tp+.02, .06 if th != 'tunnel' else .025), trim if th in ('home', 'school', 'chapel', 'cell', 'canteen') else 'steel', .012)
+                box(m, pt(a-.14, tp, 0), pt(b+.14, tp+.15, .07 if th != 'tunnel' else .03), trim if th in ('home', 'school', 'chapel', 'cell', 'canteen') else 'steel', .012)
         for a, b, bo, tp in holes:                                   # the thickness of the wall
             J = 'rock' if rock else 'wall_b' if th != 'lab' else 'tile'; s = SCALE[J]
             def P(u, y, d): return (u, y, d) if alongx else (d, y, u)
@@ -269,7 +267,7 @@ def shell(name, areas, portals, windows, cuts):
     silo = getattr(L, 'SILO', {}).get(name)
     if silo: silo_ = (silo[0]-cx, silo[1]-cz, silo[2]-cx, silo[3]-cz); fx = cuts_between(X0+W, X1-W, fx+[silo_[0], silo_[2]]); fz = cuts_between(Z0+W, Z1-W, fz+[silo_[1], silo_[3]]); ribs = 0
     if th == 'tunnel':
-        hw = (Z1-Z0)/2-W; spr, cr = base+3.0, top-.35; n = 12; s = SCALE['wall']; us = cuts_between(X0+W, X1-W, [X0+W+k*5 for k in range(1, 20)])
+        hw = (Z1-Z0)/2-W; spr, cr = base+3.9, top-.35; n = 12; s = SCALE['wall']; us = cuts_between(X0+W, X1-W, [X0+W+k*5 for k in range(1, 20)])
         arc = [(-hw*math.cos(math.pi*i/n), spr+(cr-spr)*math.sin(math.pi*i/n)) for i in range(n+1)]; nor = [norm((math.cos(math.pi*i/n)/hw, -math.sin(math.pi*i/n)/(cr-spr), 0)) for i in range(n+1)]
         for xa, xb in zip(us, us[1:]):
             t = R.choice(('wall', 'wall_b', 'wall_d', 'ceiling')); d = 0
@@ -281,11 +279,11 @@ def shell(name, areas, portals, windows, cuts):
                 (za, ya), (zb, yb) = arc[i], arc[i+1]; q = .94
                 for xs, o in ((xa-.2, -1), (xa+.2, 1)): m.v.face([(xs, ya, za), (xs, yb, zb), (xs, spr+(yb-spr)*q, zb*q), (xs, spr+(ya-spr)*q, za*q)], (o, 0, 0), *tx('wall_b'), [(za, -ya), (zb, -yb), (zb*q, -yb*q), (za*q, -ya*q)])
                 m.v.face([(xa-.2, spr+(ya-spr)*q, za*q), (xa+.2, spr+(ya-spr)*q, za*q), (xa+.2, spr+(yb-spr)*q, zb*q), (xa-.2, spr+(yb-spr)*q, zb*q)], norm((0, -(ya+yb)/2+spr-.01, -(za+zb)/2)), *tx('wall_b'), [(0, ya), (.2, ya), (.2, yb), (0, yb)])
-            for zz, o in ((-hw, 1), (hw, -1)):
-                if not any(a-.4 < xa < b+.4 for a, b, *_ in H['-z' if o > 0 else '+z']): box(m, (xa-.2, base, zz), (xa+.2, spr, zz+o*.17), 'wall_b', .03)
-        track(m, X0, X1, 81.35-cz, base); box(m, (X0+W, base-.02, 83.1-cz), (X1-W, base+.05, Z1-W), 'floor', .02); tube(m, [(X0+W, base+2.5, Z1-W-.1), (X1-W, base+2.5, Z1-W-.1)], .05, 'rust')
+            for zz, o in ((hw, -1),):              # the tram passes a hand's breadth from the other wall
+                if name[0] != 'x' and not any(a-.4 < xa < b+.4 for a, b, *_ in H['-z' if o > 0 else '+z']): box(m, (xa-.2, base, zz), (xa+.2, spr, zz+o*.17), 'wall_b', .03)
+        track(m, X0, X1, L.RAIL-cz, base); w0, w1, v = (83.1-cz, Z1-W, Z1-W-.1) if name[0] != 'x' else (Z0+W, 79.9-cz, Z0+W+.1); box(m, (X0+W, base-.02, w0), (X1-W, base+.05, w1), 'floor', .02); tube(m, [(X0+W, base+2.5, v), (X1-W, base+2.5, v)], .05, 'rust')
         for k in range(3): 
-            for ua, ub in zip(us, us[1:]): tube(m, [(ua, base+2.1+k*.12, Z1-W-.12), (ub, base+2.1+k*.12, Z1-W-.12)], .018, 'steel', 5, .07+.02*k)
+            for ua, ub in zip(us, us[1:]): tube(m, [(ua, base+2.1+k*.12, v), (ub, base+2.1+k*.12, v)], .018, 'steel', 5, .07+.02*k)
     elif rock:
         rough(m, (X0, top, Z0), (X1-X0, 0, 0), (0, 0, Z1-Z0), max(2, round((X1-X0)/.6)), max(2, round((Z1-Z0)/.6)), (0, -1, 0), .5 if min(x1-x0, z1-z0) < 4 else 1.5, 'rock', (cx, 0, cz))
     else:
@@ -319,7 +317,7 @@ def shell(name, areas, portals, windows, cuts):
             v = S0+.16 if not sl else None
             if v is not None: a, b = at(A, base, v), at(B, base+.012, v+.26); box(m, a, b, 'plate', .004)
         if th == 'station':             # platform edge and vaulted ceiling panels
-            box(m, (X0+W, -.02, Z1-.62), (X1-W, .015, Z1-.34), 'yellow', .004)
+            ze = Z1-.62 if name not in L.LONELY else Z0+.34; box(m, (X0+W, -.02, ze), (X1-W, .015, ze+.28), 'yellow', .004)
             for k in range(7): u = X0+4+k*(X1-X0-8)/6; box(m, (u-.17, top-.55, Z0+W), (u+.17, top, Z1-W), 'steel', .03)
     # ---- ramps: tread strips and a handrail that follows the floor
     if sl and not rock and th != 'tunnel':
@@ -361,8 +359,8 @@ def track(m, X0, X1, z, base):
     while x < X1-.2: box(m, (x-.12, base-.03, z-1.15), (x+.12, base+.07, z+1.15), 'wood_d', .015); x += .8
 
 
-def car(m, lx, lz, h):
-    """tram car: origin floor centre, doorway in the middle of the -Z side"""
+def car(m, lx, lz, h, parked):
+    """tram car: origin floor centre, a doorway in the middle of both long sides. A parked one bridges the gap to the platforms."""
     X, Z = lx/2, lz/2; body = 'corr'
     m.hull((-X, -.18, -Z), (X, 0, Z), PEN_METAL); box(m, (-X, -.16, -Z+.02), (X, 0, Z), 'diamond', .01); box(m, (-X+.3, -.55, -Z+.35), (X-.3, -.16, Z-.35), 'plate', .03)
     m.r.face([(-X, 0, -Z), (X, 0, -Z), (X, 0, Z), (-X, 0, Z)], (0, 1, 0), r'dz\surfaces\data\roadway\metal_thick_int.tga', '', [(0, 0), (1, 0), (1, 1), (0, 1)])
@@ -377,7 +375,9 @@ def car(m, lx, lz, h):
             m.v.box((a, .95, z+o*.03), (b, 1.95, z+o*.05), *GLASS); m.hull((a, .95, z), (b, 1.95, z+o*.08), PEN_METAL, view=False, fire=False)
             box(m, (a, .9, z-o*.012), (b, 1.0, z+o*.1), 'steel', .01)
         if gap: box(m, (-.72, 2.1, z), (.72, h-.1, z+o*.08), body, .01, hull=True); box(m, (-.8, 0, z-o*.01), (-.7, 2.12, z+o*.1), 'yellow', .01); box(m, (.7, 0, z-o*.01), (.8, 2.12, z+o*.1), 'yellow', .01)
-    wall(-Z, 1, True); wall(Z, -1, False)
+    wall(-Z, 1, True); wall(Z, -1, True)
+    if parked:
+        for a, b in ((-Z-.25, -Z), (Z, Z+.35)): box(m, (-.7, -.03, a), (.7, 0, b), 'diamond', .004, hull=True); m.r.face([(-.7, 0, a), (.7, 0, a), (.7, 0, b), (-.7, 0, b)], (0, 1, 0), r'dz\surfaces\data\roadway\metal_thick_int.tga', '', [(0, 0), (1, 0), (1, 1), (0, 1)])
     for x, o in ((-X, 1), (X, -1)):
         box(m, (x, 0, -Z), (x+o*.1, 1.0, Z), 'plate', .02, hull=True); box(m, (x, 2.0, -Z), (x+o*.1, h-.1, Z), 'plate', .02, hull=True); m.v.box((x+o*.04, 1, -Z+.1), (x+o*.06, 2, Z-.1), *GLASS); m.hull((x, 1, -Z), (x+o*.1, 2, Z), PEN_METAL, view=False, fire=False)
         for z in (-Z, Z-.12, -.06): box(m, (x, 1, z), (x+o*.1, 2, z+.12), 'plate', .01)

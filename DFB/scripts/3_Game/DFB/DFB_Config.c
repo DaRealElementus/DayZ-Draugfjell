@@ -124,7 +124,7 @@ class DFB_Config
 	int outsideZombiesMax = 60;
 
 	// tram
-	float tramRideSeconds = 12;
+	float tramSpeed = 9;				// metres a second
 
 	// intro
 	int introEnabled = 1;

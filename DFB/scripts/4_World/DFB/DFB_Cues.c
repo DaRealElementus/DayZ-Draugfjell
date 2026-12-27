@@ -22,6 +22,8 @@ class DFB_Cue
 	static const int FALL = 17;		// the helicopter drops through the roof, seen only
 	static const int PREPARE = 19;	// silent: load the helicopter, the rubble and the blast while there is time
 	static const int BODY = 18;		// not a cue: how mutants hide the body underneath, where[0] = DFB_Mutant.s_Hide
+	static const int LINE = 20;		// silent: where[] = origin of the bunker, right before TRAM
+	static const int TRAM = 21;		// where[] = from, to, seconds
 	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
 	static string SoundSet(int id)
@@ -76,6 +78,16 @@ class DFB_Cue
 		if (id == BODY)
 		{
 			DFB_Mutant.s_Hide = Math.Round(where[0]);
+			return;
+		}
+		if (id == LINE)
+		{
+			DFB_TramShow.Line(where);
+			return;
+		}
+		if (id == TRAM)
+		{
+			DFB_TramShow.Begin(player, where);
 			return;
 		}
 		if (id == PREPARE)

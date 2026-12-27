@@ -60,6 +60,7 @@ modded class MissionGameplay
 	{
 		if (m_DfbWater)
 			m_DfbWater.Stop(null);
+		DFB_TramShow.Stop();
 		super.OnMissionFinish();
 	}
 

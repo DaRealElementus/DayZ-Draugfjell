@@ -263,7 +263,7 @@ class DFB_Disaster
 		if (m_Core.m_State.stage != DFB_Stage.BREACH || area < 0)
 			return false;
 		string n = m_Inst.Area(area).m_Name;
-		return n == "pad" || n == "m5" || n == "m6" || n == "s2" || n == "p2" || n == "c8" || n == "car2";
+		return n == "pad" || n == "m5" || n == "m1" || n == "pm" || n == "s2" || n == "p2" || n == "c8" || n == "car2" || n == "car3";
 	}
 
 	protected void Line(int number, float at, string text)
