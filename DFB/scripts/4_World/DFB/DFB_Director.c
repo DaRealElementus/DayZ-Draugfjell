@@ -65,7 +65,7 @@ class DFB_Director
 		return list.GetRandomElement();
 	}
 
-	//! the more players, the more infected: 1 + 0.2 for each of them
+	//! the more players, the more infected: 1 for the first, 0.2 more for each one after
 	float CrowdScale()
 	{
 		int count = 0;
@@ -74,7 +74,7 @@ class DFB_Director
 			if (p && p.IsAlive() && !p.m_DfbGhost)
 				count++;
 		}
-		return 1 + DFB_Config.Get().crowdPerPlayer * count;
+		return 1 + DFB_Config.Get().crowdPerPlayer * Math.Max(count - 1, 0);
 	}
 
 	//! `n` of them, for this many players. The part behind the point is a chance, so that small groups come out right on average too

@@ -59,7 +59,7 @@ class DFB_Config
 	int hunters = 6;				// after the opening: no more than this many come after one player at a time, 0 = no limit
 	float fightQuietSeconds = 60;	// after a shot no new ones turn up for this long
 	int maxBunkerZombies = 60;		// before crowdPerPlayer
-	float crowdPerPlayer = 0.2;		// every living player in the bunker adds this share: 1 player 120%, 2 players 140%. 0 = always 100%
+	float crowdPerPlayer = 0.2;		// every living player in the bunker after the first adds this share: 1 player 100%, 2 players 120%. 0 = always 100%
 	int maxBunkerZombiesEver = 120;	// server load: never more than this, however many players
 	float detectRange = 13;
 	float gunshotRange = 35;
