@@ -20,6 +20,7 @@ class DFB_Cue
 	static const int PILOT = 14;
 	static const int ANSWER = 15;
 	static const int FALL = 17;		// the helicopter drops through the roof, seen only
+	static const int PREPARE = 19;	// silent: load the helicopter, the rubble and the blast while there is time
 	static const int BODY = 18;		// not a cue: how mutants hide the body underneath, where[0] = DFB_Mutant.s_Hide
 	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
@@ -77,6 +78,11 @@ class DFB_Cue
 			DFB_Mutant.s_Hide = Math.Round(where[0]);
 			return;
 		}
+		if (id == PREPARE)
+		{
+			DFB_Fall.Prepare(player, where);
+			return;
+		}
 		if (id == FALL)
 		{
 			DFB_Fall.Begin(player, where);
@@ -103,17 +109,12 @@ class DFB_Cue
 		float d = vector.Distance(player.GetPosition(), where);
 		if (d < 90)
 		{
-			// fuel, rotor and concrete: one blast in the middle, more along the hull
-			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where);
-			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + "4 0 1");
-			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + "-4 0 -1");
-			Particle.PlayInWorld(ParticleList.CLAYMORE_EXPLOSION, where + "0 2 0");
-			// and where the hull does not hide them, on the side of whoever is watching
+			// smoke is what costs frames: one blast above the hull, a small one where the hull does not hide it
+			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where + "0 2 0");
 			vector near = vector.Direction(where, player.GetPosition());
 			near[1] = 0;
 			near.Normalize();
-			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where + near * 3.5 + "0 0.5 0");
-			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where + "0 3.5 0");
+			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + near * 3.5);
 			ScriptedLightBase.CreateLight(DFB_BlastLight, where + "0 4 0");
 		}
 		// the whole mountain shakes, more the closer you are
@@ -131,6 +132,7 @@ class DFB_Fall
 	protected static ref DFB_Fall s_Fall;
 
 	protected Object m_Body;
+	protected Object m_Spare;			// rubble, only there to be loaded
 	protected Particle m_Fire;
 	protected ScriptedLightBase m_Light;
 	protected vector m_End;
@@ -140,15 +142,51 @@ class DFB_Fall
 	{
 		if (vector.Distance(player.GetPosition(), floor) > 120)
 			return;
+		if (!s_Fall || !s_Fall.m_Body || s_Fall.m_Time > 0)
+		{
+			if (s_Fall)
+				s_Fall.Clear();
+			s_Fall = new DFB_Fall();
+		}
+		s_Fall.Start(floor);
+	}
+
+	//! The game stops for a moment whenever it sees something for the first time. Everything the crash needs is put deep
+	//! below the bunker while the helicopter is still far away, so that it stops then and not at the impact.
+	static void Prepare(PlayerBase player, vector floor)
+	{
+		if (vector.Distance(player.GetPosition(), floor) > 120)
+			return;
 		if (s_Fall)
 			s_Fall.Clear();
 		s_Fall = new DFB_Fall();
-		s_Fall.Start(floor);
+		s_Fall.Load(floor + "0 -60 0");
+	}
+
+	protected void Load(vector deep)
+	{
+		m_Body = g_Game.CreateObjectEx("Wreck_UH1Y", deep, ECE_LOCAL);
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.LoadRubble, 3000, false, deep);
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.LoadBlast, 6000, false, deep);
+		// the flight was called off
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Clear, 45000, false);
+	}
+
+	protected void LoadRubble(vector deep)
+	{
+		m_Spare = g_Game.CreateObjectEx("DFB_Padrubble", deep, ECE_LOCAL);
+	}
+
+	protected void LoadBlast(vector deep)
+	{
+		Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, deep);
+		Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, deep);
 	}
 
 	protected void Start(vector floor)
 	{
-		m_Body = g_Game.CreateObjectEx("Wreck_UH1Y", floor + "0 20 0", ECE_LOCAL);
+		if (!m_Body)
+			m_Body = g_Game.CreateObjectEx("Wreck_UH1Y", floor + "0 20 0", ECE_LOCAL);
 		if (!m_Body)
 			return;
 		vector box[2];
@@ -186,6 +224,12 @@ class DFB_Fall
 		if (!g_Game)
 			return;
 		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.FallStep);
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.LoadRubble);
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.LoadBlast);
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.Clear);
+		if (m_Spare)
+			g_Game.ObjectDelete(m_Spare);
+		m_Spare = null;
 		if (m_Fire)
 			m_Fire.Stop();
 		if (m_Light)

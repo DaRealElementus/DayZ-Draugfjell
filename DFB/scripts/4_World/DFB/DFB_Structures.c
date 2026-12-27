@@ -1041,7 +1041,6 @@ class DFB_Padrubble extends DFB_Struct
 		vector at = GetPosition();
 		Burn(ParticleList.BONFIRE_FIRE, at + "2.4 0.3 1.7");
 		Burn(ParticleList.BONFIRE_FIRE, at + "-3.2 0.2 -1.9");
-		Burn(ParticleList.TIREPILE_FIRE, at + "-1 0.3 2.2");
 		Burn(ParticleList.BONFIRE_SMOKE, at + "0 1.5 0");
 		Burn(ParticleList.LEVER_SPARKS, at + "4.6 1.6 0");
 		m_FireLight = ScriptedLightBase.CreateLight(DFB_FireLight, at + "0 2.6 2");

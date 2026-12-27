@@ -67,8 +67,8 @@ class DFB_BlastLight extends PointLightBase
 	void DFB_BlastLight()
 	{
 		SetVisibleDuringDaylight(true);
-		SetRadiusTo(45);
-		SetBrightnessTo(28);
+		SetRadiusTo(26);
+		SetBrightnessTo(24);
 		SetAmbientColor(1, 0.72, 0.42);
 		SetDiffuseColor(1, 0.72, 0.42);
 		SetFlareVisible(false);

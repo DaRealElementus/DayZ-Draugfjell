@@ -416,8 +416,9 @@ class DFB_Director
 		m_SpawnTimer -= dt;
 		if (m_SpawnTimer <= 0)
 		{
-			m_SpawnTimer = 0.25;
-			for (int s = 0; s < 3 && m_Queue.Count() > 0; s++)
+			// one by one: three in the same frame can be felt
+			m_SpawnTimer = 0.1;
+			if (m_Queue.Count() > 0)
 			{
 				Spawn(m_Queue.Get(0));
 				m_Queue.RemoveOrdered(0);

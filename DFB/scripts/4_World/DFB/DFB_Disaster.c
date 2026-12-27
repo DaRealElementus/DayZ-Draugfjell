@@ -21,6 +21,8 @@ class DFB_Disaster
 	protected bool m_Falling;
 	protected int m_Line;
 	protected float m_Howl;
+	protected int m_Pours;			// groups that still have to come through the ruptures after the impact
+	protected float m_PourIn;
 	protected float m_LastWords;
 	protected float m_Call;
 
@@ -149,6 +151,10 @@ class DFB_Disaster
 		m_Line = 0;
 		OpenRoof();
 		m_Core.CueAll(DFB_Cue.HELI);
+		array<PlayerBase> watchers = new array<PlayerBase>;
+		m_Core.PlayersInside(watchers);
+		foreach (PlayerBase watcher : watchers)
+			DFB_Cue.Send(watcher, DFB_Cue.PREPARE, PadCenter());
 		m_Core.TellAll("The roof grinds open. Rotors, far off, coming closer.");
 	}
 
@@ -182,8 +188,11 @@ class DFB_Disaster
 			DFB_Util.SpawnItem("DFB_SteelPlate", m_Inst.ToWorld(spot.m_Pos) + "0 0.05 0");
 			put++;
 		}
-		foreach (DFB_Station hole : m_Holes)
-			Pour(hole, 6);
+		// not in the same second as the blast: two at a time, from one rupture after the other
+		m_Pours = 9;
+		m_PourIn = 2;
+		for (int w = 0; w < 3; w++)
+			m_Wave.Set(w, 11 + DFB_Config.Get().breachWaveSeconds);
 	}
 
 	// ------------------------------------------------------------------ ruptures
@@ -271,6 +280,19 @@ class DFB_Disaster
 			m_Howl -= dt;
 			if (m_Howl <= 0)
 				m_Core.CueAll(DFB_Cue.HOWL);
+		}
+		if (m_Pours > 0)
+		{
+			m_PourIn -= dt;
+			if (m_PourIn <= 0)
+			{
+				m_PourIn = 1;
+				m_Pours--;
+				if (m_Core.m_State.stage != DFB_Stage.BREACH)
+					m_Pours = 0;
+				else if (m_Holes.Count() > 0)
+					Pour(m_Holes.Get(m_Pours % m_Holes.Count()), 2);
+			}
 		}
 		if (m_LastWords > 0)
 		{
@@ -397,6 +419,7 @@ class DFB_Disaster
 	{
 		m_Dose.Clear();
 		m_Howl = 0;
+		m_Pours = 0;
 		m_LastWords = 0;
 		m_Call = 0;
 		m_Inbound = -1;
