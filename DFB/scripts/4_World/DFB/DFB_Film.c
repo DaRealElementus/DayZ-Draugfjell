@@ -107,7 +107,7 @@ class DFB_Film
 
 	protected string Names()
 	{
-		return "!bunker shot gunfire, sneak, horde, crash, dive, boss, screen or lights";
+		return "!bunker shot gunfire, sneak, horde, crash, dive, boss, screen, lights, breach, chase, ambush, blackout, tram, hulk, rattler or crawler";
 	}
 
 	// ------------------------------------------------------------------ building a scene
@@ -123,6 +123,46 @@ class DFB_Film
 		DFB_Util.Teleport(player, Spot(x, z, area));
 		player.SetOrientation(Vector(yaw, 0, 0));
 		m_Star = player;
+		Mend(player);
+	}
+
+	//! whoever is filmed starts every take healthy, whatever the last one did to them
+	protected void Mend(PlayerBase player)
+	{
+		if (!player.IsAlive())
+			return;
+		if (player.GetBleedingManagerServer())
+			player.GetBleedingManagerServer().RemoveAllSources();
+		player.SetHealth("", "", player.GetMaxHealth("", ""));
+		player.SetHealth("", "Blood", player.GetMaxHealth("", "Blood"));
+		player.SetHealth("", "Shock", player.GetMaxHealth("", "Shock"));
+	}
+
+	//! fifteen rounds and a light on the gun: not enough, and that is the point
+	protected void Pistol(PlayerBase player)
+	{
+		vector feet = player.GetPosition() + "0 0.1 0";
+		Weapon_Base gun = Weapon_Base.Cast(player.GetHumanInventory().CreateInHands("FNX45"));
+		if (!gun)
+			gun = Weapon_Base.Cast(DFB_Util.SpawnItem("FNX45", feet));
+		if (!gun)
+			return;
+		m_Gear.Insert(gun);
+		gun.SpawnAttachedMagazine("Mag_FNX45_15Rnd");
+		EntityAI beam = gun.GetInventory().CreateAttachment("TLRLight");
+		if (beam)
+			beam.GetInventory().CreateAttachment("Battery9V");
+	}
+
+	protected DFB_Door DoorNear(float x, float z, string area)
+	{
+		vector spot = Spot(x, z, area);
+		foreach (int idx, DFB_Door door : m_Core.m_Bunker.m_Doors)
+		{
+			if (door && vector.Distance(door.GetPosition(), spot) < 1.5)
+				return door;
+		}
+		return null;
 	}
 
 	protected ZombieBase Extra(string type, float x, float z, string area, float yaw, bool frozen, float speed = 0)
@@ -227,7 +267,7 @@ class DFB_Film
 
 	protected void Build(PlayerBase player, string shot)
 	{
-		array<string> known = {"gunfire", "sneak", "horde", "crash", "dive", "boss", "screen", "lights"};
+		array<string> known = {"gunfire", "sneak", "horde", "crash", "dive", "boss", "screen", "lights", "breach", "chase", "ambush", "blackout", "tram", "hulk", "rattler", "crawler"};
 		if (known.Find(shot) < 0)
 		{
 			DFB_Util.Tell(player, Names());
@@ -252,7 +292,11 @@ class DFB_Film
 			state.stage = DFB_Stage.DIVE;
 		if (shot == "boss")
 			state.stage = DFB_Stage.BOSS;
-		if (shot == "crash" || shot == "screen" || shot == "lights")
+		if (shot == "chase" || shot == "blackout")
+			state.poweredRooms.Insert(DFB_Room.COMMON);
+		if (shot == "tram")
+			state.poweredRooms.Insert(DFB_Room.TRAM);
+		if (shot == "crash" || shot == "screen" || shot == "lights" || state.poweredRooms.Count() > 0)
 		{
 			for (int g = 0; g < 3; g++)
 				state.generators.Set(g, 1);
@@ -351,6 +395,91 @@ class DFB_Film
 			case "lights":
 				Put(player, 40, 50, "commons", 180);
 				break;
+			case "breach":
+			{
+				// shut in the storage room with one way out, and they stand behind it
+				Put(player, 113, 64.4, "storage", 180);
+				Pistol(player);
+				GiveLamp(player);
+				for (i = 0; i < 8; i++)
+				{
+					Extra(crowd.GetRandomElement(), 110.5 + i * 0.9, 56.8 + lane * 0.7, "c7", 0, true);
+					lane = 1 - lane;
+				}
+				break;
+			}
+			case "chase":
+			{
+				// the lowest corridor of the hearth, 17 m from the ramp up to the light
+				Put(player, 57, 12.8, "c3", 270);
+				GiveLamp(player);
+				for (i = 0; i < 9; i++)
+				{
+					Extra(crowd.GetRandomElement(), 66.2 + row * 0.9, 12.2 + lane * 0.6, "c3", 270, true);
+					lane++;
+					if (lane > 2)
+					{
+						lane = 0;
+						row++;
+					}
+				}
+				// at the top of the ramp
+				Extra(crowd.GetRandomElement(), 41.5, 32.5, "commons", 180, true);
+				break;
+			}
+			case "ambush":
+			{
+				// the same corridor, black, with somebody behind some of the openings
+				Put(player, 62, 12.8, "c3", 270);
+				Pistol(player);
+				Extra(crowd.GetRandomElement(), 46, 10.4, "home4", 0, true);
+				Extra(crowd.GetRandomElement(), 26, 10.4, "home2", 0, true);
+				Extra(crowd.GetRandomElement(), 22, 15.2, "wash", 180, true);
+				break;
+			}
+			case "hulk":
+				// it fills the corridor
+				Put(player, 107, 57.2, "c7", 90);
+				Rifle(player);
+				GiveLamp(player);
+				Extra("DFB_Brute", 125, 57.2, "c7", 270, true, 2);
+				break;
+			case "rattler":
+				Put(player, 107, 57.2, "c7", 90);
+				Pistol(player);
+				GiveLamp(player);
+				Lay("PipeWrench", player.GetPosition() + "0 0.1 0");
+				Extra("DFB_Rattler", 119, 56.9, "c7", 270, true);
+				Extra("DFB_Rattler", 122, 57.6, "c7", 270, true);
+				break;
+			case "crawler":
+				// no light: their own is enough
+				Put(player, 107, 57.2, "c7", 90);
+				Pistol(player);
+				Extra("DFB_Crawler", 126, 56.6, "c7", 270, true);
+				Extra("DFB_Crawler", 130, 57.8, "c7", 270, true);
+				break;
+			case "blackout":
+				Put(player, 40, 50, "commons", 180);
+				Rifle(player);
+				GiveLamp(player);
+				break;
+			case "tram":
+			{
+				// inside the car, facing its open door
+				Put(player, 41, 81.7, "car1", 180);
+				for (i = 0; i < 16; i++)
+				{
+					Extra(crowd.GetRandomElement(), 52 + row * 1.3, 78.2 + lane * 0.9, "p1", 270, true);
+					lane++;
+					if (lane > 1)
+					{
+						lane = 0;
+						row++;
+					}
+				}
+				break;
+			}
 		}
 		DFB_Util.Tell(player, "Scene '" + shot + "' is ready. !bunker action starts it 4 seconds later, !bunker shot " + shot + " sets it up again.");
 	}
@@ -362,11 +491,46 @@ class DFB_Film
 		{
 			if (!z || !z.IsAlive() || !z.m_DfbBrain)
 				continue;
-			z.m_DfbBrain.m_Frozen = false;
-			z.m_DfbBrain.m_Still = false;
-			if (m_Star && m_Star.IsAlive() && !m_Star.m_DfbGhost)
-				z.m_DfbBrain.Hunt(m_Star, 60);
+			Rouse(z);
 		}
+	}
+
+	//! this one is awake now, and it does not lose whoever is filmed
+	protected void Rouse(ZombieBase z)
+	{
+		z.m_DfbBrain.m_Frozen = false;
+		z.m_DfbBrain.m_Still = false;
+		if (!m_Star || !m_Star.IsAlive() || m_Star.m_DfbGhost)
+			return;
+		z.m_DfbBrain.m_Keen = true;
+		z.m_DfbBrain.Hunt(m_Star, 60);
+	}
+
+	//! only those that the one being filmed walks up to
+	protected void WakeNear(float range)
+	{
+		if (!m_Star || !m_Star.IsAlive() || m_Star.m_DfbGhost)
+			return;
+		foreach (ZombieBase z : m_Cast)
+		{
+			if (!z || !z.IsAlive() || !z.m_DfbBrain || z.m_DfbBrain.m_Mode == DFB_Mode.HUNT)
+				continue;
+			if (vector.Distance(z.GetPosition(), m_Star.GetPosition()) < range)
+				Rouse(z);
+		}
+	}
+
+	//! out of the dark at the far end of the cavern
+	protected void Rush()
+	{
+		array<string> crowd = DFB_Config.Get().hallZombies;
+		for (int i = 0; i < 7; i++)
+		{
+			Extra(crowd.GetRandomElement(), 31 + i * 2.4, 33.2, "commons", 0, true);
+			if (i < 6)
+				Extra(crowd.GetRandomElement(), 31 + i * 2.4, 34.8, "commons", 0, true);
+		}
+		Wake();
 	}
 
 	protected bool Due(int step, float at)
@@ -412,6 +576,50 @@ class DFB_Film
 				if (Due(1, 5.5))
 					Wake();
 				break;
+			case "dive":
+				WakeNear(7);
+				break;
+			case "ambush":
+				WakeNear(3.6);
+				break;
+			case "breach":
+			{
+				if (Due(0, 0))
+					Wake();
+				// however weak or strong the doors are set, this one gives in now
+				if (Due(1, 9))
+				{
+					DFB_Door door = DoorNear(113, 58.4, "c7");
+					if (door && !door.IsPassable())
+						door.BreakOpen();
+				}
+				break;
+			}
+			case "chase":
+			case "hulk":
+			case "rattler":
+			case "crawler":
+				if (Due(0, 0))
+					Wake();
+				break;
+			case "blackout":
+			{
+				if (Due(0, 2.5))
+					m_Core.PowerOut();
+				if (Due(1, 4.5))
+					m_Core.CueAll(DFB_Cue.HOWL);
+				if (Due(2, 5.5))
+					Rush();
+				break;
+			}
+			case "tram":
+			{
+				if (Due(0, 0))
+					Wake();
+				if (Due(1, 1.6))
+					m_Core.FilmRide("car1", m_Star);
+				break;
+			}
 			case "screen":
 			{
 				if (Due(0, 0.5))

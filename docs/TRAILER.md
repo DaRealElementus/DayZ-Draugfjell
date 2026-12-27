@@ -19,10 +19,20 @@ It also takes you back to the start of the bunker.
 | `sneak` | The firing range with two soldiers who can really hear and see you. Night vision is on the floor (needs its strap on your head). No action needed. | Crouch past the first one, hold B when you are next to it. Look up at its face as you pass. |
 | `horde` | Station 2: a distant howl, then 26 infected come running. M4, magazines and a road flare. | Light the flare, throw it ahead, let them run into the red light. |
 | `crash` | The roof opens and the helicopter comes. It hits 26 seconds after action. | Stand on the mark (closer than 12 m hurts), look up at the opening. Do one take from the south door too. |
-| `dive` | The dock with wetsuit, gloves, a full tank and a burning head torch, two drowned soldiers in the passages. | Dress first. Walk in slowly and look down as the water rises, then go under with a torch in your hand. |
-| `boss` | It stands in the dark. On action it roars, glows and shudders for 3 seconds, then it comes for you. | Torch off before action, so its own glow is the only light. Second take: back away from it as it charges. |
+| `dive` | The dock with wetsuit, gloves, a full tank and a burning head torch, two drowned soldiers in the passages. After action they come for you when you are close. | Dress first. Walk in slowly and look down as the water rises, then go under with a torch in your hand. |
+| `boss` | It stands in the dark. On action it roars, glows and shudders for 3 seconds, then it comes for you. | Torch off before action, so its own glow is the only light. Second take: back away from it as it charges. Third take: let it catch you. |
 | `screen` | The dark touch screen. Three rooms light up one after the other. | From the mark, slowly walk closer. |
 | `lights` | The cavern goes from black to lit. | From the mark, stay still. |
+| `breach` | Shut in the storage room. Eight of them beat on the door; it gives in after 9 seconds at the latest. Pistol with one magazine. | Face the door and walk backwards while it shakes. Shoot when it breaks, and let them reach you. |
+| `chase` | Nine of them start running 9 m behind you in the lowest corridor. The way out is the ramp on the right, up to the light, and one waits up there. | Run on action. Look over your shoulder (hold Alt) twice, then up the ramp. |
+| `ambush` | The same corridor, black. Three stand behind openings and come out when you are next to them. | Walk slowly along the middle with the pistol up and its light on. Let the first one grab you. |
+| `blackout` | The lit cavern. After 2.5 seconds everything goes dark, then the howl, then thirteen of them. M4. | Stand still until it is dark, switch the head torch on, then fire. |
+| `tram` | You stand in the tram, they come running down the platform, and the doors close in front of them. | Look out of the door from the back of the car. Step back when they hit it. |
+| `hulk` | The Hulk stands at the end of the corridor and comes for you. M4. | Shoot while you walk backwards. Second take: let it reach you. |
+| `rattler` | Two skeletons, a pistol and a pipe wrench. Shots into the ribs do little. | Two shots into the chest that do nothing, then the skull, or the wrench. |
+| `crawler` | Two soft green lights come along the walls towards you, black otherwise. | No light on your side. Stand still and let them come. |
+
+For shots with danger in them leave ghost off. Every `shot` heals you, so getting hit, and even dying, only costs a retake.
 
 Everything is filmed in first person, through the eyes of whoever records. To make sure of it, set `disable3rdPerson = 1;` in `serverDZ.cfg` and restart the server.
 

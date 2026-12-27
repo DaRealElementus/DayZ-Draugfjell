@@ -136,6 +136,15 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles, tier 5 is the garrison.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.
 
+### Hulk, Rattler, Crawler
+They mix with the crowd once the first power is on; the Hulk only later, in the bigger rooms.
+- **Hulk**: 1.4 times a man, slow, wrecks doors and hits everybody in front of it. Keep away from it and aim for the head.
+- **Rattler**: a skeleton whose body stops bullets like plate armour. Shoot the skull, or use something blunt: wrench, hammer, bat. You hear its bones only while it moves.
+- **Crawler**: runs along the walls and glows a soft green. Fast, dies quickly.
+
+`mutantShare` in `config.json` is how much of the crowd they are (0.1 = one in ten, 0 = none), `maxHulks`, `maxRattlers` and `maxCrawlers` how many at a time.
+`!bunker shot hulk`, `rattler` or `crawler` shows you one.
+
 ### Protozombie look
 They use a vanilla zombie body for now. For the plain player look, set `model` under `DFB_ProtoZombie` in `DFB/config.cpp`
 to the path of a complete survivor model that you have the right to use, and pack again.

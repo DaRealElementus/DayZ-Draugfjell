@@ -1,6 +1,6 @@
 """Synthesised sounds (mono ogg). Needs ffmpeg."""
 import os, subprocess
-def sounds(SND):
+def sounds(SND, only=None):
     import numpy as np, wave
     R = 44100; rng = np.random.default_rng(3)
     t = lambda s: np.arange(int(R*s))/R
@@ -125,6 +125,19 @@ def sounds(SND):
     raw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'raw')
     if os.path.isdir(raw_dir): S.update(mixes(raw_dir))
     else: print('no tools/audio/raw: the sounds mixed from recordings stay as they are')
+    rb = np.random.default_rng(11)
+    def rattle():       # dry bones knocking together
+        x = np.zeros(int(R*.75)); at = .02
+        while at < .55:
+            a = t(.05); f = rb.uniform(700, 2300); q = (np.sin(2*np.pi*f*a)+.6*np.sin(2*np.pi*f*2.63*a)+.4*rb.standard_normal(len(a)))*np.exp(-a*rb.uniform(90, 200))*rb.uniform(.3, 1); i = int(at*R); x[i:i+len(q)] += q; at += rb.exponential(.045)+.012
+        return verb(x, .9, .18)
+    def chitter():      # wet clicks, faster and faster, and a breath under them
+        x = np.zeros(int(R*1.3)); at = .05; gap = rb.uniform(.07, .1)
+        while at < 1.05:
+            a = t(.02); q = np.sin(2*np.pi*(rb.uniform(1500, 2100)*a-9000*a*a))*np.exp(-a*260)*(.4+.6*np.sin(np.pi*at/1.1)); i = int(at*R); x[i:i+len(q)] += q; at += gap; gap = max(.02, gap*.93)
+        a = np.arange(len(x))/R; return verb(x+lp(rb.standard_normal(len(x)), 14)*.25*np.sin(np.pi*a/1.3)**2, 1.1, .25)
+    for k in (1, 2, 3): S['rattle%d' % k] = rattle(); S['chitter%d' % k] = chitter()
+    if only: S = {k: x for k, x in S.items() if k.startswith(only)}
     for k, x in S.items():
         x = np.asarray(x, float); x = x/np.abs(x).max()*LOUD.get(k, .85)
         w = os.path.join(SND, k+'.wav')

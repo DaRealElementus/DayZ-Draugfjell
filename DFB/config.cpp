@@ -1608,6 +1608,92 @@ class CfgVehicles
 		absorbency = 0;
 		rotationFlags = 17;
 	};
+	class DFB_BoneSkull: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_boneskull.p3d";
+	};
+	class DFB_BoneRibs: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_boneribs.p3d";
+	};
+	class DFB_BonePelvis: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bonepelvis.p3d";
+	};
+	class DFB_BoneHand: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bonehand.p3d";
+	};
+	class DFB_BoneFoot: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bonefoot.p3d";
+	};
+	class DFB_BoneArm: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bonearm.p3d";
+	};
+	class DFB_BoneThigh: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bonethigh.p3d";
+	};
+	class DFB_BoneFore: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bonefore.p3d";
+	};
+	class DFB_BoneShin: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_boneshin.p3d";
+	};
+	class DFB_BruteHump: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutehump.p3d";
+	};
+	class DFB_BruteGut: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutegut.p3d";
+	};
+	class DFB_BruteArm: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutearm.p3d";
+	};
+	class DFB_BruteFore: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutefore.p3d";
+	};
+	class DFB_BruteThigh: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutethigh.p3d";
+	};
+	class DFB_CrawlerBody: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_crawlerbody.p3d";
+		hiddenSelections[] = {"glow", "sac"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_crawl_co.paa", "DFB\data\dfb_sac_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_crawl.rvmat", "DFB\data\dfb_sac.rvmat"};
+	};
+	class DFB_CrawlerLimb: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_crawlerlimb.p3d";
+		hiddenSelections[] = {"glow", "sac"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_crawl_co.paa", "DFB\data\dfb_sac_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_crawl.rvmat", "DFB\data\dfb_sac.rvmat"};
+	};
 	class DFB_WetsuitTop: TacticalShirt_ColorBase
 	{
 		scope = 2;
@@ -1646,6 +1732,21 @@ class CfgVehicles
 	{
 		scope = 2;
 		displayName = "The Growth";
+	};
+	class DFB_Brute: ZmbM_FarmerFat_Beige
+	{
+		scope = 2;
+		displayName = "Hulk";
+	};
+	class DFB_Rattler: ZmbM_PatientSkinny
+	{
+		scope = 2;
+		displayName = "Rattler";
+	};
+	class DFB_Crawler: ZmbM_PatientSkinny
+	{
+		scope = 2;
+		displayName = "Crawler";
 	};
 };
 class CfgSoundShaders
@@ -1768,6 +1869,20 @@ class CfgSoundShaders
 		volume = 1;
 		frequency = 1;
 		range = 60;
+	};
+	class DFB_Rattle_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_rattle1", 1}, {"DFB\sounds\dfb_rattle2", 1}, {"DFB\sounds\dfb_rattle3", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 24;
+	};
+	class DFB_Chitter_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_chitter1", 1}, {"DFB\sounds\dfb_chitter2", 1}, {"DFB\sounds\dfb_chitter3", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 22;
 	};
 	class DFB_CueChime_SoundShader
 	{
@@ -2029,6 +2144,24 @@ class CfgSoundSets
 		spatial = 1;
 		doppler = 0;
 		loop = 1;
+	};
+	class DFB_Rattle_SoundSet
+	{
+		soundShaders[] = {"DFB_Rattle_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Chitter_SoundSet
+	{
+		soundShaders[] = {"DFB_Chitter_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
 	};
 	class DFB_CueChime_SoundSet
 	{

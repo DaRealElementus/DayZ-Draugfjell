@@ -31,8 +31,8 @@ SCANS = {
     'rock': ('Rock016', 'rock', 3.2, (1.25, 1.2, 1.12), .7, .2, 1024), 'ballast': ('Gravel020', 'gravel', 1.6, (.85, .82, .78), .8, .15, 1024), 'soil': ('Ground015', 'ground', 1.4, (.55, .48, .42), .9, .08, 512),
     'flesh': ('Rock009', 'rock', 1.1, None, 1, .95, 1024),
 }
-PAINTED = {'screen': 1, 'lamp': 1, 'signs': 1, 'board': 1}
-SCALE = {k: v[2] for k, v in SCANS.items()}; SCALE.update(screen=1, lamp=1, signs=1, board=1)
+PAINTED = {'screen': 1, 'lamp': 1, 'signs': 1, 'board': 1, 'bone': 1, 'hide': 1, 'crawl': 1, 'sac': 1, 'void': 1}
+SCALE = {k: v[2] for k, v in SCANS.items()}; SCALE.update(screen=1, lamp=1, signs=1, board=1, bone=.25, hide=.5, crawl=.4, sac=.1, void=1)
 SIGNS = ['HEARTH', 'WORKS', 'CITADEL', 'LABS  -  SEALED', '< COMMONS   TRAM >', 'WATER IS LIFE', 'LIGHTS OUT 22:00', 'WE KEEP THE FIRE', 'POWER STATION', 'TURBINE HALL', 'MIND THE GAP', 'DEEP LEVEL 0', 'RATION HALL', 'INFIRMARY', 'ARMORY', 'NO OPEN FLAME']
 
 
@@ -192,6 +192,15 @@ def decals(n=1024):
     return o
 
 
+def vein(b, seed, w): return np.clip(1-np.abs(noise(b, 512, seed)-.5)*w, 0, 1)
+SKINS = {   # the mutants
+    'bone': lambda: mix((84, 68, 46), (178, 164, 130), step(noise(1.9, 512, 41), .25, .7))*(1-.65*vein(1.6, 42, 26)[..., None]),
+    'hide': lambda: mix((92, 66, 60), (176, 142, 128), step(noise(2.0, 512, 43), .2, .8))*(1-.45*vein(1.9, 44, 18)[..., None])+vein(2.0, 45, 14)[..., None]*np.array((16, -10, 4)),
+    'crawl': lambda: mix((20, 28, 24), (58, 72, 60), step(noise(1.9, 512, 46), .2, .8))+vein(1.9, 47, 13)[..., None]*np.array((60, 175, 95)),
+    'sac': lambda: mix((90, 190, 110), (205, 255, 200), step(noise(1.8, 512, 48), .2, .8)),
+    'void': lambda: np.full((16, 16, 3), 5, np.float32)}
+
+
 def make(name):
     """returns (colour, normal, spec 0..1, gloss 0..1), images 0..255"""
     if name in SCANS:
@@ -206,6 +215,7 @@ def make(name):
     if name == 'signs': c = signs()
     elif name == 'board': c = board()
     elif name == 'screen': c = screen()
+    elif name in SKINS: c = SKINS[name]()
     else: c = np.full((16, 16, 3), 225, np.float32)
     n = np.zeros_like(c); n[...] = (128, 128, 255); return c, n, np.full(c.shape[:2], .4, np.float32), np.full(c.shape[:2], .5, np.float32)
 
@@ -225,6 +235,7 @@ def rvmat(path, name=None, emis='0,0,0,1', spec=.8, power=90, macro=0, flags='')
     open(path, 'w', newline='\r\n').write(o)
 
 
+GLOW = {'crawl': '0.03,0.26,0.11,1', 'sac': '0.25,1.7,0.7,1'}       # the crawler, a soft green
 STRUCTURAL = {'wall', 'wall_b', 'wall_c', 'wall_d', 'ceiling', 'floor', 'plaster_g', 'plaster_r', 'plaster_w', 'plaster_y', 'plaster_m', 'tile', 'metro', 'tile_w', 'floor_t', 'floor_c', 'rock', 'ballast', 'steel', 'plate', 'corr', 'soil', 'diamond'}
 
 
@@ -246,6 +257,7 @@ def small(a, q): return np.asarray(Image.fromarray(np.clip(a, 0, 255).astype('ui
 def material(job):
     k, out, png = job; p = lambda n: os.path.join(out, 'dfb_'+n)
     c, n, s, g = make(k); paa(c, p(k+'_co.paa')); dump(png, k+'_co', c)
+    if k in GLOW: rvmat(p(k+'.rvmat'), emis=GLOW[k], spec=.7, power=120); return
     if k not in SCANS: rvmat(p(k+'.rvmat'), spec=.3, power=60); return
     z = SCANS[k][6]; n = small(n, z); dump(png, k+'_n', n)
     st = np.zeros((z, z, 4), np.float32); st[..., 1] = n[..., 1]; st[..., 2] = n[..., 2]; st[..., 3] = 255-n[..., 0]     # A=1-R, R=1-A
@@ -265,6 +277,7 @@ def write(out, png=None):
     a = np.full((256, 256, 3), 255, np.float32); a[..., 1] = a[..., 2] = room_as(); paa(a, p('room_as.paa')); dump(png, 'room_as', np.repeat(room_as()[..., None], 3, 2))
     rvmat(p('glass.rvmat'), spec=1, power=300)
     for k, e in (('lamp_on', '40,37,28,1'), ('red_on', '60,3,2,1'), ('green_on', '4,40,8,1'), ('screen_on', '6,18,10,1'), ('board_on', '1.5,11,3,1'), ('board_idle', '0.5,0.32,0.12,1')): rvmat(p(k+'.rvmat'), emis=e)
+    rvmat(p('crawl_off.rvmat'), spec=.7, power=120)       # a dead one
     rvmat(p('flesh_on.rvmat'), 'flesh', emis='2.6,0.22,0.04,1', power=140)      # the Growth, while it roars
 
 

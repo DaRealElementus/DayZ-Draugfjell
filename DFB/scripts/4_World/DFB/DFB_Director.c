@@ -125,6 +125,41 @@ class DFB_Director
 		return z;
 	}
 
+	protected int CountOf(string type)
+	{
+		int count = 0;
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (b && b.m_Z && b.m_Z.IsAlive() && b.m_Z.GetType() == type)
+				count++;
+		}
+		foreach (DFB_SpawnJob job : m_Queue)
+		{
+			if (job.m_Type == type)
+				count++;
+		}
+		return count;
+	}
+
+	//! now and then something worse takes the place of one of the crowd
+	protected string Mutate(string type, int area)
+	{
+		DFB_Config cfg = DFB_Config.Get();
+		if (!m_Crowd || !DFB_Core.Get() || IsOpening() || m_Inst.Area(area).IsWet() || Math.RandomFloat01() > cfg.mutantShare)
+			return type;
+		DFB_AreaDef def = m_Inst.Area(area);
+		bool narrow = Math.Min(def.m_X1 - def.m_X0, def.m_Z1 - def.m_Z0) < 4;
+		float dice = Math.RandomFloat01();
+		// it needs room, and by then the players have guns
+		if (dice < 0.25 && !narrow && DFB_Core.Get().m_State.stage > DFB_Stage.OVERRIDE && CountOf("DFB_Brute") < cfg.maxHulks)
+			return "DFB_Brute";
+		if (dice < 0.6 && narrow && CountOf("DFB_Crawler") < cfg.maxCrawlers)
+			return "DFB_Crawler";
+		if (CountOf("DFB_Rattler") < cfg.maxRattlers)
+			return "DFB_Rattler";
+		return type;
+	}
+
 	//! a group that comes running from the rooms around `area`
 	void Surge(int area, int count)
 	{
@@ -153,7 +188,7 @@ class DFB_Director
 		for (i = 0; i < count; i++)
 		{
 			int src = from.GetRandomElement();
-			DFB_SpawnJob job = Enqueue(DFB_Config.Get().hallZombies.GetRandomElement(), m_Inst.FreePoint(src, 0.6));
+			DFB_SpawnJob job = Enqueue(Mutate(DFB_Config.Get().hallZombies.GetRandomElement(), src), m_Inst.FreePoint(src, 0.6));
 			job.m_GoalArea = area;
 			job.m_Goal = m_Inst.FreePoint(area, 1);
 		}
@@ -557,9 +592,9 @@ class DFB_Director
 				if (NearestPlayerDistance(at) < 13)
 					continue;
 				if (def.m_Tier == 5 && !opening)
-					Enqueue(cfg.garrisonZombies.GetRandomElement(), at);
+					Enqueue(Mutate(cfg.garrisonZombies.GetRandomElement(), area), at);
 				else
-					Enqueue(types.GetRandomElement(), at);
+					Enqueue(Mutate(types.GetRandomElement(), area), at);
 				total++;
 			}
 		}

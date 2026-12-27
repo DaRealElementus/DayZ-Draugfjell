@@ -78,6 +78,22 @@ class DFB_BlastLight extends PointLightBase
 	}
 }
 
+//! what a crawler throws on the wall around it
+class DFB_CrawlLight extends PointLightBase
+{
+	void DFB_CrawlLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(5);
+		SetBrightnessTo(0.9);
+		SetAmbientColor(0.2, 1, 0.5);
+		SetDiffuseColor(0.2, 1, 0.5);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		SetFadeOutTime(1.2);
+	}
+}
+
 //! the Growth from inside, driven by DFB_Hulk.OnShudder
 class DFB_HeatLight extends PointLightBase
 {

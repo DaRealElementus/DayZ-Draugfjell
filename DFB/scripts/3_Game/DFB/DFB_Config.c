@@ -64,6 +64,14 @@ class DFB_Config
 	float hulkHealth = 4000;
 	float protoHealth = 260;
 	int protoPerValve = 4;
+	// after the first power is on, this share of the crowd is something worse. 0 = none of them
+	float mutantShare = 0.1;
+	int maxRattlers = 3;
+	int maxCrawlers = 3;
+	int maxHulks = 1;				// from the labs on
+	float rattlerHealth = 220;
+	float crawlerHealth = 110;
+	float bruteHealth = 1100;
 	ref array<string> hallZombies;
 	ref array<string> outsideZombies;
 	ref array<string> garrisonZombies;	// the soldiers' rooms

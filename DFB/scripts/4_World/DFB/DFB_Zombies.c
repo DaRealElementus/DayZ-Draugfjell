@@ -261,6 +261,8 @@ class DFB_Brain
 		}
 
 		vector aim = m_Inst.Waypoint(here, m_Area, m_Goal, m_GoalArea, m_Lane, m_Blocker);
+		if (!m_Blocker && m_Z.DfbHugsWalls())
+			aim = AlongWall(here, aim);
 		float speed = 1;
 		if (m_Mode == DFB_Mode.GOTO || m_Mode == DFB_Mode.RAID)
 			speed = 2;
@@ -313,6 +315,36 @@ class DFB_Brain
 
 		Unstick(dt, pos, speed);
 		ctrl.OverrideMovementSpeed(true, speed);
+	}
+
+	//! a crawler goes down a corridor along one of its walls and only leaves it for a doorway or for its prey
+	protected vector AlongWall(vector here, vector aim)
+	{
+		DFB_AreaDef def = m_Inst.Area(m_Area);
+		if (def.IsCar())
+			return aim;
+		int axis = 0;
+		int side = 2;
+		float lo = def.m_Z0;
+		float hi = def.m_Z1;
+		if (def.m_X1 - def.m_X0 < def.m_Z1 - def.m_Z0)
+		{
+			axis = 2;
+			side = 0;
+			lo = def.m_X0;
+			hi = def.m_X1;
+		}
+		float ahead = aim[axis] - here[axis];
+		if (hi - lo > 6 || Math.AbsFloat(ahead) < 3)
+			return aim;
+		vector p = here;
+		p[axis] = here[axis] + Math.Clamp(ahead, -1.8, 1.8);
+		p[side] = hi - 0.55;
+		if (m_Lane < 0)
+			p[side] = lo + 0.55;
+		if (m_Inst.m_Nav && !m_Inst.m_Nav.Free(p))
+			return aim;
+		return p;
 	}
 
 	//! first leg of the way round whatever furniture stands between here and the aim
@@ -485,6 +517,19 @@ modded class ZombieBase
 		return 1;
 	}
 
+	//! how much of a hit counts, for those with a pool of their own
+	float DfbWound(string zone, string ammo, string weapon, int damageType)
+	{
+		if (zone == "Head")
+			return DfbHeadFactor();
+		return 1;
+	}
+
+	bool DfbHugsWalls()
+	{
+		return false;
+	}
+
 	override bool ModCommandHandlerBefore(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
 	{
 		if (m_DfbBrain && IsAlive())
@@ -552,8 +597,10 @@ modded class ZombieBase
 		if (m_DfbPool > 0 && g_Game.IsServer() && damageResult && IsAlive())
 		{
 			float dmg = damageResult.GetDamage(dmgZone, "Health");
-			if (dmgZone == "Head")
-				dmg *= DfbHeadFactor();
+			string weapon = "";
+			if (source)
+				weapon = source.GetType();
+			dmg *= DfbWound(dmgZone, ammo, weapon, damageType);
 			m_DfbPool -= dmg;
 			if (m_DfbBrain && source)
 			{

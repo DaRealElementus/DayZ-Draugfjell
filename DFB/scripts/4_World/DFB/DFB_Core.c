@@ -1750,6 +1750,22 @@ class DFB_Core
 		Refresh();
 	}
 
+	//! a film scene: every light in the bunker goes out at once
+	void PowerOut()
+	{
+		m_State.poweredRooms.Clear();
+		CueAll(DFB_Cue.POWERDOWN);
+		Refresh();
+	}
+
+	//! a film scene: the tram leaves without anybody touching the panel
+	void FilmRide(string car, PlayerBase player)
+	{
+		DFB_Station panel = PanelIn(m_Bunker.m_Layout.AreaIndex(car));
+		if (panel)
+			StartRide(panel, player);
+	}
+
 	void FilmHulk(ZombieBase hulk)
 	{
 		m_Hulk = hulk;
@@ -1765,6 +1781,9 @@ class DFB_Core
 	protected void ClearStage()
 	{
 		m_Disaster.Reset();
+		// a tram on its way stops here, or it would still carry people off later
+		m_RideFrom = -1;
+		m_RideTo = -1;
 		if (m_Hulk)
 			g_Game.ObjectDelete(m_Hulk);
 		m_Hulk = null;
