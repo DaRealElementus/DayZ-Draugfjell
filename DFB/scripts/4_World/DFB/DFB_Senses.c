@@ -66,7 +66,8 @@ class DFB_Senses
 			return reach * 0.7;
 		if (p.m_DfbHolding)
 			return 0;
-		return reach * cfg.darkSight;
+		// whoever stands right in front of it is noticed all the same
+		return Math.Max(reach * cfg.darkSight, 1.8);
 	}
 
 	//! standing next to it, and it does not know

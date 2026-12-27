@@ -237,7 +237,42 @@ class DFB_Brain
 		vector mine = m_Inst.ToLocal(m_Z.GetPosition());
 		if (!m_Inst.NoWallBetween(mine, m_Inst.m_Layout.AreaAt(mine), theirs, m_Inst.m_Layout.AreaAt(theirs)))
 			return false;
+		// chest to chest there is no room for anything in between
+		if (vector.Distance(mine, theirs) < 1)
+			return true;
 		return !DFB_Util.Blocked(m_Z, victim);
+	}
+
+	//! for "!bunker why": what this one thinks of that player
+	string Explain(PlayerBase player)
+	{
+		vector zp = m_Z.GetPosition();
+		vector pp = player.GetPosition();
+		string msg = m_Z.GetType() + " at " + vector.Distance(zp, pp).ToString() + " m";
+		if (m_Mode == DFB_Mode.HUNT && m_Target == player)
+			msg += ", hunts you";
+		else if (m_Mode == DFB_Mode.HUNT)
+			msg += ", hunts somebody else";
+		else
+			msg += ", is not hunting, mode " + m_Mode.ToString();
+		msg += ", notices you up to " + DFB_Senses.Reach(player).ToString() + " m";
+		if (m_Frozen)
+			msg += ", FROZEN for a film scene";
+		if (HasLost())
+			msg += ", has lost you";
+		int home = m_Inst.AreaAt(zp);
+		int yours = m_Inst.AreaAt(pp);
+		msg += ", rooms " + home.ToString() + " and " + yours.ToString();
+		if (!m_Inst.NoWallBetween(m_Inst.ToLocal(zp), home, m_Inst.ToLocal(pp), yours))
+			msg += ", WALL between the rooms";
+		if (DFB_Util.Blocked(m_Z, player))
+			msg += ", BLOCKED by " + DFB_Util.s_InTheWay;
+		vector to = Flat(pp) - Flat(zp);
+		float off = Math.AbsFloat(Math.DiffAngle(to.VectorToAngles()[0], m_Z.GetOrientation()[0]));
+		msg += ", turned away " + Math.Round(off).ToString() + " degrees, waits " + m_Cooldown.ToString() + " s";
+		if (m_Blocker)
+			msg += ", busy with a door";
+		return msg;
 	}
 
 	//! movement, every simulation step while the infected can walk

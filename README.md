@@ -108,6 +108,7 @@ The quest resets 45 minutes after someone escapes.
 | Chat | Does |
 |---|---|
 | `!intro` | Plays the opening scene again. Type it twice: it drops your gear and ends with your death |
+| `!bunker why` | What the nearest zombie thinks of you, for when it does nothing (admins; also in the script log) |
 | `!bunker status` | Quest stage, power, number of zombies (admins) |
 | `!bunker tp <area>` | Teleport, for example `tp power`, `tp laba`, `tp p2`. Area names are in `tools/layout.py` |
 | `!bunker stage <0-12>` | Jump to a stage |

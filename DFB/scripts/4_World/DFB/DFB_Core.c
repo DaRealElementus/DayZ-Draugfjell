@@ -2158,6 +2158,35 @@ class DFB_Core
 				DFB_Util.Tell(player, "The body under Hulk, Rattler and Crawler: way " + hide.ToString() + " of hiding it.");
 				return;
 			}
+			case "why":
+			{
+				// stand in front of an infected that does nothing: what is the matter with it?
+				DFB_Brain closest = null;
+				float least = 15;
+				foreach (DFB_Brain brain : m_Director.m_Brains)
+				{
+					if (!brain || !brain.m_Z || !brain.m_Z.IsAlive())
+						continue;
+					float gap = vector.Distance(brain.m_Z.GetPosition(), player.GetPosition());
+					if (gap < least)
+					{
+						least = gap;
+						closest = brain;
+					}
+				}
+				string why = "No infected of the bunker within 15 m.";
+				if (closest)
+					why = closest.Explain(player);
+				why += ". Swings " + DFB_Brain.s_Swings.ToString() + ", hit " + DFB_Brain.s_Landed.ToString() + ", too far " + DFB_Brain.s_TooFar.ToString() + ", wall " + DFB_Brain.s_Walled.ToString();
+				why += ". Your health " + Math.Round(player.GetHealth("", "Health")).ToString();
+				if (!player.GetAllowDamage())
+					why += ", YOU CANNOT BE HURT";
+				if (player.m_DfbGhost)
+					why += ", GHOST IS ON";
+				Print("[DFB] why: " + why);
+				DFB_Util.Tell(player, why);
+				return;
+			}
 			case "resite":
 			{
 				DeleteFile(DFB_Const.FILE_SITE);

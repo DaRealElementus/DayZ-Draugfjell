@@ -3,6 +3,8 @@ class DFB_Util
 	static const int FLAGS_STATIC = ECE_SETUP | ECE_UPDATEPATHGRAPH | ECE_CREATEPHYSICS | ECE_NOLIFETIME;
 	static const int FLAGS_ITEM = ECE_KEEPHEIGHT | ECE_NOSURFACEALIGN | ECE_CREATEPHYSICS;
 
+	static string s_InTheWay;	// what Blocked found last
+
 	//! is a part of the bunker between the chests of these two?
 	static bool Blocked(EntityAI from, EntityAI to)
 	{
@@ -11,6 +13,7 @@ class DFB_Util
 		vector hitPos;
 		vector hitDir;
 		int part;
+		s_InTheWay = "";
 		set<Object> hits = new set<Object>;
 		if (!DayZPhysics.RaycastRV(a, b, hitPos, hitDir, part, hits, null, from, false, false, ObjIntersectGeom, 0, CollisionFlags.ALLOBJECTS))
 			return false;
@@ -22,7 +25,10 @@ class DFB_Util
 			string kind = thing.GetType();
 			kind.ToLower();
 			if (kind.IndexOf("dfb_") == 0)
+			{
+				s_InTheWay = kind;
 				return true;
+			}
 		}
 		return false;
 	}
