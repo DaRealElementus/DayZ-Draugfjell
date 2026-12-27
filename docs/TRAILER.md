@@ -7,7 +7,7 @@ You need your SteamID64 in `adminSteamIds` in `config.json` (no restart needed; 
 | `!bunker shot <name>` | builds the scene and puts you on your mark |
 | `!bunker action` | starts it 4 seconds later, so you can close the chat first |
 | `!bunker cut` | removes the scene and puts the quest back where it was |
-| `!bunker ghost` | for the camera player: infected ignore you, nothing hurts you. Again to switch it off. |
+| `!bunker ghost` | for the camera player: infected ignore you, nothing hurts you. Again to switch it off; `cut` and the intro switch it off too. |
 | `!bunker bring` | brings everybody inside the bunker to where you stand |
 
 While a scene is up the saved quest is not touched, no crowds spawn, and the mod's messages and bars stay off the screen. Finish with `!bunker cut`.

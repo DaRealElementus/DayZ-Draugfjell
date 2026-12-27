@@ -93,6 +93,7 @@ class DFB_Intro
 	void Begin(PlayerBase player, float wait = 0)
 	{
 		m_Player = player;
+		DFB_Film.SetGhost(player, false);		// the gas has to be able to end this
 		m_Time = 0;
 		m_Step = 0;
 		m_StepAt = wait;

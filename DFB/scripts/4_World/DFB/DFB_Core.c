@@ -34,7 +34,7 @@ class DFB_Core
 	ref array<ref DFB_Intro> m_Intros = new array<ref DFB_Intro>;
 	DFB_Hatch m_Hatch;
 
-	protected ref array<PlayerBase> m_All = new array<PlayerBase>;
+	ref array<PlayerBase> m_All = new array<PlayerBase>;
 	protected ref array<PlayerBase> m_Inside = new array<PlayerBase>;
 	protected ref array<PlayerBase> m_Outside = new array<PlayerBase>;
 	protected ref map<string, float> m_IntroAsked = new map<string, float>;
@@ -2115,6 +2115,8 @@ class DFB_Core
 		}
 		string msg = "stage " + m_State.stage.ToString() + ", circuits " + m_State.poweredRooms.Count().ToString() + "/" + Capacity().ToString();
 		msg += ", infected " + m_Director.Living().ToString() + ", inside " + m_Inside.Count().ToString() + ", outside " + m_Outside.Count().ToString();
+		if (player.m_DfbGhost)
+			msg += ". GHOST IS ON: nothing hurts you";
 		DFB_Util.Tell(player, msg);
 	}
 }

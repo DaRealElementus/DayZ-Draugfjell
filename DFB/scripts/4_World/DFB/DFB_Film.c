@@ -37,8 +37,22 @@ class DFB_Film
 		return s_On && !m_Rolling;
 	}
 
+	static void SetGhost(PlayerBase player, bool on)
+	{
+		// only undo our own: another admin tool may have made this player invulnerable
+		if (!player || player.m_DfbGhost == on)
+			return;
+		player.m_DfbGhost = on;
+		player.SetAllowDamage(!on);
+	}
+
 	bool Command(PlayerBase player, string cmd, string arg)
 	{
+		if ((cmd == "shot" || cmd == "ghost" || cmd == "tp" || cmd == "bring") && m_Core.IntroOf(DFB_Util.Uid(player)))
+		{
+			DFB_Util.Tell(player, "Not during the intro. Finish it first, it ends with your death.");
+			return true;
+		}
 		switch (cmd)
 		{
 			case "shot":
@@ -59,12 +73,13 @@ class DFB_Film
 			}
 			case "cut":
 				Cut();
-				DFB_Util.Tell(player, "Cut. The quest is back where it was.");
+				foreach (PlayerBase someone : m_Core.m_All)
+					SetGhost(someone, false);
+				DFB_Util.Tell(player, "Cut. The quest is back where it was, and nobody is a ghost any more.");
 				return true;
 			case "ghost":
 			{
-				player.m_DfbGhost = !player.m_DfbGhost;
-				player.SetAllowDamage(!player.m_DfbGhost);
+				SetGhost(player, !player.m_DfbGhost);
 				if (player.m_DfbGhost)
 					DFB_Util.Tell(player, "Camera: the infected do not see you, and nothing hurts you.");
 				else
