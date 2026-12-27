@@ -39,52 +39,53 @@ class DFB_Util
 			g_Game.CreateObjectEx(type, player.GetPosition() + "0 0.1 0", FLAGS_ITEM);
 	}
 
-	//! server: part of a fresh pile goes into the magazines the player carries, the fullest first so that one gets finished.
-	//! The magazine inside a gun is left alone
-	static void FillMagazines(PlayerBase player, Magazine pile)
+	//! how many rounds an opened box puts into this magazine: up to a quarter of what it holds, the rest is work by hand
+	protected static int QuickFill(Magazine mag)
+	{
+		return Math.Ceil(mag.GetAmmoMax() * Math.Clamp(DFB_Config.Get().boxFillsMagazineTo, 0, 1));
+	}
+
+	//! server: one box gives one carried magazine a quick start, the emptiest. The magazine inside a gun is left alone
+	static void StartMagazine(PlayerBase player, Magazine pile)
 	{
 		if (!player || !pile || !player.IsAlive() || pile.GetHierarchyRootPlayer() != player)
 			return;
-		int count = pile.GetAmmoCount();
-		// one round always stays, an empty pile would be a thing of its own
-		int left = Math.Min(Math.Ceil(count * DFB_Config.Get().boxToMagazine), count - 1);
 		array<EntityAI> items = new array<EntityAI>;
 		player.GetInventory().EnumerateInventory(InventoryTraversalType.LEVELORDER, items);
-		while (left > 0)
+		Magazine best = null;
+		int most = 0;
+		foreach (EntityAI item : items)
 		{
-			Magazine best = null;
-			foreach (EntityAI item : items)
+			Magazine mag = Magazine.Cast(item);
+			if (!mag || mag == pile || mag.IsAmmoPile() || mag.IsRuined() || !mag.IsCompatiableAmmo(pile))
+				continue;
+			if (Weapon_Base.Cast(mag.GetHierarchyParent()))
+				continue;
+			int room = QuickFill(mag) - mag.GetAmmoCount();
+			if (room > most)
 			{
-				Magazine mag = Magazine.Cast(item);
-				if (!mag || mag == pile || mag.IsAmmoPile() || mag.IsRuined() || !mag.IsCompatiableAmmo(pile))
-					continue;
-				if (mag.GetAmmoCount() >= mag.GetAmmoMax() || Weapon_Base.Cast(mag.GetHierarchyParent()))
-					continue;
-				if (!best || mag.GetAmmoCount() > best.GetAmmoCount())
-					best = mag;
+				most = room;
+				best = mag;
 			}
-			if (!best)
-				return;
-			int before = left;
-			while (left > 0 && best.GetAmmoCount() < best.GetAmmoMax())
-			{
-				float dmg;
-				string round;
-				if (!pile.ServerAcquireCartridge(dmg, round))
-					break;
-				if (!best.ServerStoreCartridgeEx(dmg, round))
-				{
-					pile.ServerStoreCartridge(dmg, round);
-					break;
-				}
-				left--;
-			}
-			best.SetSynchDirty();
-			pile.SetSynchDirty();
-			// it did not take any
-			if (left == before)
-				return;
 		}
+		if (!best)
+			return;
+		// one round always stays, an empty pile would be a thing of its own
+		int left = Math.Min(most, pile.GetAmmoCount() - 1);
+		for (int i = 0; i < left; i++)
+		{
+			float dmg;
+			string round;
+			if (!pile.ServerAcquireCartridge(dmg, round))
+				break;
+			if (!best.ServerStoreCartridgeEx(dmg, round))
+			{
+				pile.ServerStoreCartridge(dmg, round);
+				break;
+			}
+		}
+		best.SetSynchDirty();
+		pile.SetSynchDirty();
 	}
 
 	static ItemBase SpawnItem(string type, vector pos, bool loot = false)

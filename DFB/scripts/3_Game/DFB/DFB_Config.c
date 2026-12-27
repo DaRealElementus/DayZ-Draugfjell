@@ -138,7 +138,7 @@ class DFB_Config
 	float lootRespawnMinutes = 25;
 	float lootFillChance = 0.62;
 	int infiniteAmmoBoxes = 1;
-	float boxToMagazine = 0.5;		// share of an opened ammo box that goes straight into carried magazines. 0 = none
+	float boxFillsMagazineTo = 0.25;	// an opened ammo box fills one carried magazine up to this share, never further. 0 = not at all
 	ref array<ref DFB_Protection> scratchProtection;
 
 	void SetDefaults()
