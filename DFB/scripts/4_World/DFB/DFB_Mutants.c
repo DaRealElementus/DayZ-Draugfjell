@@ -68,16 +68,18 @@ class DFB_Mutant extends ZombieMaleBase
 		return "";
 	}
 
-	//! black underneath as well, in case the game shows the body after all
+	//! the way the game takes off a beard or an armband: no texture and no material, nothing to draw
 	protected void HideBody()
 	{
 		TStringArray parts = GetHiddenSelections();
 		if (parts)
 		{
 			for (int i = 0; i < parts.Count(); i++)
-				SetObjectTexture(i, "#(argb,8,8,3)color(0,0,0,1,co)");
+			{
+				SetObjectTexture(i, "");
+				SetObjectMaterial(i, "");
+			}
 		}
-		ClearFlags(EntityFlags.VISIBLE, false);
 	}
 
 	protected vector BoneAt(string bone)
@@ -136,8 +138,6 @@ class DFB_Mutant extends ZombieMaleBase
 	{
 		if (dt <= 0)
 			return;
-		if (IsBodyHidden() && IsFlagSet(EntityFlags.VISIBLE))
-			ClearFlags(EntityFlags.VISIBLE, false);
 		vector step = GetPosition() - m_WasAt;
 		step[1] = 0;
 		m_WasAt = GetPosition();
