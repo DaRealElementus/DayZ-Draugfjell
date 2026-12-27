@@ -469,6 +469,13 @@ class DFB_Core
 		JsonFileLoader<DFB_PlayersData>.SaveFile(DFB_Const.FILE_PLAYERS, m_People, err);
 	}
 
+	//! not in the middle of a film scene
+	protected void Tip(PlayerBase player, string text)
+	{
+		if (!DFB_Film.IsOn())
+			DFB_Util.Tell(player, text);
+	}
+
 	protected void GiveStarterKit(PlayerBase player)
 	{
 		if (!player || !player.IsAlive())
@@ -505,8 +512,8 @@ class DFB_Core
 		// last, so that it is the radio that lands on the floor when the pockets are full
 		DFB_Util.GiveOrDrop(player, "PersonalRadio");
 		DFB_Util.GiveOrDrop(player, "Battery9V");
-		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.Tell, 12000, false, player, "In the dark they are as blind as you are. Lights off, walk, and hold your breath (B) when one is close.");
-		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.Tell, 20000, false, player, "They hear you talk. Whisper, and mind that a radio speaks out loud on the other end.");
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Tip, 12000, false, player, "In the dark they are as blind as you are. Lights off, walk, and hold your breath (B) when one is close.");
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Tip, 20000, false, player, "They hear you talk. Whisper, and mind that a radio speaks out loud on the other end.");
 	}
 
 	protected void TickPlayers()

@@ -1,7 +1,6 @@
 // Sounds everybody hears wherever they are: the bunker's intercom, the helicopter, the horde.
 class DFB_Cue
 {
-	protected static float s_HeliUntil;		// client: the helicopter sound has the crash in it
 
 	static const int CHIME = 0;
 	static const int POWERUP = 1;
@@ -89,16 +88,10 @@ class DFB_Cue
 				DFB_Hulk.ShudderAt(where, player);
 			return;
 		}
-		float now = g_Game.GetTickTime();
-		if (id == HELI)
-			s_HeliUntil = now + 34;
-		// whoever came in after the call has not heard the flight and gets the impact alone
-		if (id != CRASH || now > s_HeliUntil)
-		{
-			EffectSound snd = SEffectManager.PlaySoundOnObject(setName, player);
-			if (snd)
-				snd.SetAutodestroy(true);
-		}
+		// the flight already ends with an impact, but behind the rotors it is far too quiet: this one goes on top
+		EffectSound snd = SEffectManager.PlaySoundOnObject(setName, player);
+		if (snd)
+			snd.SetAutodestroy(true);
 		if (id != CRASH)
 			return;
 		float d = vector.Distance(player.GetPosition(), where);
@@ -109,6 +102,13 @@ class DFB_Cue
 			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + "4 0 1");
 			Particle.PlayInWorld(ParticleList.EXPLOSION_LANDMINE, where + "-4 0 -1");
 			Particle.PlayInWorld(ParticleList.CLAYMORE_EXPLOSION, where + "0 2 0");
+			// and where the hull does not hide them, on the side of whoever is watching
+			vector near = vector.Direction(where, player.GetPosition());
+			near[1] = 0;
+			near.Normalize();
+			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where + near * 3.5 + "0 0.5 0");
+			Particle.PlayInWorld(ParticleList.PLASTIC_EXPLOSION, where + "0 3.5 0");
+			ScriptedLightBase.CreateLight(DFB_BlastLight, where + "0 4 0");
 		}
 		// the whole mountain shakes, more the closer you are
 		if (player.GetCurrentCamera())

@@ -11,7 +11,7 @@ You need your SteamID64 in `adminSteamIds` in `config.json` (no restart needed; 
 | `!bunker bring` | brings everybody inside the bunker to where you stand |
 
 While a scene is up the saved quest is not touched, no crowds spawn, and the mod's messages and bars stay off the screen. Finish with `!bunker cut`.
-Afterwards you stand where the last scene was: `!bunker tp` takes you to the start.
+It also takes you back to the start of the bunker.
 
 | Scene | What happens | How to film it |
 |---|---|---|
@@ -19,7 +19,7 @@ Afterwards you stand where the last scene was: `!bunker tp` takes you to the sta
 | `sneak` | The firing range with two soldiers who can really hear and see you. Night vision is on the floor (needs its strap on your head). No action needed. | Crouch past the first one, hold B when you are next to it. Look up at its face as you pass. |
 | `horde` | Station 2: a distant howl, then 26 infected come running. M4, magazines and a road flare. | Light the flare, throw it ahead, let them run into the red light. |
 | `crash` | The roof opens and the helicopter comes. It hits 26 seconds after action. | Stand on the mark (closer than 12 m hurts), look up at the opening. Do one take from the south door too. |
-| `dive` | The dock with wetsuit, gloves and a full tank, two drowned soldiers in the passages. | Dress first. Walk in slowly and look down as the water rises, then go under with a torch in your hand. |
+| `dive` | The dock with wetsuit, gloves, a full tank and a burning head torch, two drowned soldiers in the passages. | Dress first. Walk in slowly and look down as the water rises, then go under with a torch in your hand. |
 | `boss` | It stands in the dark. On action it roars, glows and shudders for 3 seconds, then it comes for you. | Torch off before action, so its own glow is the only light. Second take: back away from it as it charges. |
 | `screen` | The dark touch screen. Three rooms light up one after the other. | From the mark, slowly walk closer. |
 | `lights` | The cavern goes from black to lit. | From the mark, stay still. |

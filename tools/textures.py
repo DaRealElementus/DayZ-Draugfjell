@@ -265,7 +265,7 @@ def write(out, png=None):
     a = np.full((256, 256, 3), 255, np.float32); a[..., 1] = a[..., 2] = room_as(); paa(a, p('room_as.paa')); dump(png, 'room_as', np.repeat(room_as()[..., None], 3, 2))
     rvmat(p('glass.rvmat'), spec=1, power=300)
     for k, e in (('lamp_on', '40,37,28,1'), ('red_on', '60,3,2,1'), ('green_on', '4,40,8,1'), ('screen_on', '6,18,10,1'), ('board_on', '1.5,11,3,1'), ('board_idle', '0.5,0.32,0.12,1')): rvmat(p(k+'.rvmat'), emis=e)
-    rvmat(p('flesh_on.rvmat'), 'flesh', emis='14,2.2,0.5,1', power=140)      # the Growth, while it roars
+    rvmat(p('flesh_on.rvmat'), 'flesh', emis='2.6,0.22,0.04,1', power=140)      # the Growth, while it roars
 
 
 if __name__ == '__main__':

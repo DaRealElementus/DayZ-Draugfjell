@@ -72,7 +72,11 @@ class DFB_Film
 				return true;
 			}
 			case "cut":
+				bool filming = s_On;
 				Cut();
+				// not left behind in a lab or under water
+				if (filming && player.IsAlive() && !m_Core.IntroOf(DFB_Util.Uid(player)))
+					DFB_Util.Teleport(player, m_Core.StartPosition());
 				foreach (PlayerBase someone : m_Core.m_All)
 					SetGhost(someone, false);
 				DFB_Util.Tell(player, "Cut. The quest is back where it was, and nobody is a ghost any more.");
@@ -162,6 +166,29 @@ class DFB_Film
 		}
 		Lay("Mag_STANAG_60Rnd", feet);
 		Lay("Mag_STANAG_60Rnd", feet);
+	}
+
+	//! a burning head torch on the head, or on the floor when something else is worn there
+	protected void GiveLamp(PlayerBase player)
+	{
+		EntityAI worn = player.GetInventory().FindAttachmentByName("Headgear");
+		if (worn && worn.GetType().IndexOf("Headtorch") == 0 && worn.GetCompEM() && worn.GetCompEM().CanWork())
+		{
+			DFB_Util.LightOn(worn);
+			return;
+		}
+		EntityAI lamp;
+		if (!worn)
+			lamp = DFB_Util.Wear(player, "Headtorch_Black");
+		if (lamp)
+			m_Gear.Insert(lamp);
+		else
+			lamp = Lay("Headtorch_Black", player.GetPosition() + "0 0.1 0");
+		if (!lamp)
+			return;
+		lamp.GetInventory().CreateAttachment("Battery9V");
+		// the battery needs a moment
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.LightOn, 1000, false, lamp);
 	}
 
 	protected void Strike()
@@ -302,6 +329,7 @@ class DFB_Film
 				Lay("DFB_WetsuitPants", feet);
 				Lay("DFB_WetsuitGloves", feet);
 				Lay("DFB_DiveTank", feet);
+				GiveLamp(player);
 				// these drift about instead of standing on their mark
 				Extra(soldiers.GetRandomElement(), 200, 137.4, "w1", 270, false, 1);
 				Extra(soldiers.GetRandomElement(), 205.4, 142, "w2", 180, false, 1);

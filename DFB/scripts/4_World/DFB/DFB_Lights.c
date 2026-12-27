@@ -61,6 +61,23 @@ class DFB_FireLight extends PointLightBase
 	}
 }
 
+//! the moment the helicopter hits: the whole pad is lit for a blink
+class DFB_BlastLight extends PointLightBase
+{
+	void DFB_BlastLight()
+	{
+		SetVisibleDuringDaylight(true);
+		SetRadiusTo(45);
+		SetBrightnessTo(28);
+		SetAmbientColor(1, 0.72, 0.42);
+		SetDiffuseColor(1, 0.72, 0.42);
+		SetFlareVisible(false);
+		SetCastShadow(false);
+		SetLifetime(0.9);
+		SetFadeOutTime(0.7);
+	}
+}
+
 //! the Growth from inside, driven by DFB_Hulk.OnShudder
 class DFB_HeatLight extends PointLightBase
 {
