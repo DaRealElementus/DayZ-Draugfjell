@@ -2046,8 +2046,25 @@ class DFB_Core
 		string plain = "";
 		if (player.GetIdentity())
 			plain = player.GetIdentity().GetPlainId();
-		if (DFB_Config.Get().adminSteamIds.Find(plain) < 0)
-			return;
+		if (!DFB_Config.IsAdmin(plain))
+		{
+			string trouble = DFB_Config.ReloadAdmins();
+			if (!DFB_Config.IsAdmin(plain))
+			{
+				if (trouble == "")
+					trouble = "You are not an admin. Put " + plain + " into adminSteamIds in config.json, save, and try again.";
+				DFB_Util.Tell(player, trouble);
+				Print("[DFB] command refused for " + plain + ": " + trouble);
+				// the number in a file, to copy it from
+				FileHandle asked = OpenFile(DFB_Const.FILE_ASKED, FileMode.WRITE);
+				if (asked != 0)
+				{
+					FPrintln(asked, "\"" + plain + "\"");
+					CloseFile(asked);
+				}
+				return;
+			}
+		}
 		array<string> words = new array<string>;
 		text.Split(" ", words);
 		string cmd = "status";

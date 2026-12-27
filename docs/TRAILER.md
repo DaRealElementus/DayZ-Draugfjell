@@ -1,6 +1,6 @@
 # Filming a trailer
 
-You need your SteamID64 in `adminSteamIds` in `config.json` (restart the server after changing it). All commands are typed in the chat.
+You need your SteamID64 in `adminSteamIds` in `config.json` (no restart needed; if you are not on the list, `!bunker` tells you your number and writes it to `not_admin.txt` next to `config.json`). All commands are typed in the chat.
 
 | Command | What it does |
 |---|---|

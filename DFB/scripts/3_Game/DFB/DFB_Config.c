@@ -1,6 +1,7 @@
 class DFB_Const
 {
 	static const string DIR = "$profile:DraugfjellBunker/";
+	static const string FILE_ASKED = "$profile:DraugfjellBunker/not_admin.txt";
 	static const string FILE_CONFIG = "$profile:DraugfjellBunker/config.json";
 	static const string FILE_LOOT = "$profile:DraugfjellBunker/loot.json";
 	static const string FILE_SITE = "$profile:DraugfjellBunker/site.json";
@@ -176,6 +177,32 @@ class DFB_Config
 	}
 
 	static ref DFB_Config s_Instance;
+
+	//! asks the file again, so that a new admin does not need a server restart. Returns what is wrong with the file, or nothing.
+	static string ReloadAdmins()
+	{
+		string err;
+		DFB_Config fresh = new DFB_Config();
+		if (!JsonFileLoader<DFB_Config>.LoadFile(DFB_Const.FILE_CONFIG, fresh, err))
+			return "config.json has a typo and is being ignored: " + err;
+		if (fresh.adminSteamIds)
+			Get().adminSteamIds = fresh.adminSteamIds;
+		return "";
+	}
+
+	static bool IsAdmin(string plainId)
+	{
+		if (plainId == "" || !Get().adminSteamIds)
+			return false;
+		foreach (string id : Get().adminSteamIds)
+		{
+			string clean = id;
+			clean.TrimInPlace();
+			if (clean == plainId)
+				return true;
+		}
+		return false;
+	}
 
 	static DFB_Config Get()
 	{
