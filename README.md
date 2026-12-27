@@ -119,6 +119,12 @@ One tram runs between five stops: Hearth, Old Mine, Works, Labs and Citadel. It 
   takes about 110. Three air pockets each hold a spare tank. The compressor on the dock refills tanks (Labs powered). Without air you have one breath,
   then you drown. Without a wetsuit the cold hurts. Drowned soldiers stand in the passages: holding your breath also stops the bubbles.
 
+## Ammo
+
+Magazines are filled straight from an ammo box, nothing has to be unpacked. Magazine in your hands and a matching box on you: hold the action
+"Load from ammo box". Box in your hands: "Load magazines" fills every loose magazine it fits, one after the other. Half a second a round, as with
+loose ammo. A magazine inside a gun has to come out first. Guns without a magazine still need loose rounds: scroll to "Unbox".
+
 ## Commands
 
 | Chat | Does |

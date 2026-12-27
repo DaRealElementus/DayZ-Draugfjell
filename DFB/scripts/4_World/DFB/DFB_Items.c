@@ -118,6 +118,15 @@ modded class Hammer
 // ammo boxes never run out: opening one gives the ammo and a fresh box of the same kind, and one empty magazine gets a few rounds at once
 modded class UnboxLambda
 {
+	override void CopyOldPropertiesToNew(notnull EntityAI old_item, EntityAI new_item)
+	{
+		// some of it went into magazines before
+		Box_Base box = Box_Base.Cast(old_item);
+		if (box)
+			m_ItemCount = Math.Max(m_ItemCount - box.m_DfbTaken, 1);
+		super.CopyOldPropertiesToNew(old_item, new_item);
+	}
+
 	override void OnSuccess(EntityAI new_item)
 	{
 		string boxType = "";
