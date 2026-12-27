@@ -11,6 +11,13 @@ enum DFB_Mode
 class DFB_Brain
 {
 	static const float REACH = 1.75;
+	static const float STAND = 1.2;		// it comes this close, a swing can start sooner
+	static const float STRIKE = 2.2;	// a swing that has started lands up to here: a quick step back still saves you
+	// for "!bunker status"
+	static int s_Swings;
+	static int s_Landed;
+	static int s_TooFar;
+	static int s_Walled;
 	static const float REACH_DOOR = 1.7;
 
 	ZombieBase m_Z;
@@ -290,7 +297,10 @@ class DFB_Brain
 			if (gap < reach && !m_Blocker && !HasLost() && CanTouchTarget(dt))
 			{
 				to = Flat(m_Target.GetPosition()) - Flat(pos);
-				speed = 0;
+				if (m_Z.DfbOwnSwing() || gap < STAND)
+					speed = 0;
+				else
+					speed = Math.Min(speed, 2);
 			}
 		}
 		else if (m_Mode == DFB_Mode.RAID && m_Raid && m_Area == m_Raid.m_AreaIdx && dist < 0.9)
@@ -476,18 +486,20 @@ class DFB_Brain
 			return true;
 		}
 
-		DayZInfectedAttackType at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, gap, pitch);
+		DayZInfectedAttackType at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, Math.Min(gap, 1.6), pitch);
 		if (!at)
 			at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, 1.0, 0);
 		if (!at)
 			return false;
 
-		// vanilla code deals the damage to players; doors and machines are handled in OnAttackStep
+		// ZombieBase.FightLogic deals the damage to players; doors and machines are handled in OnAttackStep
 		m_Z.m_ActualAttackType = at;
 		m_Z.m_ActualTarget = null;
 		if (melee)
 			m_Z.m_ActualTarget = victim;
 		m_HitDone = melee;
+		if (melee)
+			s_Swings++;
 		m_Cooldown = at.m_Cooldown + Math.RandomFloat(0.1, 0.6);
 		m_Z.StartCommand_Attack(victim, at.m_Type, at.m_Subtype);
 		return true;
@@ -614,16 +626,51 @@ modded class ZombieBase
 		return super.FightAttackLogic(pCurrentCommandID, pInputController, pDt);
 	}
 
-	//! the swing takes a moment: whoever got behind a wall or shut a door by then is not hit
+	//! The swing takes a moment: whoever got behind a wall or shut a door by then is not hit.
+	//! The game itself only counts hits up to 1.4 or 1.7 m, less than the distance they swing from, so they often hit nothing but air.
 	override bool FightLogic(int pCurrentCommandID, DayZInfectedInputController pInputController, float pDt)
 	{
 		if (m_DfbBrain && m_ActualTarget && pCurrentCommandID == DayZInfectedConstants.COMMANDID_ATTACK)
 		{
 			DayZInfectedCommandAttack swing = GetCommand_Attack();
-			if (swing && swing.WasHit() && !m_DfbBrain.CanTouch(m_ActualTarget))
+			if (swing && swing.WasHit())
+			{
+				DfbStrike(m_ActualTarget);
 				m_ActualTarget = null;
+			}
 		}
 		return super.FightLogic(pCurrentCommandID, pInputController, pDt);
+	}
+
+	//! server: the hand comes down on this one, the same way the game does it
+	protected void DfbStrike(EntityAI victim)
+	{
+		if (!g_Game.IsServer() || !m_ActualAttackType)
+			return;
+		if (vector.Distance(victim.GetPosition(), GetPosition()) > DFB_Brain.STRIKE)
+		{
+			DFB_Brain.s_TooFar++;
+			return;
+		}
+		if (!m_DfbBrain.CanTouch(victim))
+		{
+			DFB_Brain.s_Walled++;
+			return;
+		}
+		string ammo = m_ActualAttackType.m_AmmoType;
+		PlayerBase player = PlayerBase.Cast(victim);
+		if (player && player.GetMeleeFightLogic() && player.GetMeleeFightLogic().IsInBlock())
+		{
+			float off = Math.RAD2DEG * Math.AbsFloat(Math3D.AngleFromPosition(player.GetPosition(), MiscGameplayFunctions.GetHeadingVector(player), GetPosition()));
+			if (off <= GameConstants.AI_MAX_BLOCKABLE_ANGLE)
+			{
+				ammo = "Dummy_Light";
+				if (m_ActualAttackType.m_IsHeavy == 1)
+					ammo = "MeleeZombie";
+			}
+		}
+		DFB_Brain.s_Landed++;
+		DamageSystem.CloseCombatDamageName(this, victim, victim.GetHitComponentForAI(), ammo, victim.ModelToWorld(victim.GetDefaultHitPosition()));
 	}
 
 	// clients pick growls and screams from the synced mind state

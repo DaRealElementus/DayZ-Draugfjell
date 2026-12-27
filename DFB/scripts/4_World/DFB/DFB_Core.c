@@ -2167,6 +2167,9 @@ class DFB_Core
 		}
 		string msg = "stage " + m_State.stage.ToString() + ", circuits " + m_State.poweredRooms.Count().ToString() + "/" + Capacity().ToString();
 		msg += ", infected " + m_Director.Living().ToString() + ", inside " + m_Inside.Count().ToString() + ", outside " + m_Outside.Count().ToString();
+		msg += ". Swings " + DFB_Brain.s_Swings.ToString() + ": hit " + DFB_Brain.s_Landed.ToString() + ", too far " + DFB_Brain.s_TooFar.ToString() + ", wall " + DFB_Brain.s_Walled.ToString();
+		if (!player.GetAllowDamage())
+			msg += ". YOU CANNOT BE HURT";
 		if (player.m_DfbGhost)
 			msg += ". GHOST IS ON: nothing hurts you";
 		DFB_Util.Tell(player, msg);
