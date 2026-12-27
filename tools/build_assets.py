@@ -202,7 +202,7 @@ def config(cfg):
     for c, base, n, iso in (('WetsuitTop', 'TacticalShirt_ColorBase', 'Wetsuit jacket', .9), ('WetsuitPants', 'SlacksPants_ColorBase', 'Wetsuit trousers', .9), ('WetsuitGloves', 'WorkingGloves_ColorBase', 'Diving gloves', .8)):
         cls('DFB_'+c, base, ['scope = 2;', 'displayName = "%s";' % n, 'descriptionShort = "Black neoprene. Keeps the cold of the cave out, as long as jacket and trousers are both on.";', 'heatIsolation = %g;' % iso, 'absorbency = 0;', *skin])
     cls('DFB_ProtoZombie', 'ZmbM_PatientSkinny', ['scope = 2;', 'displayName = "Protozombie";', '// a plain survivor body: put the path of a complete survivor model here, see README "Protozombie look"', '// model = "...";'])
-    cls('DFB_Hulk', 'ZmbM_FarmerFat_Beige', ['scope = 2;', 'displayName = "The Growth";'])
+    cls('DFB_Hulk', 'ZmbM_Mummy', ['scope = 2;', 'displayName = "The Growth";'])
     # see DFB_Mutants.c: the body underneath is hidden, or buried
     for c, base, n in (('Brute', 'ZmbM_Mummy', 'Hulk'), ('Rattler', 'ZmbM_Mummy', 'Rattler'), ('Crawler', 'ZmbM_Mummy', 'Crawler')): cls('DFB_'+c, base, ['scope = 2;', 'displayName = "%s";' % n])
     o.append('};')

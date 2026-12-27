@@ -222,6 +222,14 @@ class DFB_Brute extends DFB_Mutant
 		Hang("DFB_BruteFoot", side + "Foot", front, vector.Up);
 	}
 
+	//! bullets sink into all that flesh, a grenade does not
+	override float DfbWound(string zone, string ammo, string weapon, int damageType)
+	{
+		if (damageType == DamageType.EXPLOSION)
+			return 4;
+		return super.DfbWound(zone, ammo, weapon, damageType);
+	}
+
 	override float DfbBashPower()
 	{
 		return 6;

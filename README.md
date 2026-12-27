@@ -138,7 +138,7 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
 
 ### Hulk, Rattler, Crawler
 They mix with the crowd once the first power is on; the Hulk only later, in the bigger rooms.
-- **Hulk**: a head taller than you and twice as wide, slow, wrecks doors and hits everybody in front of it. Keep away from it and aim for the head.
+- **Hulk**: a head taller than you and twice as wide, slow, wrecks doors and hits everybody in front of it. It soaks up more than a magazine: run, aim for the head, or use a grenade, which counts four times. The Growth in the last lab takes about three times as much.
 - **Rattler**: a skeleton whose body stops bullets like plate armour. Shoot the skull, or use something blunt: wrench, hammer, bat. You hear its bones only while it moves.
 - **Crawler**: runs along the walls and glows a soft green. Fast, dies quickly.
 

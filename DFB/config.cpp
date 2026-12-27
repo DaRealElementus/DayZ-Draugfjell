@@ -1609,6 +1609,86 @@ class CfgVehicles
 		absorbency = 0;
 		rotationFlags = 17;
 	};
+	class DFB_GrowthBack: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthback.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthMaw: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthmaw.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthFace: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthface.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthLash: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthlash.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthFoot: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthfoot.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthArm: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growtharm.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthFore: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthfore.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthClub: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthclub.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthThigh: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growththigh.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
+	class DFB_GrowthShin: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthshin.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
+	};
 	class DFB_BoneSkull: HouseNoDestruct
 	{
 		scope = 1;
@@ -1749,7 +1829,7 @@ class CfgVehicles
 		// a plain survivor body: put the path of a complete survivor model here, see README "Protozombie look"
 		// model = "...";
 	};
-	class DFB_Hulk: ZmbM_FarmerFat_Beige
+	class DFB_Hulk: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "The Growth";

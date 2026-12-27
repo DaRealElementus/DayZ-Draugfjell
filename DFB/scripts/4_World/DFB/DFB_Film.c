@@ -212,6 +212,16 @@ class DFB_Film
 	protected void GiveLamp(PlayerBase player)
 	{
 		EntityAI worn = player.GetInventory().FindAttachmentByName("Headgear");
+		if (worn && worn.GetType().IndexOf("Headtorch") == 0)
+		{
+			// an evening of filming empties a battery
+			EntityAI cell = worn.GetInventory().FindAttachmentByName("BatteryD");
+			if (cell && cell.GetCompEM())
+				cell.GetCompEM().SetEnergy0To1(1);
+			else if (!cell)
+				worn.GetInventory().CreateAttachment("Battery9V");
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.LightOn, 1000, false, worn);
+		}
 		if (worn && worn.GetType().IndexOf("Headtorch") == 0 && worn.GetCompEM() && worn.GetCompEM().CanWork())
 		{
 			DFB_Util.LightOn(worn);
@@ -384,6 +394,7 @@ class DFB_Film
 			case "boss":
 			{
 				Put(player, 230.5, 112, "labb", 90);
+				GiveLamp(player);
 				ZombieBase hulk = Extra("DFB_Hulk", 241, 112, "labb", 270, true);
 				if (hulk)
 					m_Core.FilmHulk(hulk);

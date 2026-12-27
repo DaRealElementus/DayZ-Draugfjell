@@ -639,14 +639,13 @@ class DFB_ProtoZombie extends ZombieMaleBase
 	}
 }
 
-//! the thing in the last lab: a farmer-sized frame buried in moving flesh
-class DFB_Hulk extends ZombieMaleBase
+//! the thing in the last lab: a mountain of flesh with a mouth in its chest and the heads of those it met
+class DFB_Hulk extends DFB_Mutant
 {
 	static ref array<DFB_Hulk> s_Seen = new array<DFB_Hulk>;		// client
 	static const float SHUDDER = 3;		// seconds, about as long as the roar
 
-	protected ref array<Object> m_Lumps;
-	protected ref array<vector> m_LumpOri = new array<vector>;
+	protected ref array<float> m_Sizes = new array<float>;
 	protected ScriptedLightBase m_Heat;
 	protected float m_Shudder;
 	protected bool m_Lit;
@@ -666,44 +665,34 @@ class DFB_Hulk extends ZombieMaleBase
 			g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.OnShudder);
 		if (m_Heat && g_Game)
 			m_Heat.Destroy();
-		if (!m_Lumps || !g_Game)
-			return;
-		foreach (Object lump : m_Lumps)
-		{
-			if (lump)
-				g_Game.ObjectDelete(lump);
-		}
 	}
 
-	override void DeferredInit()
+	override protected void PutOn()
 	{
-		super.DeferredInit();
-		if (g_Game.IsDedicatedServer())
-			return;
 		s_Seen.Insert(this);
-		m_Lumps = new array<Object>;
-		AddLump("DFB_FleshA", "Spine3", "0 0.05 0.05", "0 0 0");
-		AddLump("DFB_FleshB", "Spine", "0 0 0.12", "40 10 0");
-		AddLump("DFB_FleshC", "Pelvis", "0 0 -0.08", "90 0 20");
-		AddLump("DFB_FleshB", "LeftHand_Dummy", "0 0 0", "0 60 0");
-		AddLump("DFB_FleshC", "RightHand_Dummy", "0 0 0", "120 0 0");
-		AddLump("DFB_FleshC", "Neck", "0.08 0 0.05", "200 30 0");
+		vector front = GetDirection();
+		Hang("DFB_GrowthBack", "Spine3", vector.Up, front);
+		Hang("DFB_GrowthMaw", "Spine", vector.Up, front);
+		// the face stays where the game thinks the head is, or nobody could hit it
+		Hang("DFB_GrowthFace", "Head", vector.Up, front, 0, front * 0.12);
+		// one arm that is far too big, and a bundle of something else
+		vector right = Cross(vector.Up, front) * 0.3;
+		HangBetween("DFB_GrowthArm", "RightArm", "RightForeArm", front, 0.28, right);
+		HangBetween("DFB_GrowthFore", "RightForeArm", "RightHand", front, 0.26, right);
+		Hang("DFB_GrowthClub", "RightHand", BoneAt("RightHand") - BoneAt("RightForeArm"), front, 0, right);
+		HangBetween("DFB_GrowthArm", "LeftArm", "LeftForeArm", front, 0.28, right * -0.9);
+		Hang("DFB_GrowthLash", "LeftForeArm", BoneAt("LeftHand") - BoneAt("LeftForeArm"), front, 0, right * -0.9);
+		Leg("Left", front);
+		Leg("Right", front);
+		foreach (Object piece : m_Pieces)
+			m_Sizes.Insert(piece.GetScale());
 	}
 
-	protected void AddLump(string type, string bone, vector pos, vector ori)
+	protected void Leg(string side, vector front)
 	{
-		int pivot = GetBoneIndexByName(bone);
-		if (pivot < 0)
-			return;
-		Object lump = g_Game.CreateObjectEx(type, vector.Zero, ECE_LOCAL);
-		if (!lump)
-			return;
-		lump.SetPosition(pos);
-		lump.SetOrientation(ori);
-		AddChild(lump, pivot);
-		lump.Update();
-		m_Lumps.Insert(lump);
-		m_LumpOri.Insert(ori);
+		HangBetween("DFB_GrowthThigh", side + "UpLeg", side + "Leg", front, 0.42);
+		HangBetween("DFB_GrowthShin", side + "Leg", side + "Foot", front, 0.42);
+		Hang("DFB_GrowthFoot", side + "Foot", front, vector.Up);
 	}
 
 	//! client: the roar came from here
@@ -736,20 +725,16 @@ class DFB_Hulk extends ZombieMaleBase
 		if (!IsAlive())
 			m_Shudder = 0;
 		bool lit = m_Shudder > 0 && Math.RandomFloat01() < 0.35 + force;
-		for (int i = 0; i < m_Lumps.Count(); i++)
+		for (int i = 0; i < m_Sizes.Count(); i++)
 		{
-			Object lump = m_Lumps.Get(i);
+			Object lump = m_Pieces.Get(i);
 			if (!lump)
 				continue;
-			vector ori = m_LumpOri.Get(i);
-			float size = 1;
+			float size = m_Sizes.Get(i);
 			if (m_Shudder > 0)
-			{
-				ori = ori + Vector(Math.RandomFloat(-16, 16) * force, Math.RandomFloat(-16, 16) * force, Math.RandomFloat(-16, 16) * force);
-				size = 1 + force * Math.RandomFloat(0.05, 0.3);
-			}
-			lump.SetYawPitchRoll(ori);
+				size = size * (1 + force * Math.RandomFloat(0.02, 0.16));
 			lump.SetScale(size);
+			lump.Update();
 			if (lit != m_Lit)
 			{
 				EntityAI skin = EntityAI.Cast(lump);
@@ -776,6 +761,14 @@ class DFB_Hulk extends ZombieMaleBase
 		if (lit)
 			return "DFB\\data\\dfb_flesh_on.rvmat";
 		return "DFB\\data\\dfb_flesh.rvmat";
+	}
+
+	//! bullets sink into all that flesh, a grenade does not
+	override float DfbWound(string zone, string ammo, string weapon, int damageType)
+	{
+		if (damageType == DamageType.EXPLOSION)
+			return 4;
+		return super.DfbWound(zone, ammo, weapon, damageType);
 	}
 
 	override float DfbBashPower()

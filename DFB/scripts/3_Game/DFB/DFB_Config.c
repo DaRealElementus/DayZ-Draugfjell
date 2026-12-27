@@ -31,7 +31,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 4;
+	int version = 5;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -61,7 +61,7 @@ class DFB_Config
 	float detectRange = 13;
 	float gunshotRange = 35;
 	float suppressedRange = 16;
-	float hulkHealth = 4000;
+	float hulkHealth = 12000;		// the Growth
 	float protoHealth = 260;
 	int protoPerValve = 4;
 	// after the first power is on, this share of the crowd is something worse. 0 = none of them
@@ -71,7 +71,7 @@ class DFB_Config
 	int maxHulks = 1;				// from the labs on
 	float rattlerHealth = 220;
 	float crawlerHealth = 110;
-	float bruteHealth = 1100;
+	float bruteHealth = 4000;		// the Hulk
 	ref array<string> hallZombies;
 	ref array<string> outsideZombies;
 	ref array<string> garrisonZombies;	// the soldiers' rooms
@@ -254,7 +254,15 @@ class DFB_Config
 				s_Instance.keepItems.Insert("DFB_DiveTank");
 				s_Instance.keepItems.Insert("PersonalRadio");
 			}
-			s_Instance.version = 4;
+		}
+		if (s_Instance.version < 5)
+		{
+			// the two big ones soak up bullets now
+			if (s_Instance.hulkHealth == 4000)
+				s_Instance.hulkHealth = 12000;
+			if (s_Instance.bruteHealth == 1100)
+				s_Instance.bruteHealth = 4000;
+			s_Instance.version = 5;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

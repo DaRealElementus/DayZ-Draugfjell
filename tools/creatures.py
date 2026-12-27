@@ -68,8 +68,8 @@ def lump(parts, t, spikes=()):
     return f
 
 
-def brute_head(m):         # sunk between the shoulders, all jaw
-    H = lambda c, r, seed, q=.1: ball(m, c, r, 'hide', seed, q, 20, 14)
+def brute_head(m, t='hide', sels=()):         # sunk between the shoulders, all jaw
+    H = lambda c, r, seed, q=.1: ball(m, c, r, t, seed, q, 20, 14, sels)
     H((0, .15, .03), (.115, .115, .135), 3, .08); H((0, .035, .095), (.135, .08, .11), 9, .1); H((0, -.05, -.02), (.21, .13, .17), 6)
     for x in (-1, 1):
         H((x*.05, .178, .145), (.055, .02, .03), 4); ball(m, (x*.046, .143, .15), (.024, .014, .016), 'void', 1, .02); H((x*.11, .06, .06), (.045, .06, .07), 7)
@@ -87,6 +87,49 @@ def brute_fist(m):
 def brute_foot(m):         # +Y runs to the toes, +Z is up
     ball(m, (0, .03, -.02), (.095, .15, .062), 'hide', 5, .12, 14, 10)
     for k in range(4): x = (k-1.5)*.048; ball(m, (x, .165-abs(k-1)*.012, -.045), (.028, .05, .028), 'hide', 6+k)
+
+
+# ---- the Growth: whatever was in lab B, and everybody it has met. All of its flesh is 'glow', it burns from inside when it roars
+def F(m, c, r, seed, q=.2, n=20, k=14): ball(m, c, r, 'flesh', seed, q, n, k, ('glow',))
+def swallowed(m, c, r, up=.3):      # a head that has not gone under yet, mouth wide open
+    x, y, z = c; ball(m, c, (r*.8, r, r*.85), 'bone', 3, .06, 14, 10); F(m, (x, y+r*.55, z-r*.45), (r*1.05, r*.8, r*.8), 5, .3, 12, 8); F(m, (x, y-r*1.25, z-r*.3), (r*1.1, r*.5, r*.9), 6, .3, 12, 8)
+    for s in (-1, 1): ball(m, (x+s*r*.32, y+r*.12, z+r*.72), (r*.2, r*.22, r*.18), 'void', 1, .02)
+    ball(m, (x, y-r*.55, z+r*.62), (r*.3, r*.42, r*.28), 'void', 2, .02)
+
+
+def growth_back(m):
+    for i, (c, r) in enumerate((((0, .5, -.38), (.6, .68, .48)), ((-.46, .72, -.24), (.4, .48, .38)), ((.48, .34, -.16), (.44, .4, .38)), ((.12, 1.02, -.32), (.36, .34, .34)), ((0, .05, -.05), (.46, .32, .28)), ((-.62, .22, -.12), (.26, .26, .26)))): F(m, c, r, 21+i*4, .26, 24, 16)
+    swallowed(m, (-.42, 1.0, .1), .125); swallowed(m, (.55, .62, .2), .12); swallowed(m, (.14, 1.18, .0), .11); swallowed(m, (-.72, .42, .1), .1)
+    for a, b, c, r in (((-.3, 1.0, -.6), (-.55, 1.5, -.75), (-.9, 1.62, -.5), .07), ((.25, 1.1, -.55), (.45, 1.65, -.8), (.8, 1.72, -.7), .075), ((.55, .5, -.45), (1.0, .8, -.75), (1.2, 1.2, -.7), .06), ((-.65, .5, -.4), (-1.05, .6, -.7), (-1.2, .95, -.8), .055)):
+        shrink(m, [tuple((1-k/8)**2*a[i]+2*k/8*(1-k/8)*b[i]+(k/8)**2*c[i] for i in range(3)) for k in range(9)], r, .008, 'flesh', 8)
+    for a, b in (((-.12, .9, -.7), (-.2, 1.1, -1.0)), ((.2, .6, -.78), (.28, .75, -1.1)), ((-.35, .4, -.72), (-.5, .5, -1.0))): shrink(m, [tuple(a[i]+(b[i]-a[i])*k/5 for i in range(3)) for k in range(6)], .045, .005, 'bone', 7)
+
+
+def growth_maw(m):          # the chest has opened, top to bottom
+    F(m, (0, .08, -.02), (.44, .44, .34), 3, .16, 24, 18); F(m, (-.3, -.14, .04), (.24, .22, .24), 8); F(m, (.32, .28, .02), (.22, .24, .24), 9)
+    ball(m, (0, .1, .3), (.12, .36, .06), 'void', 2, .03, 14, 12)
+    for s in (-1, 1):
+        for k in range(6): F(m, (s*(.09+.055*math.sin((k+.5)/6*math.pi)), -.23+k*.13, .32), (.06, .085, .07), 4+k, .15, 12, 8)
+        for k in range(9): y = -.21+k*.078; w = .055+.06*math.sin((k+.7)/9.4*math.pi); shrink(m, [(s*(w+.03), y, .36), (s*(w-.02), y-.01, .4), (s*(w-.075), y-.03, .4)], .016, .003, 'bone', 6)
+
+
+def growth_lash(m):         # no arm any more on this side
+    F(m, (0, .1, 0), (.12, .18, .12), 7, .2, 14, 10)
+    for j, (dx, dz, L) in enumerate(((.1, .06, 1.0), (-.1, .1, .85), (.02, -.1, .95), (-.05, .16, .7), (.16, -.04, .65))):
+        shrink(m, [(dx*(.4+2.2*k/10), .12+L*k/10*(1-.25*(k/10)**2), dz*(.4+1.4*k/10)+.09*math.sin(k*.9+j*1.7)*k/10) for k in range(11)], .06, .006, 'flesh', 8)
+
+
+def growth_foot(m):         # +Y runs to the toes, +Z is up
+    F(m, (0, .03, .0), (.16, .19, .1), 5, .15, 16, 10)
+    for k in range(7): a = k/7*6.283+.3; c, s = math.cos(a), math.sin(a); shrink(m, [(c*.1, .03+s*.12, .02), (c*.22, .03+s*.24, -.05), (c*.33, .03+s*.35, -.085)], .05, .012, 'flesh', 7)
+
+
+def flesh(parts, spikes=(), strands=0):
+    def f(m):
+        for i, (c, r) in enumerate(parts): F(m, c, r, 31+i*5, .22)
+        for a, b, r in spikes: shrink(m, [tuple(a[i]+(b[i]-a[i])*k/5 for i in range(3)) for k in range(6)], r, r*.12, 'bone', 7)
+        for k in range(strands): a = k/strands*6.283; r = parts[0][1][0]; tube(m, [(math.cos(a+y*4)*r*.95, y*.42, math.sin(a+y*4)*r*.95) for y in (0, .25, .5, .75, 1)], .022, 'flesh', 6)
+    return f
 
 
 def crawler_body(m):        # +Z is the head, +Y away from the wall
@@ -108,7 +151,11 @@ def crawler_limb(m):        # shoulder at the origin, reaches out along +X
     for a in (-.8, -.25, .3, .85): shrink(m, [(.55, -.21, 0), (.55+.06*math.cos(a), -.255, .07*math.sin(a)), (.55+.1*math.cos(a), -.295, .115*math.sin(a))], .011, .003, 'bone', 6)
 
 
-PIECES = {'BoneSkull': skull, 'BoneRibs': ribs, 'BonePelvis': pelvis, 'BoneHand': hand, 'BoneFoot': foot,
+PIECES = {'GrowthBack': growth_back, 'GrowthMaw': growth_maw, 'GrowthFace': lambda m: brute_head(m, 'flesh', ('glow',)), 'GrowthLash': growth_lash, 'GrowthFoot': growth_foot,
+          'GrowthArm': flesh((((0, .13, 0), (.23, .3, .22)), ((.06, -.02, .04), (.2, .2, .2)))), 'GrowthFore': flesh((((0, .12, 0), (.2, .26, .2)),), (((.1, .1, -.14), (.18, .0, -.34), .03),)),
+          'GrowthClub': flesh((((0, .12, 0), (.27, .27, .25)), ((.08, .28, .05), (.2, .17, .2))), (((0, .3, .1), (.02, .62, .22), .045), ((.18, .28, 0), (.42, .5, .02), .04), ((-.16, .25, .05), (-.36, .48, .12), .04), ((.05, .15, .2), (.08, .2, .45), .035), ((.08, .3, -.12), (.12, .58, -.26), .035))),
+          'GrowthThigh': flesh((((0, .18, 0), (.2, .32, .21)), ((.05, .02, -.04), (.2, .2, .2))), (), 4), 'GrowthShin': flesh((((0, .16, 0), (.15, .24, .16)), ((0, .36, .01), (.13, .14, .14))), (), 4),
+          'BoneSkull': skull, 'BoneRibs': ribs, 'BonePelvis': pelvis, 'BoneHand': hand, 'BoneFoot': foot,
           'BoneArm': lambda m: long_bone(m, .28, .0125, .021, .019), 'BoneThigh': lambda m: long_bone(m, .42, .0165, .026, .026),
           'BoneFore': lambda m: (tube(m, [(-.012, 0, 0), (-.018, .13, 0), (-.012, .26, 0)], .009, 'bone', 7), tube(m, [(.012, .01, 0), (.022, .13, 0), (.012, .26, 0)], .0085, 'bone', 7), ball(m, (0, 0, 0), (.022, .016, .016), 'bone'), ball(m, (0, .26, 0), (.02, .012, .012), 'bone')),
           'BoneShin': lambda m: (tube(m, [(-.006, 0, 0), (-.008, .2, .008), (-.004, .42, 0)], .0145, 'bone', 8), tube(m, [(.026, .02, -.012), (.03, .2, -.014), (.022, .42, -.004)], .0068, 'bone', 6), ball(m, (0, 0, 0), (.032, .02, .024), 'bone'), ball(m, (0, .42, 0), (.027, .016, .02), 'bone'), ball(m, (0, .0, .034), (.018, .021, .01), 'bone')),
@@ -120,4 +167,4 @@ PIECES = {'BoneSkull': skull, 'BoneRibs': ribs, 'BonePelvis': pelvis, 'BoneHand'
 
 
 def creatures(save):
-    for n, f in PIECES.items(): m = Model(); f(m); save(m, n, ['glow', 'sac'] if n.startswith('Crawler') else [], 'crawl' if n.startswith('Crawler') else 'piece')
+    for n, f in PIECES.items(): m = Model(); f(m); save(m, n, ['glow', 'sac'] if n.startswith('Crawler') else ['glow'] if n.startswith('Growth') else [], 'crawl' if n.startswith('Crawler') else 'flesh' if n.startswith('Growth') else 'piece')
