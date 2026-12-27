@@ -2132,6 +2132,15 @@ class DFB_Core
 				ResetQuest();
 				break;
 			}
+			case "body":
+			{
+				// a test: 1 = no texture, 2 = the game's own switch, 3 = both, 0 = show it
+				int hide = Math.Clamp(arg.ToInt(), 0, 3);
+				foreach (PlayerBase viewer : m_All)
+					DFB_Cue.Send(viewer, DFB_Cue.BODY, Vector(hide, 0, 0));
+				DFB_Util.Tell(player, "The body under Hulk, Rattler and Crawler: way " + hide.ToString() + " of hiding it.");
+				return;
+			}
 			case "resite":
 			{
 				DeleteFile(DFB_Const.FILE_SITE);

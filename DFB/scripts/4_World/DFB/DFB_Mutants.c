@@ -1,5 +1,6 @@
-// Three that are no longer people. An ordinary infected does the walking, hearing and hitting; every client dresses it:
-//   Hulk     (DFB_Brute)   buried in muscle and scaled up
+// Three that are no longer people. A mummy does the walking, hearing and hitting, because all of it is one paintable part
+// ("camo") and can be taken away; every client dresses it. The game ignores SetScale() on infected, so size comes from the pieces.
+//   Hulk     (DFB_Brute)   a hunched mountain of muscle
 //   Rattler  (DFB_Rattler) bare bones, hung on the skeleton of a hidden body
 //   Crawler  (DFB_Crawler) a glowing thing on the wall, right where its hidden body stands
 class DFB_Mutant extends ZombieMaleBase
@@ -10,6 +11,10 @@ class DFB_Mutant extends ZombieMaleBase
 	protected float m_VoiceIn = 1;
 	protected vector m_WasAt;
 	protected float m_Speed;
+	protected int m_Hidden = -1;
+	protected float m_HideIn;
+
+	static int s_Hide = 1;			// how the body underneath is hidden: 1 = no texture, 2 = SetInvisible, 3 = both, 0 = not (!bunker body)
 
 	void ~DFB_Mutant()
 	{
@@ -48,8 +53,7 @@ class DFB_Mutant extends ZombieMaleBase
 			return;
 		}
 		m_Dressed = true;
-		if (IsBodyHidden())
-			HideBody();
+		HideBody();
 		PutOn();
 		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Insert(this.OnFrame);
 	}
@@ -58,28 +62,38 @@ class DFB_Mutant extends ZombieMaleBase
 	{
 	}
 
-	protected bool IsBodyHidden()
-	{
-		return true;
-	}
-
 	protected string VoiceSet()
 	{
 		return "";
 	}
 
-	//! the way the game takes off a beard or an armband: no texture and no material, nothing to draw
+	//! No texture and no material is how the game takes off a beard or an armband
 	protected void HideBody()
 	{
+		bool bare = (s_Hide & 1) != 0;
 		TStringArray parts = GetHiddenSelections();
-		if (parts)
+		TStringArray textures = GetHiddenSelectionsTextures();
+		TStringArray materials = GetHiddenSelectionsMaterials();
+		if (parts && (bare || m_Hidden > 0))
 		{
 			for (int i = 0; i < parts.Count(); i++)
 			{
-				SetObjectTexture(i, "");
-				SetObjectMaterial(i, "");
+				string texture = "";
+				string material = "";
+				if (!bare && textures && i < textures.Count())
+					texture = textures[i];
+				if (!bare && materials && i < materials.Count())
+					material = materials[i];
+				SetObjectTexture(i, texture);
+				SetObjectMaterial(i, material);
 			}
 		}
+		if (s_Hide >= 2)
+			SetInvisible(true);
+		else if (m_Hidden >= 2)
+			SetInvisible(false);
+		m_Hidden = s_Hide;
+		m_HideIn = 2;
 	}
 
 	protected vector BoneAt(string bone)
@@ -96,8 +110,8 @@ class DFB_Mutant extends ZombieMaleBase
 	}
 
 	//! Hangs a piece on a bone. It starts at the bone, points along `along` and turns its front as far as it can to `front`.
-	//! `made` is the length it was modelled with, 0 = leave the size alone.
-	protected void Hang(string type, string bone, vector along, vector front, float made = 0)
+	//! `made` is the length it was modelled with, 0 = leave the size alone. `aside` moves it off the bone.
+	protected void Hang(string type, string bone, vector along, vector front, float made = 0, vector aside = "0 0 0")
 	{
 		int pivot = GetBoneIndexByName(bone);
 		if (pivot < 0 || along.Length() < 0.01)
@@ -115,7 +129,7 @@ class DFB_Mutant extends ZombieMaleBase
 			side = Cross(world[1], "0.3 0.2 1");
 		world[0] = side.Normalized();
 		world[2] = Cross(world[0], world[1]);
-		world[3] = GetBonePositionWS(pivot);
+		world[3] = GetBonePositionWS(pivot) + aside;
 		vector parent[4];
 		vector inner[4];
 		GetBoneTransformWS(pivot, parent);
@@ -129,15 +143,19 @@ class DFB_Mutant extends ZombieMaleBase
 	}
 
 	//! from one bone to the next
-	protected void HangBetween(string type, string from, string to, vector front, float made)
+	protected void HangBetween(string type, string from, string to, vector front, float made, vector aside = "0 0 0")
 	{
-		Hang(type, from, BoneAt(to) - BoneAt(from), front, made);
+		Hang(type, from, BoneAt(to) - BoneAt(from), front, made, aside);
 	}
 
 	protected void OnFrame(float dt)
 	{
 		if (dt <= 0)
 			return;
+		// now and then again, in case the game has dressed it for a wound
+		m_HideIn -= dt;
+		if (m_HideIn <= 0 || m_Hidden != s_Hide)
+			HideBody();
 		vector step = GetPosition() - m_WasAt;
 		step[1] = 0;
 		m_WasAt = GetPosition();
@@ -170,7 +188,6 @@ class DFB_Mutant extends ZombieMaleBase
 //! "Hulk": slow, goes through doors, hits everybody in front of it. Not to be stood up to in a corridor.
 class DFB_Brute extends DFB_Mutant
 {
-	static const float SIZE = 1.4;
 	protected bool m_Slammed;
 
 	void DFB_Brute()
@@ -179,30 +196,30 @@ class DFB_Brute extends DFB_Mutant
 			m_DfbPool = DFB_Config.Get().bruteHealth;
 	}
 
-	override protected bool IsBodyHidden()
-	{
-		return false;
-	}
-
 	override protected void PutOn()
 	{
 		vector front = GetDirection();
 		Hang("DFB_BruteHump", "Spine3", vector.Up, front);
 		Hang("DFB_BruteGut", "Spine", vector.Up, front);
-		HangBetween("DFB_BruteArm", "LeftArm", "LeftForeArm", front, 0.28);
-		HangBetween("DFB_BruteArm", "RightArm", "RightForeArm", front, 0.28);
-		HangBetween("DFB_BruteFore", "LeftForeArm", "LeftHand", front, 0.26);
-		HangBetween("DFB_BruteFore", "RightForeArm", "RightHand", front, 0.26);
-		HangBetween("DFB_BruteThigh", "LeftUpLeg", "LeftLeg", front, 0.42);
-		HangBetween("DFB_BruteThigh", "RightUpLeg", "RightLeg", front, 0.42);
+		// the head stays where the game thinks it is, or nobody could hit it
+		Hang("DFB_BruteHead", "Head", vector.Up, front);
+		Limbs("Left", front);
+		Limbs("Right", front);
 	}
 
-	//! every frame, because the game sets it back whenever the body moves
-	override protected void OnFrame(float dt)
+	protected void Limbs(string side, vector front)
 	{
-		super.OnFrame(dt);
-		if (IsAlive())
-			SetScale(SIZE);
+		// its arms hang outside of all that flesh
+		vector out1 = BoneAt(side + "Arm") - BoneAt("Spine3");
+		out1 = out1 - front * vector.Dot(out1, front);
+		out1[1] = 0;
+		out1 = out1.Normalized() * 0.2;
+		HangBetween("DFB_BruteArm", side + "Arm", side + "ForeArm", front, 0.28, out1);
+		HangBetween("DFB_BruteFore", side + "ForeArm", side + "Hand", front, 0.26, out1);
+		Hang("DFB_BruteFist", side + "Hand", BoneAt(side + "Hand") - BoneAt(side + "ForeArm"), front, 0, out1);
+		HangBetween("DFB_BruteThigh", side + "UpLeg", side + "Leg", front, 0.42);
+		HangBetween("DFB_BruteShin", side + "Leg", side + "Foot", front, 0.42);
+		Hang("DFB_BruteFoot", side + "Foot", front, vector.Up);
 	}
 
 	override float DfbBashPower()

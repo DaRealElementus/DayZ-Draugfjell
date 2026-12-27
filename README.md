@@ -138,12 +138,12 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
 
 ### Hulk, Rattler, Crawler
 They mix with the crowd once the first power is on; the Hulk only later, in the bigger rooms.
-- **Hulk**: 1.4 times a man, slow, wrecks doors and hits everybody in front of it. Keep away from it and aim for the head.
+- **Hulk**: a head taller than you and twice as wide, slow, wrecks doors and hits everybody in front of it. Keep away from it and aim for the head.
 - **Rattler**: a skeleton whose body stops bullets like plate armour. Shoot the skull, or use something blunt: wrench, hammer, bat. You hear its bones only while it moves.
 - **Crawler**: runs along the walls and glows a soft green. Fast, dies quickly.
 
 `mutantShare` in `config.json` is how much of the crowd they are (0.1 = one in ten, 0 = none), `maxHulks`, `maxRattlers` and `maxCrawlers` how many at a time.
-`!bunker shot hulk`, `rattler` or `crawler` shows you one.
+`!bunker shot hulk`, `rattler` or `crawler` shows you one. If you see a mummy inside one of them, try `!bunker body 2` and `!bunker body 3` (`1` is the normal way).
 
 ### Protozombie look
 They use a vanilla zombie body for now. For the plain player look, set `model` under `DFB_ProtoZombie` in `DFB/config.cpp`

@@ -73,7 +73,7 @@ class DFB_BlastLight extends PointLightBase
 		SetDiffuseColor(1, 0.72, 0.42);
 		SetFlareVisible(false);
 		SetCastShadow(false);
-		SetLifetime(0.9);
+		SetLifetime(0.25);
 		SetFadeOutTime(0.7);
 	}
 }

@@ -20,6 +20,7 @@ class DFB_Cue
 	static const int PILOT = 14;
 	static const int ANSWER = 15;
 	static const int FALL = 17;		// the helicopter drops through the roof, seen only
+	static const int BODY = 18;		// not a cue: how mutants hide the body underneath, where[0] = DFB_Mutant.s_Hide
 	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
 	static string SoundSet(int id)
@@ -69,6 +70,11 @@ class DFB_Cue
 			Particle cloud = Particle.PlayInWorld(ParticleList.CONTAMINATED_AREA_GAS_TINY, where);
 			if (cloud)
 				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Cue.StopCloud, 60000, false, cloud);
+			return;
+		}
+		if (id == BODY)
+		{
+			DFB_Mutant.s_Hide = Math.Round(where[0]);
 			return;
 		}
 		if (id == FALL)

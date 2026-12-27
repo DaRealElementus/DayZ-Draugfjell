@@ -15,6 +15,7 @@ class CfgVehicles
 	class Inventory_Base;
 	class ZmbM_PatientSkinny;
 	class ZmbM_FarmerFat_Beige;
+	class ZmbM_Mummy;
 	class TacticalShirt_ColorBase;
 	class SlacksPants_ColorBase;
 	class WorkingGloves_ColorBase;
@@ -1678,6 +1679,26 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_brutethigh.p3d";
 	};
+	class DFB_BruteShin: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bruteshin.p3d";
+	};
+	class DFB_BruteFist: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutefist.p3d";
+	};
+	class DFB_BruteFoot: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutefoot.p3d";
+	};
+	class DFB_BruteHead: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutehead.p3d";
+	};
 	class DFB_CrawlerBody: HouseNoDestruct
 	{
 		scope = 1;
@@ -1733,17 +1754,17 @@ class CfgVehicles
 		scope = 2;
 		displayName = "The Growth";
 	};
-	class DFB_Brute: ZmbM_FarmerFat_Beige
+	class DFB_Brute: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "Hulk";
 	};
-	class DFB_Rattler: ZmbM_PatientSkinny
+	class DFB_Rattler: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "Rattler";
 	};
-	class DFB_Crawler: ZmbM_PatientSkinny
+	class DFB_Crawler: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "Crawler";
