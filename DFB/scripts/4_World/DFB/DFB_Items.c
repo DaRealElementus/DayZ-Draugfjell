@@ -115,7 +115,7 @@ modded class Hammer
 	}
 }
 
-// ammo boxes never run out: opening one gives the ammo and a fresh box of the same kind
+// ammo boxes never run out: opening one gives the ammo and a fresh box of the same kind, and part of the ammo goes straight into magazines
 modded class UnboxLambda
 {
 	override void OnSuccess(EntityAI new_item)
@@ -125,12 +125,16 @@ modded class UnboxLambda
 			boxType = m_OldItem.GetType();
 		super.OnSuccess(new_item);
 
-		if (!new_item || !g_Game.IsServer() || boxType.IndexOf("AmmoBox") != 0)
-			return;
-		if (!DFB_Config.Get().infiniteAmmoBoxes)
+		if (!new_item || !g_Game.IsServer())
 			return;
 		PlayerBase player = PlayerBase.Cast(new_item.GetHierarchyRootPlayer());
-		if (player)
+		if (!player)
+			return;
+		// once the ammo has settled in the hands
+		Magazine loose = Magazine.Cast(new_item);
+		if (loose && DFB_Config.Get().boxToMagazine > 0)
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.FillMagazines, 200, false, player, loose);
+		if (boxType.IndexOf("AmmoBox") == 0 && DFB_Config.Get().infiniteAmmoBoxes)
 			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(DFB_Util.GiveOrDrop, 250, false, player, boxType);
 	}
 }
