@@ -114,19 +114,30 @@ def sounds(SND, only=None):
         o['brakes'] = verb(rec('squeaking-tram', 7.4, 14.4, .95, 1.5, 1.8), 1.5, .2)
         o['vent'] = loop(mix(11, (0, 1, rec('air-vent', 3, 14.2, 1., .001, .001)), (0, .8, rec('air-vent', 20, 28, .7, .001, .001)))+np.sin(2*np.pi*47*t(11))*.15, 22000)
         return o
-    LOUD = dict(moans=.55, turbine=.6, tram=.7, vent=.55, siren=.75, alarm=.7, brakes=.7)       # the rest .85
-    def under():        # breathing through a regulator, bubbles, and the weight of the water
-        g = np.random.default_rng(11); a = t(9); n = g.standard_normal(len(a)); ph = np.mod(a, 4.5); x = lp(g.standard_normal(len(a)), 300)*5
-        x += (lp(n, 5)-lp(n, 40))*np.clip(np.sin(np.pi*ph/1.5), 0, 1)*(ph < 1.5)*1.1+lp(n, 24)*np.clip(np.sin(np.pi*(ph-1.9)/2), 0, 1)*((ph > 1.9) & (ph < 3.9))*1.3
-        for s0 in (1.9, 6.4):
-            for _ in range(46):
-                i = int((s0+g.random()*2.3)*R); q = t(.03+.07*g.random()); f0 = 180+520*g.random(); y = np.sin(2*np.pi*np.cumsum(f0*(1+q*9))/R)*np.exp(-q*40)*(.2+.4*g.random()); y = y[:len(x)-i]; x[i:i+len(y)] += y
-        return lp(x, 6)
+    LOUD = dict(moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
+    def under():        # the weight of the water: pressure, a slow swell, rock and steel far away. The diver's breath is on its own, see DFB_Under.c
+        g = np.random.default_rng(11); a = t(17); n = g.standard_normal(len(a)); swell = .7+.3*np.sin(2*np.pi*a/8.5)
+        x = lp(lp(n, 260), 120)*9*swell+np.sin(2*np.pi*38*a)*.16+np.sin(2*np.pi*57.3*a+np.sin(2*np.pi*a*.11))*.09+lp(g.standard_normal(len(a)), 45)*.5*(1.3-swell)
+        for at, f0, d in ((3.2, 74, 2.6), (10.4, 58, 3.4)):      # something big gives way
+            i = int(at*R); q = t(d); y = np.sin(2*np.pi*np.cumsum(f0*(1+.18*np.sin(2*np.pi*.7*q)+.05*np.sin(2*np.pi*5*q)))/R)*np.sin(np.pi*q/d)**2*.35; x[i:i+len(y)] += y+lp(y, 60)
+        return loop(lp(x, 10), 44100)
+    def regin():        # a valve opens, air under pressure
+        g = np.random.default_rng(21); a = t(1.5); n = g.standard_normal(len(a)); e = np.minimum(1, a/.08)*np.clip((1.5-a)/.35, 0, 1)
+        x = (lp(n, 5)-lp(n, 34))*(1+.25*np.sin(2*np.pi*31*a))*e+.35*np.sin(2*np.pi*410*a+3*np.sin(2*np.pi*23*a))*e*.25; k = click()[:int(.08*R)]; x[:len(k)] += k*.5; return x
+    def regout():       # out through the mask, and up past the ears
+        g = np.random.default_rng(22); a = t(2.3); x = lp(g.standard_normal(len(a)), 26)*np.sin(np.pi*np.minimum(1, a/1.9))**.7*2.2*(1+.5*np.sin(2*np.pi*(13+5*np.sin(a*3))*a))
+        for _ in range(95):
+            i = int(g.random()**.8*1.95*R); q = t(.04+.1*g.random()); f0 = 120+430*g.random()**2; y = np.sin(2*np.pi*np.cumsum(f0*(1+q*7))/R)*np.exp(-q*30)*(.25+.55*g.random()); y = y[:len(x)-i]; x[i:i+len(y)] += y
+        return fade(lp(x, 5), .05, .5)
+    def heart():
+        x = np.zeros(int(.7*R)); q = t(.24)
+        for at, g, f in ((.01, 1, 52), (.24, .7, 62)): i = int(at*R); y = np.sin(2*np.pi*np.cumsum(f*(1+.8*np.exp(-q*40)))/R)*np.exp(-q*17)*np.minimum(1, q/.006)*g; x[i:i+len(y)] += y
+        return x
     def splash():
         g = np.random.default_rng(12); a = t(1.8); n = g.standard_normal(len(a)); x = lp(n, 8)*np.exp(-a*5)*2.5+lp(n, 60)*np.exp(-a*3)*4
         for _ in range(60): i = int((.15+g.random()*1.4)*R); q = t(.05); y = np.sin(2*np.pi*np.cumsum((250+700*g.random())*(1+q*8))/R)*np.exp(-q*50)*.35; y = y[:len(x)-i]; x[i:i+len(y)] += y
         return fade(x, .005, .4)
-    S = {'chime': chime(), 'under': under(), 'splash': splash(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
+    S = {'chime': chime(), 'under': under(), 'regin': regin(), 'regout': regout(), 'heart': heart(), 'splash': splash(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
     raw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'raw')
     if os.path.isdir(raw_dir): S.update(mixes(raw_dir))
     else: print('no tools/audio/raw: the sounds mixed from recordings stay as they are')

@@ -15,6 +15,15 @@ enum DFB_Stage
 	ESCAPE		// NBC suits and the way up
 }
 
+//! what the colonel's key can be turned for. One turn, one order.
+class DFB_Order
+{
+	static const int NONE = 0;
+	static const int RESERVE = 1;	// a line of power more
+	static const int LOCKDOWN = 2;	// half as many infected in the halls
+	static const int ARMS = 3;		// the arms locker
+}
+
 // Server-side heart of the mod: power, quest, tram, players.
 class DFB_Core
 {
@@ -42,7 +51,8 @@ class DFB_Core
 	protected ref map<ZombieBase, float> m_Corpses = new map<ZombieBase, float>;
 	protected ZombieBase m_Hulk;
 	protected ZombieBase m_Officer;
-	protected ref map<string, bool> m_Dressed = new map<string, bool>;
+	protected int m_HulkFor;		// players the Growth has health for
+	protected float m_HintTimer;
 	protected float m_Fast;
 	protected float m_Slow;
 	protected float m_ItemTimer;
@@ -57,7 +67,6 @@ class DFB_Core
 	protected int m_RideFrom = -1;
 	protected int m_RideTo = -1;
 	protected float m_RideTimer;
-	protected bool m_RideFlicker;
 
 	static DFB_Core Get()
 	{
@@ -219,6 +228,7 @@ class DFB_Core
 			TickBoss();
 			TickGarrison();
 			TickReset(sec);
+			TickHint(sec);
 		}
 
 		m_ItemTimer += sec;
@@ -421,7 +431,6 @@ class DFB_Core
 	void OnPlayerDied(PlayerBase player)
 	{
 		string uid = DFB_Util.Uid(player);
-		m_Dressed.Remove(uid);
 		// what the intro hands out ends with it
 		DFB_Intro intro = IntroOf(uid);
 		if (intro && intro.m_Player == player)
@@ -609,7 +618,11 @@ class DFB_Core
 			if (g == 1)
 				n++;
 		}
-		return Math.Min(n, DFB_Config.Get().maxPoweredRooms);
+		n = Math.Min(n, DFB_Config.Get().maxPoweredRooms);
+		// the garrison's batteries carry one more, but they do not turn a dead turbine
+		if (n > 0 && m_State.order == DFB_Order.RESERVE)
+			n++;
+		return n;
 	}
 
 	bool IsPowered(int room)
@@ -906,8 +919,10 @@ class DFB_Core
 			}
 			case DFB_StationKind.COMMAND:
 			{
-				if (stage > DFB_Stage.ORDERS)
+				if (stage > DFB_Stage.ORDERS && m_State.order == i + 1)
 					Set(st, DFB_StationState.BUSY, DFB_Glow.GREEN);
+				else if (stage > DFB_Stage.ORDERS)
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
 				else if (!IsPowered(DFB_Room.ARMORY))
 					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
 				else if (stage == DFB_Stage.ORDERS)
@@ -974,6 +989,7 @@ class DFB_Core
 	protected void SetStage(int stage)
 	{
 		m_State.stage = stage;
+		m_HintTimer = 0;
 		ApplyStage();
 		Save();
 		Announce(stage);
@@ -998,7 +1014,7 @@ class DFB_Core
 				break;
 			case DFB_Stage.ORDERS:
 				CueAll(DFB_Cue.ALARM);
-				TellAll("The card works, but the shaft is locked from the garrison's command post. The colonel wore the key round his neck. He is still walking his rounds in there.");
+				TellAll("The card works, but the shaft is locked from the garrison's command post. The colonel wears the key, and he is still walking his rounds. It turns once, for one of three orders. Choose well.");
 				break;
 			case DFB_Stage.DIVE:
 				CueAll(DFB_Cue.CHIME);
@@ -1046,6 +1062,97 @@ class DFB_Core
 		TellAll("The helicopter came through the roof. Three ruptures, gas, no power, and something hot in the wreck. Steel plates, a wrench, masks.");
 	}
 
+	// ------------------------------------------------------------------ guidance
+	//! nobody gets anywhere for a while: say again what comes next
+	protected void TickHint(float dt)
+	{
+		float after = DFB_Config.Get().hintMinutes * 60;
+		if (after <= 0 || m_Inside.Count() == 0 || m_State.escaped == 1)
+			return;
+		m_HintTimer += dt;
+		if (m_HintTimer < after)
+			return;
+		m_HintTimer = 0;
+		TellAll(NextStep());
+	}
+
+	protected string Lacking(int roomA, int roomB = -1)
+	{
+		string text = "";
+		if (!IsPowered(roomA))
+			text = DFB_Room.Name(roomA);
+		if (roomB >= 0 && !IsPowered(roomB))
+		{
+			if (text != "")
+				text += " and ";
+			text += DFB_Room.Name(roomB);
+		}
+		if (text != "")
+			text = " No power yet: " + text + ".";
+		return text;
+	}
+
+	//! "!quest": the next thing to do, and where
+	string NextStep()
+	{
+		string tail = "";
+		switch (m_State.stage)
+		{
+			case DFB_Stage.POWER:
+				if (DFB_QuestItem.Exists("DFB_TurbineRotor"))
+					return "NEXT: carry the rotor to the end of the walkway in the turbine hall and seat it.";
+				return "NEXT: build a rotor for the turbine. The shaft is in the workshop, the storage or the old mine. The blades are in the canteen, the chapel or the farm. Combine them.";
+			case DFB_Stage.OVERRIDE:
+				return "NEXT: give Security power on the touch screen in the power station, start the lockdown console in there and hold the room." + Lacking(DFB_Room.SECURITY);
+			case DFB_Stage.SAMPLE:
+				return "NEXT: find the empty vial in Medical, crouch at a dead infected and take a sample, then spin it in the centrifuge in Medical." + Lacking(DFB_Room.MEDICAL);
+			case DFB_Stage.SIGNAL:
+				return "NEXT: fit a radio tube into the radio in the map room. One lies in the school, in the shrine or in Security." + Lacking(DFB_Room.COMMON);
+			case DFB_Stage.ROOF:
+				return "NEXT: open the helipad roof with the switch on the pad. Then get out of the yellow circle." + Lacking(DFB_Room.COMMON, DFB_Room.SECURITY);
+			case DFB_Stage.BREACH:
+				return BreachStep();
+			case DFB_Stage.KEYCARD:
+				return "NEXT: combine the blank keycard from Security with the biomarker from Medical, and encode it at the machine in the workshop." + Lacking(DFB_Room.WORKSHOP);
+			case DFB_Stage.ORDERS:
+				tail = Lacking(DFB_Room.ARMORY);
+				if (DFB_QuestItem.Exists("DFB_CommandKey"))
+					return "NEXT: turn the colonel's key in the command post. ONE of three consoles: reserve power, lockdown or the arms locker." + tail;
+				return "NEXT: find the colonel. He walks the garrison between the turbine hall and the citadel. His key belongs in the command post." + tail;
+			case DFB_Stage.READER:
+				return "NEXT: use the encoded card at the lab door, up the ramp from the tram tunnel near the Citadel stop." + Lacking(DFB_Room.LAB, DFB_Room.SECURITY);
+			case DFB_Stage.DIVE:
+				return "NEXT: one of you takes a suit and a tank at the dive dock, walks through the flooded cave to Lab A and pulls the lever of the flood door. About 110 seconds the straight way, a tank lasts " + Math.Round(DFB_Config.Get().tankSeconds).ToString() + ".";
+			case DFB_Stage.PURGE:
+				return "NEXT: open the three purge valves in Lab A. Something comes out with every one." + Lacking(DFB_Room.LAB);
+			case DFB_Stage.BOSS:
+				if (DFB_QuestItem.Exists("DFB_FleshCore"))
+					return "NEXT: burn its core in the incinerator in Lab B." + Lacking(DFB_Room.LAB);
+				return "NEXT: kill what lives in Lab B, and take its core.";
+			case DFB_Stage.ESCAPE:
+				return "NEXT: use an NBC locker behind Lab B, it puts the suit on you. Then leave through the exit hatch.";
+		}
+		return "";
+	}
+
+	protected string BreachStep()
+	{
+		int plates = m_Disaster.Missing();
+		int bolts = -plates;
+		foreach (int p : m_State.patches)
+		{
+			if (p != DFB_Disaster.BOLTED)
+				bolts++;
+		}
+		if (plates > 0)
+			return "NEXT: close the ruptures on the helipad, in the tunnel and at the Works stop. " + plates.ToString() + " still need a steel plate. Those are in the turbine hall, the workshop and the storage. Then bolt each one with a wrench or a hammer.";
+		if (bolts > 0)
+			return "NEXT: " + bolts.ToString() + " steel plate(s) still have to be bolted down with a wrench or a hammer.";
+		if (m_State.canister == 0)
+			return "NEXT: carry the cracked canister from the wreck to the lead cask in the turbine hall. Take turns, it burns whoever holds it." + Lacking(DFB_Room.TURBINE);
+		return "NEXT: start the ventilation in the pump room, and keep the power on until the air is clean." + Lacking(DFB_Room.COMMON, DFB_Room.WORKSHOP);
+	}
+
 	protected bool VentReady()
 	{
 		return m_State.stage == DFB_Stage.BREACH && m_State.canister == 1 && m_Disaster.AllClosed();
@@ -1058,7 +1165,7 @@ class DFB_Core
 			StartMachine(st, DFB_Config.Get().ventSeconds);
 			CueAll(DFB_Cue.POWERUP);
 			TellAll("The fans are turning. Keep Commons and Workshop powered until the air is clean.");
-			m_Director.Surge(st.m_AreaIdx, 12);
+			m_Director.Surge(st.m_AreaIdx, 8);
 			return;
 		}
 		st.PlaySfx(DFB_Sfx.BUZZ);
@@ -1296,7 +1403,7 @@ class DFB_Core
 					return false;
 				}
 				st.PlaySfx(DFB_Sfx.OK);
-				TellAll("The shaft is released. The whole garrison heard the siren.");
+				GiveOrder(st);
 				SetStage(DFB_Stage.READER);
 				CueAll(DFB_Cue.HOWL);
 				m_Director.Surge(st.m_AreaIdx, 9);
@@ -1304,6 +1411,45 @@ class DFB_Core
 			}
 		}
 		return false;
+	}
+
+	//! the key turns once: what it was turned for stays until the quest starts over
+	protected void GiveOrder(DFB_Station st)
+	{
+		m_State.order = st.GetIndex() + 1;
+		switch (m_State.order)
+		{
+			case DFB_Order.RESERVE:
+				TellAll("The shaft is released, and the garrison's batteries are on the grid: one more room can have power. Everything in here heard the siren.");
+				PowerChanged();
+				break;
+			case DFB_Order.LOCKDOWN:
+				TellAll("The shaft is released, and the bulkheads come down: half as many infected will find their way into the halls. The ones in here heard the siren.");
+				break;
+			case DFB_Order.ARMS:
+				TellAll("The shaft is released, and the arms locker is open: a grenade launcher and grenades, on the floor in front of it. Everything in here heard the siren.");
+				Arms(st);
+				break;
+		}
+	}
+
+	protected void Arms(DFB_Station st)
+	{
+		array<PlayerBase> team = new array<PlayerBase>;
+		PlayersInside(team);
+		array<string> things = {"M79"};
+		int people = Math.Clamp(team.Count(), 1, 8);
+		for (int i = 0; i < people; i++)
+		{
+			things.Insert("Ammo_40mm_Explosive");
+			things.Insert("Ammo_40mm_Explosive");
+			things.Insert("M67Grenade");
+			things.Insert("M67Grenade");
+		}
+		if (people > 3)
+			things.Insert("M79");
+		foreach (string thing : things)
+			DFB_Util.SpawnItem(thing, st.OutputPosition() + Vector(Math.RandomFloat(-0.5, 0.5), 0.05, Math.RandomFloat(-0.4, 0.4)));
 	}
 
 	protected bool StartMachine(DFB_Station st, float seconds)
@@ -1411,6 +1557,9 @@ class DFB_Core
 			job.m_Pos = m_Bunker.FreePoint(LabArea(), 3);
 		job.m_Target = m_Director.NearestPlayer(job.m_Pos);
 		m_Hulk = m_Director.Spawn(job);
+		m_HulkFor = Math.Max(m_Director.Fighters(), 1);
+		if (m_Hulk)
+			m_Hulk.DfbSetPool(DFB_Config.Get().hulkHealth * m_Director.BossScale());
 		DFB_Door gate = DoorOfKind(DFB_PortalKind.CONTAINMENT);
 		if (gate)
 			gate.PlaySfx(DFB_Sfx.ROAR);
@@ -1419,6 +1568,13 @@ class DFB_Core
 	//! after a restart in the middle of the fight the boss has to come back
 	protected void TickBoss()
 	{
+		if (m_State.stage == DFB_Stage.BOSS && m_Hulk && m_Hulk.IsAlive() && m_Director.Fighters() > m_HulkFor)
+		{
+			// somebody joined the fight: it gets the share that belongs to them
+			int more = m_Director.Fighters() - m_HulkFor;
+			m_HulkFor += more;
+			m_Hulk.DfbAddPool(DFB_Config.Get().hulkHealth * DFB_Config.Get().bossPerPlayer * more);
+		}
 		if (m_State.stage != DFB_Stage.BOSS || m_Hulk || DFB_QuestItem.Exists("DFB_FleshCore"))
 			return;
 		DFB_Station burner = m_Bunker.Station(DFB_StationKind.INCINERATOR, 0);
@@ -1446,7 +1602,7 @@ class DFB_Core
 				job.m_Stay = true;
 				m_Officer = m_Director.Spawn(job);
 				if (m_Officer)
-					m_Officer.DfbSetPool(DFB_Config.Get().officerHealth);
+					m_Officer.DfbSetPool(DFB_Config.Get().officerHealth * m_Director.BossScale());
 			}
 		}
 		if (m_State.stage < DFB_Stage.DIVE)
@@ -1504,13 +1660,12 @@ class DFB_Core
 		Save();
 	}
 
-	//! a suit once, a tank whenever somebody stands here without one
+	//! dressed on the spot, and a tank whenever somebody stands here without one
 	protected void TakeDiveGear(DFB_Station st, PlayerBase player)
 	{
-		string uid = DFB_Util.Uid(player);
 		array<DFB_DiveTank> tanks = new array<DFB_DiveTank>;
 		DFB_Senses.Tanks(player, tanks);
-		bool suit = !DFB_Senses.WearsWetsuit(player) && !m_Dressed.Contains(uid);
+		bool suit = !DFB_Senses.WearsWetsuit(player);
 		if (!suit && tanks.Count() > 0)
 		{
 			st.PlaySfx(DFB_Sfx.BUZZ);
@@ -1520,14 +1675,11 @@ class DFB_Core
 		st.PlaySfx(DFB_Sfx.CLICK);
 		if (suit)
 		{
-			m_Dressed.Set(uid, true);
-			DFB_Util.SpawnItem("DFB_WetsuitTop", st.OutputPosition());
-			DFB_Util.SpawnItem("DFB_WetsuitPants", st.OutputPosition());
-			DFB_Util.SpawnItem("DFB_WetsuitGloves", st.OutputPosition());
+			DFB_Outfit.Change(player, DFB_Outfit.WETSUIT);
 		}
 		if (tanks.Count() == 0)
 			DFB_Util.SpawnItem("DFB_DiveTank", st.OutputPosition());
-		DFB_Util.Tell(player, "Wear jacket and trousers, and carry the tank on your shoulder or in your hands. Your light works under water, and so do their eyes.");
+		DFB_Util.Tell(player, "You are in the suit. What you wore lies on the floor, with everything in the pockets. The tank belongs on your shoulder or in your hands. Your light works under water, and so do their eyes.");
 	}
 
 	protected void FillTanks(DFB_Station st, PlayerBase player)
@@ -1647,23 +1799,23 @@ class DFB_Core
 
 	protected void TakeSuit(DFB_Station st, PlayerBase player)
 	{
-		string uid = DFB_Util.Uid(player);
-		if (m_State.suited.Find(uid) >= 0)
+		if (WearsSuit(player))
 		{
-			DFB_Util.Tell(player, "You already have your suit.");
+			DFB_Util.Tell(player, "You are wearing it. The exit hatch is on the other side of this room.");
 			st.PlaySfx(DFB_Sfx.BUZZ);
 			return;
 		}
-		m_State.suited.Insert(uid);
 		st.PlaySfx(DFB_Sfx.CLICK);
-		array<string> suit = {"NBCJacketGray", "NBCPantsGray", "NBCBootsGray", "NBCGlovesGray", "NBCHoodGray"};
-		foreach (string part : suit)
-			DFB_Util.GiveOrDrop(player, part);
-		ItemBase mask = DFB_Util.SpawnItem("GP5GasMask", st.OutputPosition());
-		if (mask)
-			mask.GetInventory().CreateAttachment("GasMask_Filter");
-		DFB_Util.SpawnItem("GasMask_Filter", st.OutputPosition());
-		Save();
+		DFB_Outfit.Change(player, DFB_Outfit.NBC);
+		DFB_Util.Tell(player, "You are in the suit, mask on. What you wore lies on the floor, with everything in the pockets.");
+		string uid = DFB_Util.Uid(player);
+		if (m_State.suited.Find(uid) < 0)
+		{
+			// a second filter, once
+			m_State.suited.Insert(uid);
+			DFB_Util.SpawnItem("GasMask_Filter", st.OutputPosition());
+			Save();
+		}
 	}
 
 	bool WearsMask(PlayerBase player)
@@ -1807,7 +1959,6 @@ class DFB_Core
 		if (m_Officer)
 			g_Game.ObjectDelete(m_Officer);
 		m_Officer = null;
-		m_Dressed.Clear();
 		foreach (DFB_Station st : m_Bunker.m_Stations)
 		{
 			st.m_Timer = 0;
@@ -1925,15 +2076,6 @@ class DFB_Core
 		}
 	}
 
-	protected void CarLamp(int car, int glow)
-	{
-		foreach (DFB_Lamp lamp : m_Bunker.m_Lamps)
-		{
-			if (lamp.m_AreaIdx == car)
-				lamp.SetGlow(glow);
-		}
-	}
-
 	// The cars never move: while the tunnel rushes past in the dark, everybody aboard changes places with the other car.
 	protected void TickRide(float dt)
 	{
@@ -1949,17 +2091,7 @@ class DFB_Core
 				brake.PlaySfx(DFB_Sfx.BRAKES);
 		}
 		if (m_RideTimer > 0)
-		{
-			if (Math.RandomFloat01() < 0.12)
-			{
-				m_RideFlicker = !m_RideFlicker;
-				int glow = DFB_Glow.LAMP;
-				if (m_RideFlicker)
-					glow = DFB_Glow.OFF;
-				CarLamp(m_RideFrom, glow);
-			}
 			return;
-		}
 
 		int from = m_RideFrom;
 		int to = m_RideTo;
@@ -2040,6 +2172,11 @@ class DFB_Core
 		if (text == "!intro")
 		{
 			AskIntro(player);
+			return;
+		}
+		if (text == "!quest" || text == "!hint")
+		{
+			DFB_Util.Tell(player, NextStep());
 			return;
 		}
 		if (text.IndexOf("!bunker") == 0)

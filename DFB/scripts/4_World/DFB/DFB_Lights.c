@@ -20,12 +20,11 @@ class DFB_BeaconLight extends PointLightBase
 	{
 		SetVisibleDuringDaylight(true);
 		SetRadiusTo(11);
-		SetBrightnessTo(6);
+		SetBrightnessTo(3.5);
 		SetAmbientColor(1.0, 0.06, 0.03);
 		SetDiffuseColor(1.0, 0.06, 0.03);
 		SetFlareVisible(false);
 		SetCastShadow(false);
-		SetBlinkingSpeed(1.1);
 	}
 }
 
@@ -55,8 +54,6 @@ class DFB_FireLight extends PointLightBase
 		SetDiffuseColor(1, 0.5, 0.18);
 		SetFlareVisible(false);
 		SetCastShadow(false);
-		SetFlickerAmplitude(0.45);
-		SetFlickerSpeed(1.1);
 		SetFadeOutTime(0.5);
 	}
 }

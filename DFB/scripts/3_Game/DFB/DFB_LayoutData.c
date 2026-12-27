@@ -330,6 +330,7 @@ class DFB_LayoutData
 		l.AddStation("DFB_Gridslot1", 44, 147, 0, 47, 0, DFB_StationKind.BREAKER, 12);
 		l.AddStation("DFB_Gridslot2", 44, 147, 0, 47, 0, DFB_StationKind.BREAKER, 13);
 		l.AddStation("DFB_Gridslot3", 44, 147, 0, 47, 0, DFB_StationKind.BREAKER, 14);
+		l.AddStation("DFB_Gridslot4", 44, 147, 0, 47, 0, DFB_StationKind.BREAKER, 15);
 		l.AddStation("DFB_Console", 53, 197, 2, 42.4, 0, DFB_StationKind.CONSOLE, 0);
 		l.AddStation("DFB_Centrifuge", 54, 222, 2, 41.9, 0, DFB_StationKind.CENTRIFUGE, 0);
 		l.AddStation("DFB_Encoder", 42, 112, 0, 42.6, 0, DFB_StationKind.ENCODER, 0);
@@ -350,7 +351,9 @@ class DFB_LayoutData
 		l.AddStation("DFB_Breach", 105, 104, 1.5, 122.8, 180, DFB_StationKind.BREACH, 0);
 		l.AddStation("DFB_Breach", 7, 119, -1.1, 85.8, 180, DFB_StationKind.BREACH, 1);
 		l.AddStation("DFB_Breach", 13, 134.6, 0, 70.2, 0, DFB_StationKind.BREACH, 2);
-		l.AddStation("DFB_Commander", 91, 144, 2, 33.3, 180, DFB_StationKind.COMMAND, 0);
+		l.AddStation("DFB_Commander", 91, 141.6, 2, 33.3, 180, DFB_StationKind.COMMAND, 0);
+		l.AddStation("DFB_Commander", 91, 144, 2, 33.3, 180, DFB_StationKind.COMMAND, 1);
+		l.AddStation("DFB_Commander", 91, 146.4, 2, 33.3, 180, DFB_StationKind.COMMAND, 2);
 		l.AddStation("DFB_Nvgcase", 92, 136.3, 2, 18, 90, DFB_StationKind.NVG, 0);
 		l.AddStation("DFB_Divelocker", 64, 190.3, -12, 118.6, 90, DFB_StationKind.DIVELOCKER, 0);
 		l.AddStation("DFB_Compressor", 64, 190.3, -12, 105, 90, DFB_StationKind.COMPRESSOR, 0);
@@ -403,13 +406,13 @@ class DFB_LayoutData
 		l.AddLamp(13, 139, 5.28, 76, false);
 		l.AddLamp(14, 201, 5.28, 76, false);
 		l.AddLamp(14, 219, 5.28, 76, false);
-		l.AddLamp(0, 41, 2.68, 81.3, false);
-		l.AddLamp(1, 131, 2.68, 81.3, false);
-		l.AddLamp(2, 211, 2.68, 81.3, false);
 	}
 
 	protected static void Main3(DFB_Layout l)
 	{
+		l.AddLamp(0, 41, 2.68, 81.3, false);
+		l.AddLamp(1, 131, 2.68, 81.3, false);
+		l.AddLamp(2, 211, 2.68, 81.3, false);
 		l.AddLamp(105, 102, 5.88, 106, false);
 		l.AddLamp(105, 122, 5.88, 106, false);
 		l.AddLamp(105, 102, 5.88, 120, false);
@@ -527,13 +530,13 @@ class DFB_LayoutData
 		l.AddLoot(27, 19.28, -2.83, 8.40);
 		l.AddLoot(27, 19.28, -2.83, 9.60);
 		l.AddLoot(27, 19.28, -2.20, 8.40);
-		l.AddLoot(27, 19.28, -2.20, 9.60);
-		l.AddLoot(27, 19.28, -1.55, 8.40);
-		l.AddLoot(27, 19.28, -1.55, 9.60);
 	}
 
 	protected static void Main4(DFB_Layout l)
 	{
+		l.AddLoot(27, 19.28, -2.20, 9.60);
+		l.AddLoot(27, 19.28, -1.55, 8.40);
+		l.AddLoot(27, 19.28, -1.55, 9.60);
 		l.AddLoot(27, 13.30, -2.36, 10.63);
 		l.AddLoot(28, 23.10, -2.40, 4.20);
 		l.AddLoot(28, 27.30, -2.40, 4.20);
@@ -651,13 +654,13 @@ class DFB_LayoutData
 		l.AddQuestSpot("DFB_IgnitionCoil", 117.28, 0.80, 48.00);
 		l.AddLoot(42, 117.28, 0.17, 47.40);
 		l.AddLoot(42, 117.28, 0.17, 48.60);
-		l.AddLoot(42, 117.28, 0.80, 47.40);
-		l.AddLoot(42, 117.28, 0.80, 48.60);
-		l.AddLoot(42, 117.28, 1.45, 47.40);
 	}
 
 	protected static void Main5(DFB_Layout l)
 	{
+		l.AddLoot(42, 117.28, 0.80, 47.40);
+		l.AddLoot(42, 117.28, 0.80, 48.60);
+		l.AddLoot(42, 117.28, 1.45, 47.40);
 		l.AddLoot(42, 117.28, 1.45, 48.60);
 		l.AddLoot(42, 103.40, 0.64, 52.20);
 		l.AddLoot(42, 110.00, 0.98, 48.70);
@@ -775,13 +778,13 @@ class DFB_LayoutData
 		l.AddLoot(55, 190.75, 2.36, 25.00);
 		l.AddLoot(55, 190.75, 2.36, 24.30);
 		l.AddLoot(55, 207.25, 2.36, 18.30);
-		l.AddLoot(55, 207.25, 2.36, 19.00);
-		l.AddLoot(55, 207.25, 2.36, 19.70);
-		l.AddLoot(55, 207.25, 2.36, 21.30);
 	}
 
 	protected static void Main6(DFB_Layout l)
 	{
+		l.AddLoot(55, 207.25, 2.36, 19.00);
+		l.AddLoot(55, 207.25, 2.36, 19.70);
+		l.AddLoot(55, 207.25, 2.36, 21.30);
 		l.AddLoot(55, 207.25, 2.36, 22.00);
 		l.AddLoot(55, 207.25, 2.36, 22.70);
 		l.AddLoot(55, 207.25, 2.36, 24.30);
@@ -899,13 +902,13 @@ class DFB_LayoutData
 		l.AddLoot(65, 210.40, -11.16, 103.10);
 		l.AddLoot(65, 211.65, -11.16, 103.10);
 		l.AddLoot(65, 220.70, -11.16, 107.60);
-		l.AddLoot(65, 220.70, -11.16, 106.35);
-		l.AddLoot(65, 213.40, -11.83, 119.12);
-		l.AddLoot(65, 214.60, -11.83, 119.12);
 	}
 
 	protected static void Main7(DFB_Layout l)
 	{
+		l.AddLoot(65, 220.70, -11.16, 106.35);
+		l.AddLoot(65, 213.40, -11.83, 119.12);
+		l.AddLoot(65, 214.60, -11.83, 119.12);
 		l.AddLoot(65, 213.40, -11.20, 119.12);
 		l.AddLoot(65, 214.60, -11.20, 119.12);
 		l.AddLoot(65, 213.40, -10.55, 119.12);
@@ -1023,13 +1026,13 @@ class DFB_LayoutData
 		l.AddLoot(56, 227.60, 2.17, 18.72);
 		l.AddLoot(56, 226.40, 2.80, 18.72);
 		l.AddLoot(56, 227.60, 2.80, 18.72);
-		l.AddLoot(56, 226.40, 3.45, 18.72);
-		l.AddLoot(56, 227.60, 3.45, 18.72);
-		l.AddLoot(56, 228.80, 2.64, 28.20);
 	}
 
 	protected static void Main8(DFB_Layout l)
 	{
+		l.AddLoot(56, 226.40, 3.45, 18.72);
+		l.AddLoot(56, 227.60, 3.45, 18.72);
+		l.AddLoot(56, 228.80, 2.64, 28.20);
 		l.AddLoot(56, 213.10, 2.60, 29.60);
 		l.AddLoot(56, 217.20, 2.64, 30.80);
 		l.AddLoot(54, 215.50, 2.60, 51.20);
@@ -1147,13 +1150,13 @@ class DFB_LayoutData
 		l.AddLoot(92, 151.25, 2.36, 13.70);
 		l.AddLoot(92, 151.25, 2.36, 15.30);
 		l.AddLoot(92, 151.25, 2.36, 16.00);
-		l.AddLoot(92, 151.25, 2.36, 16.70);
-		l.AddLoot(92, 151.25, 2.36, 18.30);
-		l.AddLoot(92, 151.25, 2.36, 19.00);
 	}
 
 	protected static void Main9(DFB_Layout l)
 	{
+		l.AddLoot(92, 151.25, 2.36, 16.70);
+		l.AddLoot(92, 151.25, 2.36, 18.30);
+		l.AddLoot(92, 151.25, 2.36, 19.00);
 		l.AddLoot(92, 151.25, 2.36, 19.70);
 		l.AddLoot(92, 138.00, 2.84, 12.30);
 		l.AddLoot(92, 138.00, 2.84, 11.65);
@@ -1355,7 +1358,7 @@ class DFB_LayoutData
 		n.Row("000000000e000000003f07e0fdf83f060000000000000000000000fffffffffffffffffe07ffffffc3ff9ffff81ffffce7000cffffff0007f0fffe0e0000000000000000");
 		n.Row("000000000e000000003f07e0fdf83f060000000000000000000000e7ffe7fffffffffffe00ffffffe7fffffffe1ffffce700000018000000001800000000000000000000");
 		n.Row("000000000e00000000020040fc1003060000000000000000000000e00007ffffe07ffffe00fffff067fffffffe7fffffe700000018000000001800000000000000000000");
-		n.Row("000000000e000000007ff3bcffff9cf60000000000000000000000e00007ffffe07ffffe00ffc3f067fffffffe7fffffffffffffffffffffffffffffffe0000000000000");
+		n.Row("000000000e000000007ff3bcffff9cf60000000000000000000000e00007ffffe07ffffe00f8001067fffffffe7fffffffffffffffffffffffffffffffe0000000000000");
 	}
 
 	protected static void Nav1(DFB_Nav n)

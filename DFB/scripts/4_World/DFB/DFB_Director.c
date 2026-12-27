@@ -9,6 +9,15 @@ class DFB_SpawnJob
 	bool m_Stay;
 	float m_MaxSpeed;		// 0 = as it comes
 	PlayerBase m_Target;
+	int m_Hole = -1;		// the rupture it comes through
+}
+
+//! the place of a dead one, taken until the clock runs out
+class DFB_Slot
+{
+	int m_Area;
+	int m_Hole;
+	float m_Until;
 }
 
 class DFB_Director
@@ -17,6 +26,7 @@ class DFB_Director
 	ref array<ref DFB_Brain> m_Brains = new array<ref DFB_Brain>;
 	ref array<ref DFB_SpawnJob> m_Queue = new array<ref DFB_SpawnJob>;
 	ref array<int> m_Count = new array<int>;			// living infected per area
+	protected ref array<ref DFB_Slot> m_Held = new array<ref DFB_Slot>;
 	protected ref array<float> m_LastActive = new array<float>;
 	protected ref array<float> m_RefillAt = new array<float>;
 	protected ref array<PlayerBase> m_Players = new array<PlayerBase>;
@@ -77,6 +87,78 @@ class DFB_Director
 		return 1 + DFB_Config.Get().crowdPerPlayer * Math.Max(count - 1, 0);
 	}
 
+	//! health of the big ones: every player after the first adds a share
+	float BossScale()
+	{
+		return 1 + DFB_Config.Get().bossPerPlayer * Math.Max(Fighters() - 1, 0);
+	}
+
+	int Fighters()
+	{
+		int count = 0;
+		foreach (PlayerBase p : m_Players)
+		{
+			if (p && !p.m_DfbGhost)
+				count++;
+		}
+		return count;
+	}
+
+	//! the colonel's lockdown: half of the halls stay shut
+	protected float Calm()
+	{
+		if (DFB_Core.Get() && DFB_Core.Get().m_State.order == DFB_Order.LOCKDOWN)
+			return 0.5;
+		return 1;
+	}
+
+	//! places still taken by the dead
+	int HeldSlots()
+	{
+		return m_Held.Count();
+	}
+
+	protected void Hold(DFB_Brain b)
+	{
+		DFB_Config cfg = DFB_Config.Get();
+		DFB_Slot slot = new DFB_Slot();
+		slot.m_Area = b.m_BornArea;
+		slot.m_Hole = b.m_Hole;
+		slot.m_Until = g_Game.GetTickTime() + Math.RandomFloat(cfg.slotSecondsMin, Math.Max(cfg.slotSecondsMax, cfg.slotSecondsMin + 1));
+		m_Held.Insert(slot);
+	}
+
+	//! how many more may come at all
+	int FreeSlots()
+	{
+		return Math.Max(MostZombies() - Living() - m_Held.Count(), 0);
+	}
+
+	//! how many more may come through one rupture
+	int FreeAtHole(int hole, bool plated)
+	{
+		float slots = DFB_Config.Get().breachSlots * CrowdScale();
+		if (plated)
+			slots = slots / 3;
+		int free = Math.Ceil(slots);
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (b && b.m_Hole == hole)
+				free--;
+		}
+		foreach (DFB_SpawnJob job : m_Queue)
+		{
+			if (job.m_Hole == hole)
+				free--;
+		}
+		foreach (DFB_Slot slot : m_Held)
+		{
+			if (slot.m_Hole == hole)
+				free--;
+		}
+		return Math.Clamp(free, 0, FreeSlots());
+	}
+
 	//! `n` of them, for this many players. The part behind the point is a chance, so that small groups come out right on average too
 	int Scaled(int n)
 	{
@@ -98,6 +180,7 @@ class DFB_Director
 	void Clear()
 	{
 		m_Queue.Clear();
+		m_Held.Clear();
 		foreach (DFB_Brain b : m_Brains)
 		{
 			if (b && b.m_Z)
@@ -129,6 +212,9 @@ class DFB_Director
 		z.SetOrientation(Vector(Math.RandomFloat(0, 360), 0, 0));
 		DFB_Brain brain = new DFB_Brain(z, m_Inst);
 		brain.m_Fixed = job.m_Fixed;
+		brain.m_Hole = job.m_Hole;
+		if (DFB_Brute.Cast(z))
+			z.DfbSetPool(DFB_Config.Get().bruteHealth * BossScale());
 		if (IsOpening() && Math.RandomFloat01() < 0.6)
 			brain.m_MaxSpeed = 2;
 		if (job.m_MaxSpeed > 0)
@@ -210,7 +296,7 @@ class DFB_Director
 		}
 		if (wild.Count() > 0)
 			from = wild;
-		count = Scaled(count);
+		count = Math.Min(Scaled(count), FreeSlots());
 		for (i = 0; i < count; i++)
 		{
 			int src = from.GetRandomElement();
@@ -451,6 +537,13 @@ class DFB_Director
 			}
 		}
 
+		float clock = g_Game.GetTickTime();
+		for (i = m_Held.Count() - 1; i >= 0; i--)
+		{
+			if (clock >= m_Held.Get(i).m_Until)
+				m_Held.Remove(i);
+		}
+
 		array<int> bled = new array<int>;
 		for (i = 0; i < m_Count.Count(); i++)
 			m_Count.Set(i, 0);
@@ -467,6 +560,8 @@ class DFB_Director
 				// where it fell, and the room it was lured out of
 				bled.Insert(b.m_Area);
 				bled.Insert(b.m_BornArea);
+				if (m_Crowd)
+					Hold(b);
 				DFB_Core.Get().OnZombieDead(b.m_Z, m_Inst);
 				b.m_Z.m_DfbBrain = null;
 				m_Brains.Remove(i);
@@ -542,7 +637,7 @@ class DFB_Director
 		float refill = cfg.crowdRefillSeconds;
 		float forget = 300;
 		int cap = MostZombies();
-		float scale = CrowdScale();
+		float scale = CrowdScale() * Calm();
 		bool opening = IsOpening();
 		array<string> types = cfg.hallZombies;
 		if (opening)
@@ -555,7 +650,15 @@ class DFB_Director
 			cap = Math.Min(cap, 18 + 8 * m_Players.Count());
 		}
 
-		int total = Living();
+		int total = Living() + m_Held.Count();
+		array<int> taken = new array<int>;
+		for (i = 0; i < m_Count.Count(); i++)
+			taken.Insert(0);
+		foreach (DFB_Slot slot : m_Held)
+		{
+			if (slot.m_Area >= 0 && slot.m_Hole < 0)
+				taken.Set(slot.m_Area, taken.Get(slot.m_Area) + 1);
+		}
 		array<int> order = new array<int>;
 		for (i = 0; i < m_Count.Count(); i++)
 			order.Insert(i);
@@ -583,13 +686,15 @@ class DFB_Director
 			float share = area * 0.618;
 			share -= Math.Floor(share);
 			want = Math.Floor(want * scale + share);
+			if (want <= 0)
+				continue;
 
 			// first visit after a while: fill it at once. Otherwise one at a time.
 			bool fresh = now - m_LastActive.Get(area) > forget;
 			m_LastActive.Set(area, now);
 			if (m_Inst.IsPeaceful(area))
 				continue;
-			int missing = want - m_Count.Get(area);
+			int missing = want - m_Count.Get(area) - taken.Get(area);
 			if (missing <= 0)
 			{
 				// the clock starts when somebody goes missing, not when the last one came
@@ -649,7 +754,7 @@ class DFB_Director
 		DFB_GeneratorBase target = running.GetRandomElement();
 		vector goal = StandingSpot(target);
 		int sent = 0;
-		int size = Scaled(DFB_Config.Get().generatorRaidSize);
+		int size = Math.Ceil(Scaled(DFB_Config.Get().generatorRaidSize) * Calm());
 		for (int pass = 0; pass < 2; pass++)
 		{
 			float range = 60;

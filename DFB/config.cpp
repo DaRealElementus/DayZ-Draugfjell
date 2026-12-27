@@ -1181,6 +1181,15 @@ class CfgVehicles
 		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
 		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
 	};
+	class DFB_Gridslot4: DFB_Struct
+	{
+		scope = 1;
+		displayName = "Grid control";
+		model = "\DFB\models\dfb_gridslot4.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_board_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_board.rvmat"};
+	};
 	class DFB_Console: DFB_Struct
 	{
 		scope = 1;
@@ -1608,6 +1617,11 @@ class CfgVehicles
 		weight = 5000;
 		absorbency = 0;
 		rotationFlags = 17;
+	};
+	class DFB_Silt: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_silt.p3d";
 	};
 	class DFB_BoneSkull: HouseNoDestruct
 	{
@@ -2154,6 +2168,27 @@ class CfgSoundShaders
 		frequency = 1;
 		range = 200;
 	};
+	class DFB_CueRegin_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_regin", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueRegout_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_regout", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueHeart_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_heart", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
 };
 class CfgSoundSets
 {
@@ -2498,5 +2533,32 @@ class CfgSoundSets
 		spatial = 1;
 		doppler = 0;
 		loop = 1;
+	};
+	class DFB_CueRegin_SoundSet
+	{
+		soundShaders[] = {"DFB_CueRegin_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueRegout_SoundSet
+	{
+		soundShaders[] = {"DFB_CueRegout_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueHeart_SoundSet
+	{
+		soundShaders[] = {"DFB_CueHeart_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
 	};
 };

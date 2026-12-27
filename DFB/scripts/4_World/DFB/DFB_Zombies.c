@@ -38,6 +38,7 @@ class DFB_Brain
 	float m_Pause;
 	float m_Lane;
 	float m_MaxSpeed = 3;
+	int m_Hole = -1;		// the rupture it came through
 	bool m_Called;			// on its way to a gunshot
 	float m_DeafUntil;		// just appeared: has not heard the fight it appeared in
 	bool m_Fixed;			// intro horde: never gives up, never wanders
@@ -578,6 +579,12 @@ modded class ZombieBase
 	protected float m_DfbLastHit = -10;
 	protected EntityAI m_DfbPrey;	// the swing that plays is meant for this one
 	protected float m_DfbSwung;
+
+	void DfbAddPool(float health)
+	{
+		if (m_DfbPool > 0)
+			m_DfbPool += health;
+	}
 
 	void DfbSetPool(float health)
 	{

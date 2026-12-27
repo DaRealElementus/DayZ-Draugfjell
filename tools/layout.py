@@ -128,7 +128,7 @@ WINDOWS = []
 STATIONS = [
     ('turbine', 'turbine', 121, 24, 0, 'GENERATOR', 0), ('generator', 'workshop', 104.6, 44.4, 0, 'GENERATOR', 1), ('generator', 'storage', 123.4, 61, 270, 'GENERATOR', 2),
     *[('zone%d' % r, 'power', 147, 47, 0, 'BREAKER', r) for r in (BAR, ARM, WRK, MED, TUR, SEC, STO, LAB, PWR, TRAM, COM)],      # the rooms on the touch screen, see BOARD
-    *[('gridslot%d' % (i+1), 'power', 147, 47, 0, 'BREAKER', 12+i) for i in range(3)],      # its three line lamps
+    *[('gridslot%d' % (i+1), 'power', 147, 47, 0, 'BREAKER', 12+i) for i in range(4)],      # its line lamps, the fourth for the garrison's batteries
     ('console', 'security', 197, 42.4, 0, 'CONSOLE', 0), ('centrifuge', 'medical', 222, 41.9, 0, 'CENTRIFUGE', 0), ('encoder', 'workshop', 112, 42.6, 0, 'ENCODER', 0),
     ('reader', 'r4', 184.3, 92.2, 270, 'READER', 0),
     ('valve', 'laba', 202.2, 105, 90, 'VALVE', 0), ('valve', 'laba', 202.2, 119, 90, 'VALVE', 1), ('valve', 'laba', 216, 122.8, 180, 'VALVE', 2),
@@ -137,7 +137,8 @@ STATIONS = [
     ('radioset', 'maproom', 221, 16.3, 0, 'RADIO', 0), ('roofswitch', 'pad', 98.2, 108, 90, 'ROOF', 0), ('vent', 'pumps', 135.8, 47.6, 270, 'VENT', 0), ('cask', 'turbine', 130.4, 17, 0, 'CASK', 0),
     ('maskbox', 'pad', 98.2, 105, 90, 'MASKS', 0), ('maskbox', 'p2', 126.4, 70.2, 0, 'MASKS', 1),
     ('breach', 'pad', 104, 122.8, 180, 'BREACH', 0), ('breach', 's2', 119, 85.8, 180, 'BREACH', 1), ('breach', 'p2', 134.6, 70.2, 0, 'BREACH', 2),
-    ('commander', 'opsroom', 144, 33.3, 180, 'COMMAND', 0), ('nvgcase', 'ordnance', 136.3, 18, 90, 'NVG', 0), ('divelocker', 'dock', 190.3, 118.6, 90, 'DIVELOCKER', 0), ('compressor', 'dock', 190.3, 105, 90, 'COMPRESSOR', 0), ('floodlever', 'laba', 202.25, 114.4, 90, 'FLOODGATE', 0),
+    *[('commander', 'opsroom', 141.6+2.4*i, 33.3, 180, 'COMMAND', i) for i in range(3)],      # the colonel's key fits all three, once: see DFB_Order
+    ('nvgcase', 'ordnance', 136.3, 18, 90, 'NVG', 0), ('divelocker', 'dock', 190.3, 118.6, 90, 'DIVELOCKER', 0), ('compressor', 'dock', 190.3, 105, 90, 'COMPRESSOR', 0), ('floodlever', 'laba', 202.25, 114.4, 90, 'FLOODGATE', 0),
     # two destination panels in every tram car; index = station it goes to
     *[('trampanel', 'car%d' % (i+1), CARS['car%d' % (i+1)]+dx, 82.3, 180, 'TRAM', (i+k) % 3) for i in range(3) for k, dx in ((1, -1.2), (2, 1.2))],
 ]
@@ -195,7 +196,7 @@ put('pad', ('helipad', 112, 113, 0), ('watertank', 124.6, 111, 270), ('watertank
 put('guard', ('sandbags', 181.4, 30.4, 90), ('sandbags', 181.4, 35.2, 60), ('table', 173, 34.8, 180), ('lockers', 170.8, 31, 90), ('crate', 171, 27, 80), ('barrel', 183.2, 26, 0), ('barrel', 183.2, 26.9, 0), ('ammostack', 176, 35.2, 180), ('stool', 173.4, 33.4, 20), ('sandbags', 175.4, 29.4, 90))
 row('quarters', 'bunk', (156.4, 159.4), (25.9,), 0); row('quarters', 'bunk', (166.4, 169-.6), (25.9,), 0); row('quarters', 'bunk', (156.6, 159.6, 162.6, 165.6, 168.4), (34.6,), 180)
 put('quarters', ('table', 160, 30.2, 0), ('stool', 159, 31.3, 0), ('stool', 161.2, 29.2, 180), ('lockers', 152.7, 28, 90), ('lockers', 152.7, 30.4, 90), ('crate', 169, 30.6, 270), ('stove', 165, 30.2, 0))
-put('opsroom', ('maptable', 144, 29.4, 0), ('radio', 138.6, 25.6, 0), ('shelf', 136.7, 29, 90), ('shelf', 151.3, 27, 270), ('lockers', 151.3, 30.6, 270), ('blackboard', 139.6, 33.2, 180), ('table', 149.4, 32.6, 180), ('stool', 141.4, 30.2, 30), ('stool', 146.6, 28.4, 200), ('crate', 137.2, 32.4, 100))
+put('opsroom', ('maptable', 144, 29.4, 0), ('radio', 138.6, 25.6, 0), ('shelf', 136.7, 29, 90), ('shelf', 151.3, 27, 270), ('lockers', 151.3, 30.6, 270), ('table', 149.4, 32.6, 180), ('stool', 141.4, 30.2, 30), ('stool', 146.6, 28.4, 200), ('crate', 137.2, 32.4, 100))
 row('ordnance', 'gunrack', (151.3,), (13, 16, 19), 270); put('ordnance', ('ammostack', 138, 12, 90), ('ammostack', 137, 14.6, 90), ('ammostack', 143.4, 15.4, 0), ('ammostack', 146, 15.4, 0), ('shelf', 144.6, 11.3, 0), ('shelf', 147.4, 11.3, 0), ('crate', 142, 21, 10), ('crate', 150.6, 21, 200), ('table', 144.6, 18.6, 0), ('barrel', 137, 21.2, 0), ('barrel', 138, 21.3, 0))
 put('killhouse', *[('screen', x, z, y) for x, z, y in ((155, 19.6, 90), (155, 17.4, 90), (156.2, 16.2, 0), (160, 19, 0), (161.2, 20.4, 90), (162, 14.4, 90), (162, 12.2, 90), (164, 17.6, 0), (166, 17.6, 0), (166.9, 15.2, 90), (158.4, 13.4, 0))], ('target', 153.6, 12, 45), ('target', 160.6, 11.6, 0), ('target', 170.8, 20.8, 215), ('target', 164.6, 20.8, 180), ('sandbags', 169.6, 13.6, 0), ('barrel', 159.4, 16.4, 0), ('crate', 153.2, 14.8, 90), ('shelf', 171.3, 17, 270))
 put('brig', ('cage', 174.4, 13.4, 0), ('cage', 181.4, 13.4, 0), ('cage', 174.4, 18.4, 0), ('bed', 183, 19, 0), ('table', 178, 12, 0), ('lockers', 178, 11.1, 0), ('sandbags', 181.6, 16.9, 0))
@@ -237,7 +238,7 @@ INTRO_BEACONS = [('i_walk', 20, 2), ('i_walk', 38, 2), ('i_run', 25, 8), ('i_run
 INTRO_PROPS = [('bunk', 'i_ready', 1.4, 3.8, 0), ('gunrack', 'i_ready', 5, 5.5, 180), ('crate', 'i_ready', 8.4, 5, 200), ('lockers', 'i_ready', 2, .6, 0), ('crate', 'i_check', 50.6, 9.6, 220), ('table', 'i_check', 47, 1.1, 0), ('sandbags', 'i_check', 45, 7, 270), ('barrel', 'i_check', 51.2, 5, 0)]
 # the touch screen in the power station: width, height, height above the floor, metres of screen per metre of bunker, and where the map starts on it
 BOARD = (3.5, 1.75, .62, .0123, .14)
-SLOTS = (2.88, 3.02, 3.16)      # left edges of the line lamps
+SLOTS = (2.88, 3.02, 3.16, 3.30)      # left edges of the line lamps
 def on_board(x, z):
     """map -> screen, from the lower left corner as the viewer sees it"""
     return BOARD[0]/2+(x-126)*BOARD[3], BOARD[4]+(z-3)*BOARD[3]

@@ -1,6 +1,6 @@
 """Bodies of the three mutants, in loose pieces that DFB_Mutants.c hangs on the bones of a hidden infected (or, for the
 crawler, moves along the walls). Every piece starts at the bone it belongs to: +Y runs along the bone, +Z is the front."""
-import math
+import math, random
 from p3d import Model
 from kit import box, cyl, tube, tx
 
@@ -108,7 +108,18 @@ def crawler_limb(m):        # shoulder at the origin, reaches out along +X
     for a in (-.8, -.25, .3, .85): shrink(m, [(.55, -.21, 0), (.55+.06*math.cos(a), -.255, .07*math.sin(a)), (.55+.1*math.cos(a), -.295, .115*math.sin(a))], .011, .003, 'bone', 6)
 
 
-PIECES = {'BoneSkull': skull, 'BoneRibs': ribs, 'BonePelvis': pelvis, 'BoneHand': hand, 'BoneFoot': foot,
+def silt(m):       # what hangs in the cave water: a cloud that repeats every 4 m, and every 2 m in height, so DFB_Under.c can move it along unseen
+    R = random.Random(8); tile = [(R.uniform(0, 4), R.uniform(0, 2), R.uniform(0, 4), R.uniform(.0025, .006)) for _ in range(20)]
+    def mote(x, y, z, r):
+        for a, n in (((r, 0), (0, 0, 1)), ((r, 0), (0, 0, -1)), ((0, r), (1, 0, 0)), ((0, r), (-1, 0, 0))):
+            dx, dz = a; m.v.face([(x-dx, y-r, z-dz), (x+dx, y-r, z+dz), (x+dx, y+r, z+dz), (x-dx, y+r, z-dz)], n, *tx('bone'), [(0, 0), (.1, 0), (.1, .1), (0, .1)])
+    mote(0, -6, 0, .003)        # first: the small block every model needs sits here, under the floor
+    for i in range(-6, 6, 4):
+        for k in range(-6, 6, 4):
+            for j in (-3, -1, 1): [mote(i+x, j+y, k+z, r) for x, y, z, r in tile]
+
+
+PIECES = {'Silt': silt, 'BoneSkull': skull, 'BoneRibs': ribs, 'BonePelvis': pelvis, 'BoneHand': hand, 'BoneFoot': foot,
           'BoneArm': lambda m: long_bone(m, .28, .0125, .021, .019), 'BoneThigh': lambda m: long_bone(m, .42, .0165, .026, .026),
           'BoneFore': lambda m: (tube(m, [(-.012, 0, 0), (-.018, .13, 0), (-.012, .26, 0)], .009, 'bone', 7), tube(m, [(.012, .01, 0), (.022, .13, 0), (.012, .26, 0)], .0085, 'bone', 7), ball(m, (0, 0, 0), (.022, .016, .016), 'bone'), ball(m, (0, .26, 0), (.02, .012, .012), 'bone')),
           'BoneShin': lambda m: (tube(m, [(-.006, 0, 0), (-.008, .2, .008), (-.004, .42, 0)], .0145, 'bone', 8), tube(m, [(.026, .02, -.012), (.03, .2, -.014), (.022, .42, -.004)], .0068, 'bone', 6), ball(m, (0, 0, 0), (.032, .02, .024), 'bone'), ball(m, (0, .42, 0), (.027, .016, .02), 'bone'), ball(m, (0, .0, .034), (.018, .021, .01), 'bone')),

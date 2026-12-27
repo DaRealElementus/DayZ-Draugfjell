@@ -690,6 +690,7 @@ class DFB_Zone11 extends DFB_Breaker {}
 class DFB_Gridslot1 extends DFB_Breaker {}
 class DFB_Gridslot2 extends DFB_Breaker {}
 class DFB_Gridslot3 extends DFB_Breaker {}
+class DFB_Gridslot4 extends DFB_Breaker {}
 
 class DFB_Console extends DFB_Station
 {
@@ -1088,7 +1089,14 @@ class DFB_Commander extends DFB_Station
 	override string InsertText(PlayerBase player, ItemBase item)
 	{
 		if (item.GetType() == "DFB_CommandKey")
-			return "Turn the colonel's key";
+		{
+			switch (m_Index + 1)
+			{
+				case 1: return "Turn the key for RESERVE POWER: one more room";
+				case 2: return "Turn the key for LOCKDOWN: half the infected";
+				case 3: return "Turn the key for the ARMS LOCKER: launcher and grenades";
+			}
+		}
 		return "";
 	}
 }

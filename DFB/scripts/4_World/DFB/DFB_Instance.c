@@ -54,19 +54,30 @@ class DFB_Util
 	//! server: one box gives one carried magazine a quick start, the emptiest. The magazine inside a gun is left alone
 	static void StartMagazine(PlayerBase player, Magazine pile)
 	{
-		if (!player || !pile || !player.IsAlive() || pile.GetHierarchyRootPlayer() != player)
+		if (!player || !pile || !player.IsAlive())
 			return;
+		if (pile.GetHierarchyRootPlayer() != player)
+		{
+			Print("[DFB] magazine: the opened ammo is not on the player");
+			return;
+		}
 		array<EntityAI> items = new array<EntityAI>;
 		player.GetInventory().EnumerateInventory(InventoryTraversalType.LEVELORDER, items);
 		Magazine best = null;
 		int most = 0;
+		bool inGun = false;
+		bool loose = false;
 		foreach (EntityAI item : items)
 		{
 			Magazine mag = Magazine.Cast(item);
 			if (!mag || mag == pile || mag.IsAmmoPile() || mag.IsRuined() || !mag.IsCompatiableAmmo(pile))
 				continue;
 			if (Weapon_Base.Cast(mag.GetHierarchyParent()))
+			{
+				inGun = true;
 				continue;
+			}
+			loose = true;
 			int room = QuickFill(mag) - mag.GetAmmoCount();
 			if (room > most)
 			{
@@ -75,7 +86,14 @@ class DFB_Util
 			}
 		}
 		if (!best)
+		{
+			if (loose)
+				Tell(player, "Your loose magazines already hold a quarter or more.");
+			else if (inGun)
+				Tell(player, "The magazine is in the gun. Take it out before you open a box, and the first rounds go straight in.");
 			return;
+		}
+		int before = best.GetAmmoCount();
 		// one round always stays, an empty pile would be a thing of its own
 		int left = Math.Min(most, pile.GetAmmoCount() - 1);
 		for (int i = 0; i < left; i++)
@@ -90,8 +108,19 @@ class DFB_Util
 				break;
 			}
 		}
+		int went = best.GetAmmoCount() - before;
+		if (went <= 0 && left > 0)
+		{
+			// round by round did not take: set both counts, the way the game fills a new one
+			best.ServerSetAmmoCount(before + left);
+			pile.ServerSetAmmoCount(Math.Max(pile.GetAmmoCount() - left, 1));
+			went = best.GetAmmoCount() - before;
+		}
 		best.SetSynchDirty();
 		pile.SetSynchDirty();
+		Print("[DFB] magazine: " + went.ToString() + " of " + left.ToString() + " into " + best.GetType());
+		if (went > 0)
+			Tell(player, went.ToString() + " rounds went straight into a magazine.");
 	}
 
 	static ItemBase SpawnItem(string type, vector pos, bool loot = false)
@@ -105,7 +134,7 @@ class DFB_Util
 	static void Tell(PlayerBase player, string text)
 	{
 		if (player && player.GetIdentity())
-			NotificationSystem.SendNotificationToPlayerIdentityExtended(player.GetIdentity(), 6, "DRAUGFJELL", text, "set:ccgui_enforce image:Icon40Move");
+			NotificationSystem.SendNotificationToPlayerIdentityExtended(player.GetIdentity(), Math.Clamp(text.Length() / 14, 6, 16), "DRAUGFJELL", text, "set:ccgui_enforce image:Icon40Move");
 	}
 
 	static void LightOn(EntityAI lamp)

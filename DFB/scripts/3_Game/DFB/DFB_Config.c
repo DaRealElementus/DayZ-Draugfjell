@@ -32,7 +32,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 5;
+	int version = 6;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -61,10 +61,15 @@ class DFB_Config
 	int maxBunkerZombies = 60;		// before crowdPerPlayer
 	float crowdPerPlayer = 0.2;		// every living player in the bunker after the first adds this share: 1 player 100%, 2 players 120%. 0 = always 100%
 	int maxBunkerZombiesEver = 120;	// server load: never more than this, however many players
+	// a dead infected keeps its place in the crowd taken for this long, so killing them buys time
+	float slotSecondsMin = 60;
+	float slotSecondsMax = 120;
+	int breachSlots = 4;			// how many one open rupture can have in the bunker at a time, before crowdPerPlayer. A plated one: a third
 	float detectRange = 13;
 	float gunshotRange = 35;
 	float suppressedRange = 16;
-	float hulkHealth = 12000;		// the Growth
+	float hulkHealth = 12000;		// the Growth, for one player
+	float bossPerPlayer = 0.75;		// the Growth, the Hulk and the colonel get this share of their health on top for every player after the first
 	float protoHealth = 260;
 	int protoPerValve = 4;
 	// after the first power is on, this share of the crowd is something worse. 0 = none of them
@@ -105,7 +110,8 @@ class DFB_Config
 	float centrifugeSeconds = 45;
 	float encoderSeconds = 30;
 	float ventSeconds = 40;
-	float breachWaveSeconds = 11;		// a rupture lets in three infected this often, one when it is only plated
+	float hintMinutes = 8;				// this long without progress, and everybody is told again what comes next. 0 = never
+	float breachWaveSeconds = 11;		// a rupture with free slots lets in two infected this often
 	float radiationPerSecond = 1.3;		// next to the canister; harm starts at 100, about 77 s. The walk to the cask is 156 m, 47 s at a jog
 	float gasDamagePerSecond = 1.2;		// in the bunker after the crash, without a mask
 	float resetMinutesAfterEscape = 45;
@@ -266,7 +272,28 @@ class DFB_Config
 				s_Instance.hulkHealth = 12000;
 			if (s_Instance.bruteHealth == 1100)
 				s_Instance.bruteHealth = 4000;
-			s_Instance.version = 5;
+		}
+		if (s_Instance.version < 6)
+		{
+			// these came in after the first files were written: a zero here was never anybody's choice
+			if (s_Instance.boxFillsMagazineTo <= 0)
+				s_Instance.boxFillsMagazineTo = 0.25;
+			if (s_Instance.crowdPerPlayer <= 0)
+				s_Instance.crowdPerPlayer = 0.2;
+			if (s_Instance.maxBunkerZombiesEver <= 0)
+				s_Instance.maxBunkerZombiesEver = 120;
+			if (s_Instance.slotSecondsMax <= 0)
+			{
+				s_Instance.slotSecondsMin = 60;
+				s_Instance.slotSecondsMax = 120;
+			}
+			if (s_Instance.breachSlots <= 0)
+				s_Instance.breachSlots = 4;
+			if (s_Instance.bossPerPlayer <= 0)
+				s_Instance.bossPerPlayer = 0.75;
+			if (s_Instance.hintMinutes <= 0)
+				s_Instance.hintMinutes = 8;
+			s_Instance.version = 6;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);
@@ -312,6 +339,7 @@ class DFB_StateData
 	ref array<string> masked;
 	int canister;				// 1 = sealed in the cask
 	ref array<string> suited;
+	int order;					// what the colonel's key was turned for: 1 reserve line, 2 lockdown, 3 arms locker
 	ref array<string> goggled;	// who has taken night vision goggles
 	int escaped;
 	float resetTimer;

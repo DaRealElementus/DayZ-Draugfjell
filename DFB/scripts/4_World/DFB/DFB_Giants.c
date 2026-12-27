@@ -961,7 +961,7 @@ class DFB_Hulk extends DFB_Giant
 		if (!m_Heat)
 			return;
 		m_Heat.SetPosition(m_ChestAt + m_ChestUp * 0.7 + m_Fr * 0.9);
-		m_Heat.SetBrightnessTo(2.2 * force * Math.RandomFloat(0.75, 1));
+		m_Heat.SetBrightnessTo(2.2 * force);
 		if (m_RoarFor > 0)
 			return;
 		m_Heat.Destroy();

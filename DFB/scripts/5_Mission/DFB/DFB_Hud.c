@@ -11,8 +11,7 @@ modded class MissionGameplay
 	protected bool m_DfbTried;
 	protected bool m_DfbKey;
 	protected float m_DfbKeyTimer;
-	protected bool m_DfbUnder;
-	protected EffectSound m_DfbLoop;
+	protected ref DFB_Under m_DfbWater;
 
 	override void OnUpdate(float timeslice)
 	{
@@ -26,7 +25,7 @@ modded class MissionGameplay
 		}
 		else
 			DfbKey(player, timeslice);
-		DfbUnderwater(player);
+		DfbUnderwater(player, timeslice);
 		DfbDraw();
 	}
 
@@ -44,34 +43,24 @@ modded class MissionGameplay
 		g_Game.RPCSingleParam(player, DFB_Const.RPC_BREATH, new Param1<bool>(down), true);
 	}
 
-	protected void DfbUnderwater(PlayerBase player)
+	protected void DfbUnderwater(PlayerBase player, float timeslice)
 	{
-		bool under = (DFB_Body.s_Flags & DFB_Body.DEEP) != 0;
-		if (under == m_DfbUnder)
-			return;
-		m_DfbUnder = under;
-		PPERequesterBase view = PPERequesterBank.GetRequester(PPERequesterBank.REQ_DFBWATER);
-		if (under)
-		{
-			if (view)
-				view.Start();
-			if (player)
-			{
-				EffectSound splash = SEffectManager.PlaySoundOnObject("DFB_CueSplash_SoundSet", player);
-				if (splash)
-					splash.SetAutodestroy(true);
-				m_DfbLoop = SEffectManager.PlaySoundOnObject("DFB_CueUnder_SoundSet", player, 0.5, 0.5, true);
-			}
-			return;
-		}
-		if (view)
-			view.Stop();
-		if (m_DfbLoop)
-		{
-			m_DfbLoop.SetAutodestroy(true);
-			m_DfbLoop.SoundStop();
-			m_DfbLoop = null;
-		}
+		if (!m_DfbWater)
+			m_DfbWater = new DFB_Under();
+		bool under = player && player.IsAlive() && (DFB_Body.s_Flags & DFB_Body.DEEP) != 0;
+		if (under && !m_DfbWater.IsOn())
+			m_DfbWater.Start(player);
+		else if (!under && m_DfbWater.IsOn())
+			m_DfbWater.Stop(player);
+		m_DfbWater.Update(player, timeslice);
+	}
+
+	//! logged out under water: the menu must not stay quiet
+	override void OnMissionFinish()
+	{
+		if (m_DfbWater)
+			m_DfbWater.Stop(null);
+		super.OnMissionFinish();
 	}
 
 	protected void DfbBar(Widget bar, Widget back, bool show, float part)

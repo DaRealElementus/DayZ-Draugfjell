@@ -200,13 +200,15 @@ class DFB_Disaster
 	{
 		vector lpos = m_Inst.ToLocal(hole.GetPosition() + hole.GetDirection() * 1.3);
 		vector side = hole.GetDirection().Perpend();
-		count = m_Core.m_Director.Scaled(count);
+		bool plated = m_Core.m_State.patches.Get(hole.GetIndex()) == PLATED;
+		count = Math.Min(m_Core.m_Director.Scaled(count), m_Core.m_Director.FreeAtHole(hole.GetIndex(), plated));
 		for (int i = 0; i < count; i++)
 		{
 			vector at = lpos + side * Math.RandomFloat(-0.8, 0.8);
 			at[1] = m_Inst.Area(hole.m_AreaIdx).FloorY(at[0], at[2]) + 0.05;
 			DFB_SpawnJob job = m_Core.m_Director.Enqueue(DFB_Config.Get().hallZombies.GetRandomElement(), at);
 			job.m_Target = m_Core.m_Director.NearestPlayer(at);
+			job.m_Hole = hole.GetIndex();
 		}
 	}
 
@@ -355,11 +357,7 @@ class DFB_Disaster
 			if (m_Core.m_Director.NearestPlayerDistance(m_Inst.ToLocal(hole.GetPosition())) > 55)
 				continue;
 			m_Wave.Set(i, DFB_Config.Get().breachWaveSeconds);
-			int count = 3;
-			if (state == PLATED)
-				count = 1;
-			if (m_Core.m_Director.Living() + count <= m_Core.m_Director.MostZombies())
-				Pour(hole, count);
+			Pour(hole, 2);
 		}
 	}
 

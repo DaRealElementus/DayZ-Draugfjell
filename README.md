@@ -57,7 +57,7 @@ Every step is something you do with an item or a machine. The numbers are on the
 
 1. **Turbine.** Find the shaft and the blades, combine them, seat the rotor in the turbine: it stands
    upright in a pit, its head is at the end of the railed walkway (hold the rotor, use the machine).
-   One running generator feeds one room. The **ignition coil** (workshop generator) and the **cable spool** (storage generator) bring that to two and three. Three is the limit.
+   One running generator feeds one room. The **ignition coil** (workshop generator) and the **cable spool** (storage generator) bring that to two and three. The colonel's reserve line can make it four, see step 10.
 2. **Touch screen** in the middle of the power station: it shows the map of the bunker. Touch a room to switch it. Green has power, amber can be switched on,
    dark means there is no generator running. The little lamps in the corner are your lines: one for each running generator. Powered doors cannot be broken. Packs of zombies go for the generators; repair them with a lug wrench or a hammer.
 3. **Lockdown console** (Security powered): start the override and hold the room. It drops a blank keycard.
@@ -66,6 +66,7 @@ Every step is something you do with an item or a machine. The numbers are on the
 6. **Helipad roof** (Commons and Security both powered): pull the switch. About 26 seconds later the helicopter drops through the open roof, spinning and on fire, and burns on the pad from then on.
    Stay out of the yellow circle, it kills there.
 7. **The crash.** Every room goes dark, one generator is wrecked, the works end fills with gas, zombies come through three ruptures.
+   Each rupture has a few places (4 for one player, 8 for six). A dead zombie keeps its place taken for one to two minutes, so killing them buys you time.
    Do these in any order, then the last one:
    - **Masks**: one per player, from the red cross boxes in the helipad and at the Works stop. Without one the gas kills slowly.
    - **Ruptures** (helipad, tunnel, Works stop): put a steel plate over each, then bolt it with a wrench or hammer. A plate slows them, bolts stop them.
@@ -74,13 +75,15 @@ Every step is something you do with an item or a machine. The numbers are on the
    - **Ventilation** in the pump room (Commons and Workshop both powered): keep both on for 40 seconds while they come for you.
 8. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
 9. **The colonel** walks the dark garrison (ramp at the back of the turbine hall, or from the citadel). Kill him, take the key from his neck.
-10. **Command post** (Armory powered): turn the key. The rest of the garrison hears the siren.
+10. **Command post** (Armory powered): the key turns once, in one of three consoles. Each releases the shaft, and each gives you one more thing until the quest resets:
+    **Reserve power** (one more room can have power), **Lockdown** (half as many zombies in the halls and in raids) or **Arms locker** (grenade launcher and grenades). The rest of the garrison hears the siren.
 11. **Lab door** (Labs and Security both powered): use the card. Behind it a ramp winds 12 m down round an open shaft to the dive dock.
 12. **The drowned cave.** The flood door between dock and Lab A only opens from the lab side, so somebody has to go round through the water.
-    Take wetsuit and tank from the dive locker, find the way through the maze, and pull the lever on the other side. Everybody else can then walk in.
+    The dive locker puts the wetsuit on you and gives you a tank. What you wore lies on the floor.
+    Go in, find the way through the maze, and pull the lever on the other side. Everybody else can then walk in.
 13. **Three purge valves** in Lab A. Each one lets protozombies out.
 14. **The Growth** in Lab B. Kill it, take its core, burn it in the incinerator.
-15. **NBC lockers**, one suit per player. Put on suit and mask, then use the exit hatch. Outside is gas, fog and zombies.
+15. **NBC lockers** put suit and mask on you. What you wore lies on the floor with everything in the pockets. Works again after a death. Then use the exit hatch. Outside is gas, fog and zombies.
 
 No set of three rooms covers everything, so you go back to the touch screen again and again.
 The tram line counts as a room: power it to ride between the three stops, or walk the tunnel. Parts that get lost come back.
@@ -108,6 +111,7 @@ The quest resets 45 minutes after someone escapes.
 | Chat | Does |
 |---|---|
 | `!intro` | Plays the opening scene again. Type it twice: it drops your gear and ends with your death |
+| `!quest` | What to do next, where, and what has no power yet. After 8 minutes without progress everybody gets it by itself |
 | `!bunker why` | What the nearest zombie thinks of you, for when it does nothing (admins; also in the script log) |
 | `!bunker status` | Quest stage, power, number of zombies (admins) |
 | `!bunker tp <area>` | Teleport, for example `tp power`, `tp laba`, `tp p2`. Area names are in `tools/layout.py` |
@@ -129,7 +133,7 @@ update changes the size of the bunker, the mod picks a new place by itself at th
 Files appear in the server profile under `DraugfjellBunker` after the first start.
 
 - `config.json`: `hallCrowd` and `roomCrowd` (zombies per square metre), `startCrowd` (share of them around the barracks, where players start),
-  `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `roomPeaceMinutes` (how long a cleared room stays empty), `hunters` (how many chase one player at a time), `fightQuietSeconds` (no newcomers after a shot), `maxBunkerZombies` (server load), `crowdPerPlayer` (0.2: every living player in the bunker after the first adds 20%, so 100% alone, 180% with five; waves, raids and protozombies too), `maxBunkerZombiesEver` (never more than this),
+  `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `roomPeaceMinutes` (how long a cleared room stays empty), `hunters` (how many chase one player at a time), `fightQuietSeconds` (no newcomers after a shot), `maxBunkerZombies` (server load), `crowdPerPlayer` (0.2: every living player in the bunker after the first adds 20%, so 100% alone, 180% with five; waves, raids and protozombies too), `maxBunkerZombiesEver` (never more than this), `slotSecondsMin` and `slotSecondsMax` (how long a dead zombie keeps its place taken), `breachSlots` (places for each rupture), `bossPerPlayer` (0.75: the Growth, the Hulk and the colonel get 75% more health for every player after the first), `hintMinutes` (0 = no reminders),
   `keepGear` (after death: 0 nothing, 1 clothes, guns, ammo, quest items and `keepItems`, 2 everything), `maxPoweredRooms`,
   `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `ventSeconds`, `introHordeSize`, `introGasSeconds`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `boxFillsMagazineTo` (0.25: opening an ammo box fills one carried magazine up to a quarter, never further, 0 = off), `scratchProtection`.
   Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange`, `decoyRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `officerZombie`, `officerHealth`,
