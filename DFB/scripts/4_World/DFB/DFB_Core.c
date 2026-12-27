@@ -1612,6 +1612,23 @@ class DFB_Core
 	}
 
 	//! the Hulk swings
+	//! The game only knows the small body inside a giant. The shooter's own game has seen the bullet go into the big one.
+	void OnBigHit(PlayerBase shooter, vector where, bool head, string ammo)
+	{
+		foreach (DFB_Brain brain : m_Director.m_Brains)
+		{
+			if (!brain)
+				continue;
+			DFB_Giant giant = DFB_Giant.Cast(brain.m_Z);
+			if (!giant || !giant.IsAlive() || vector.Distance(giant.GetPosition(), where) > 3)
+				continue;
+			if (vector.Distance(giant.GetPosition(), shooter.GetPosition()) > 80 || !brain.CanTouch(shooter))
+				return;
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(giant.BigHit, 250, false, shooter, head, ammo);
+			return;
+		}
+	}
+
 	void Slam(ZombieBase from, float range, float damage)
 	{
 		foreach (PlayerBase p : m_All)

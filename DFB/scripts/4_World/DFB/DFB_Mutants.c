@@ -1,6 +1,6 @@
-// Three that are no longer people. A mummy does the walking, hearing and hitting, because all of it is one paintable part
+// Those that are no longer people. A mummy does the walking, hearing and hitting, because all of it is one paintable part
 // ("camo") and can be taken away; every client dresses it. The game ignores SetScale() on infected, so size comes from the pieces.
-//   Hulk     (DFB_Brute)   a hunched mountain of muscle
+//   Hulk and the Growth    are in DFB_Giants.c, they have a skeleton of their own
 //   Rattler  (DFB_Rattler) bare bones, hung on the skeleton of a hidden body
 //   Crawler  (DFB_Crawler) a glowing thing on the wall, right where its hidden body stands
 class DFB_Mutant extends ZombieMaleBase
@@ -174,6 +174,21 @@ class DFB_Mutant extends ZombieMaleBase
 		}
 	}
 
+	protected bool IsWall(set<Object> hits)
+	{
+		for (int i = 0; i < hits.Count(); i++)
+		{
+			Object thing = hits.Get(i);
+			if (!thing)
+				continue;
+			string kind = thing.GetType();
+			kind.ToLower();
+			if (kind.IndexOf("dfb_area") == 0)
+				return true;
+		}
+		return false;
+	}
+
 	protected bool MayVoice()
 	{
 		return true;
@@ -182,79 +197,6 @@ class DFB_Mutant extends ZombieMaleBase
 	protected float VoicePause()
 	{
 		return Math.RandomFloat(3, 7);
-	}
-}
-
-//! "Hulk": slow, goes through doors, hits everybody in front of it. Not to be stood up to in a corridor.
-class DFB_Brute extends DFB_Mutant
-{
-	protected bool m_Slammed;
-
-	void DFB_Brute()
-	{
-		if (g_Game && g_Game.IsServer())
-			m_DfbPool = DFB_Config.Get().bruteHealth;
-	}
-
-	override protected void PutOn()
-	{
-		vector front = GetDirection();
-		Hang("DFB_BruteHump", "Spine3", vector.Up, front);
-		Hang("DFB_BruteGut", "Spine", vector.Up, front);
-		// the head stays where the game thinks it is, or nobody could hit it
-		Hang("DFB_BruteHead", "Head", vector.Up, front);
-		Limbs("Left", front);
-		Limbs("Right", front);
-	}
-
-	protected void Limbs(string side, vector front)
-	{
-		// its arms hang outside of all that flesh
-		vector out1 = BoneAt(side + "Arm") - BoneAt("Spine3");
-		out1 = out1 - front * vector.Dot(out1, front);
-		out1[1] = 0;
-		out1 = out1.Normalized() * 0.2;
-		HangBetween("DFB_BruteArm", side + "Arm", side + "ForeArm", front, 0.28, out1);
-		HangBetween("DFB_BruteFore", side + "ForeArm", side + "Hand", front, 0.26, out1);
-		Hang("DFB_BruteFist", side + "Hand", BoneAt(side + "Hand") - BoneAt(side + "ForeArm"), front, 0, out1);
-		HangBetween("DFB_BruteThigh", side + "UpLeg", side + "Leg", front, 0.42);
-		HangBetween("DFB_BruteShin", side + "Leg", side + "Foot", front, 0.42);
-		Hang("DFB_BruteFoot", side + "Foot", front, vector.Up);
-	}
-
-	//! bullets sink into all that flesh, a grenade does not
-	override float DfbWound(string zone, string ammo, string weapon, int damageType)
-	{
-		if (damageType == DamageType.EXPLOSION)
-			return 4;
-		return super.DfbWound(zone, ammo, weapon, damageType);
-	}
-
-	override float DfbBashPower()
-	{
-		return 6;
-	}
-
-	override protected float DfbHeadFactor()
-	{
-		return 2;
-	}
-
-	override bool ModCommandHandlerInside(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
-	{
-		if (pCurrentCommandID != DayZInfectedConstants.COMMANDID_ATTACK)
-			m_Slammed = false;
-		else if (!m_Slammed && g_Game.IsServer())
-		{
-			DayZInfectedCommandAttack cmd = GetCommand_Attack();
-			if (cmd && cmd.WasHit())
-			{
-				m_Slammed = true;
-				if (DFB_Core.Get())
-					DFB_Core.Get().Slam(this, 2.4, 20);
-			}
-		}
-		return super.ModCommandHandlerInside(pDt, pCurrentCommandID, pCurrentCommandFinished);
 	}
 }
 
@@ -425,21 +367,6 @@ class DFB_Crawler extends DFB_Mutant
 			m_WallOffset = at + m_WallNormal * OFF - GetPosition();
 			m_OnWall = true;
 		}
-	}
-
-	protected bool IsWall(set<Object> hits)
-	{
-		for (int i = 0; i < hits.Count(); i++)
-		{
-			Object thing = hits.Get(i);
-			if (!thing)
-				continue;
-			string kind = thing.GetType();
-			kind.ToLower();
-			if (kind.IndexOf("dfb_area") == 0)
-				return true;
-		}
-		return false;
 	}
 
 	override protected void OnFrame(float dt)

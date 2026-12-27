@@ -137,10 +137,12 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.
 
 ### Hulk, Rattler, Crawler
-They mix with the crowd once the first power is on; the Hulk only later, in the bigger rooms.
-- **Hulk**: a head taller than you and twice as wide, slow, wrecks doors and hits everybody in front of it. It soaks up more than a magazine: run, aim for the head, or use a grenade, which counts four times. The Growth in the last lab takes about three times as much.
+They mix with the crowd once the turbine runs; the Hulk only after the security console, in the bigger rooms.
+- **Hulk**: one arm never stopped growing. Slow, ducks under doors, wrecks them, and hits everybody in front of it. You see every blow coming a second ahead: step aside. It soaks up more than a magazine: run, aim for the head, or use a grenade, which counts four times. The Growth in the last lab takes about three times as much.
 - **Rattler**: a skeleton whose body stops bullets like plate armour. Shoot the skull, or use something blunt: wrench, hammer, bat. You hear its bones only while it moves.
 - **Crawler**: runs along the walls and glows a soft green. Fast, dies quickly.
+
+The Hulk and the Growth are sculpted in `tools/beasts.py` and move by `DFB_Giants.c`; `python3 tools/test_giants.py` checks the movement without the game.
 
 `mutantShare` in `config.json` is how much of the crowd they are (0.1 = one in ten, 0 = none), `maxHulks`, `maxRattlers` and `maxCrawlers` how many at a time.
 `!bunker shot hulk`, `rattler` or `crawler` shows you one. If you see a mummy inside one of them, try `!bunker body 2` and `!bunker body 3` (`1` is the normal way).

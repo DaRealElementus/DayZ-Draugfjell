@@ -100,6 +100,11 @@ def sounds(SND, only=None):
         # the Growth: monster on top, dragons an octave down below, wet gurgle in the throat
         for k, (n, a, b, p, u, q) in enumerate((('monster-roar', .1, 4.2, .78, 'dragon-roar-364478', .6), ('dragon-roar-2', 0, 6.6, .75, 'monster-roar', .55), ('epic-dragon', 0, 3.3, .7, 'dragon-roar-2', .5))):
             o['roar%d' % (k+1)] = verb(np.tanh(1.5*mix(5.5, (0, 1, rec(n, a, b, p, .02, .5)), (.1, .7, rec(u, 0, 4., q, .1, 1.)), (.2, .5, rec(G, 4.4, 7.05, .45, .1, .6)))), 2.4, .3)
+        # the two giants: breath, effort, feet, and the fist
+        for k, (a, b, p, u) in enumerate(((.2, 1.1, .42, .5), (4.4, 7.05, .5, .42), (1.75, 2.7, .38, .55))): o['growl%d' % (k+1)] = verb(np.tanh(1.3*mix(3.4, (0, 1, rec(G, a, b, p, .08, .3)), (.1, .55, rec('monster-roar', 1.2, 2.8, u, .3, .5)))), 1.6, .25)
+        for k, (n, a, b, p) in enumerate((('monster-roar', .1, 1.7, .82), ('dragon-roar-2', .1, 1.9, .9))): o['heave%d' % (k+1)] = verb(np.tanh(1.6*mix(2.1, (0, 1, rec(n, a, b, p, .02, .5)), (0, .4, rec(G, 4.4, 5.6, .5, .05, .3)))), 1.5, .25)
+        for k in range(3): a = t(.8); o['stomp%d' % (k+1)] = verb(mix(1.1, (0, 1, np.sin(2*np.pi*np.cumsum(34+(46-5*k)*np.exp(-a*16))/R)*np.exp(-a*7.5)), (0, .9, lp(rng.standard_normal(len(a)), 26)*4*np.exp(-a*20)), (.03, .16, lp(rng.standard_normal(len(a)), 3)*np.exp(-a*11)*(rng.random(len(a)) > .6))), 1.1, .22)
+        a = t(1.6); o['slam'] = verb(np.tanh(1.8*mix(2.2, (0, 1, np.sin(2*np.pi*np.cumsum(29+60*np.exp(-a*13))/R)*np.exp(-a*3.4)), (0, 1, lp(rng.standard_normal(len(a)), 14)*3*np.exp(-a*11)), (0, .4, rec('clank-car', pitch=.6)), (0, .5, bang(0)/1.6))), 1.8, .28)
         o['alarm'] = verb(rec('type-01', 0, 6, .9, .01, .3), 3, .35)
         o['siren'] = loop(verb(rec('air-raid', .35, 13.6, .94, .1, .4), 2, .3)[:int(13.8*R)], 6000)
         o['powerup'] = verb(fade(mix(9, (0, .7, bang(2)/1.6), (0, 1, rec('turbine', 0, 9.5, 1.06)), (0, .35, rec('turbine', 0, 9., .53))), .02, 2.5), 2, .2)

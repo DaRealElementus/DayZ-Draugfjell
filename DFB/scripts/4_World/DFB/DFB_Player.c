@@ -13,6 +13,7 @@ modded class PlayerBase
 	float m_DfbTalkTimer;
 	float m_DfbSendTimer;
 	int m_DfbFlags = -1;
+	int m_DfbShots;			// fired and not yet reported as a hit on a giant
 	// both sides: the head is under water
 	bool m_DfbDeep;
 	bool m_DfbSwim;
@@ -65,6 +66,20 @@ modded class PlayerBase
 				m_DfbWantBreath = breath.param1;
 			return;
 		}
+		if (rpc_type == DFB_Const.RPC_BIGHIT && g_Game.IsServer())
+		{
+			if (!sender || !GetIdentity() || sender.GetId() != GetIdentity().GetId())
+				return;
+			Param3<vector, bool, string> big = new Param3<vector, bool, string>(vector.Zero, false, "");
+			// one report for every shot the server has seen, no more
+			if (ctx.Read(big) && m_DfbShots > 0)
+			{
+				m_DfbShots--;
+				if (DFB_Core.Get())
+					DFB_Core.Get().OnBigHit(this, big.param1, big.param2, big.param3);
+			}
+			return;
+		}
 		if (rpc_type == DFB_Const.RPC_BODY && !g_Game.IsDedicatedServer())
 		{
 			Param3<int, float, float> body = new Param3<int, float, float>(0, 1, 0);
@@ -106,11 +121,15 @@ modded class Weapon_Base
 	override void EEFired(int muzzleType, int mode, string ammoType)
 	{
 		super.EEFired(muzzleType, mode, ammoType);
+		if (!g_Game.IsDedicatedServer())
+			DFB_Giant.Aimed(this, ammoType);
 		if (!g_Game.IsServer() || !DFB_Core.Get())
 			return;
 		PlayerBase shooter = PlayerBase.Cast(GetHierarchyRootPlayer());
-		if (shooter)
-			DFB_Core.Get().OnShot(shooter, GetAttachedSuppressor() != null);
+		if (!shooter)
+			return;
+		shooter.m_DfbShots = Math.Min(shooter.m_DfbShots + 1, 8);
+		DFB_Core.Get().OnShot(shooter, GetAttachedSuppressor() != null);
 	}
 }
 

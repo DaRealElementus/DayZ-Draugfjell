@@ -1609,86 +1609,6 @@ class CfgVehicles
 		absorbency = 0;
 		rotationFlags = 17;
 	};
-	class DFB_GrowthBack: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthback.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthMaw: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthmaw.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthFace: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthface.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthLash: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthlash.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthFoot: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthfoot.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthArm: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growtharm.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthFore: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthfore.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthClub: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthclub.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthThigh: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growththigh.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
-	class DFB_GrowthShin: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_growthshin.p3d";
-		hiddenSelections[] = {"glow"};
-		hiddenSelectionsTextures[] = {"DFB\data\dfb_flesh_co.paa"};
-		hiddenSelectionsMaterials[] = {"DFB\data\dfb_flesh.rvmat"};
-	};
 	class DFB_BoneSkull: HouseNoDestruct
 	{
 		scope = 1;
@@ -1734,51 +1654,6 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_boneshin.p3d";
 	};
-	class DFB_BruteHump: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutehump.p3d";
-	};
-	class DFB_BruteGut: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutegut.p3d";
-	};
-	class DFB_BruteArm: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutearm.p3d";
-	};
-	class DFB_BruteFore: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutefore.p3d";
-	};
-	class DFB_BruteThigh: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutethigh.p3d";
-	};
-	class DFB_BruteShin: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_bruteshin.p3d";
-	};
-	class DFB_BruteFist: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutefist.p3d";
-	};
-	class DFB_BruteFoot: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutefoot.p3d";
-	};
-	class DFB_BruteHead: HouseNoDestruct
-	{
-		scope = 1;
-		model = "\DFB\models\dfb_brutehead.p3d";
-	};
 	class DFB_CrawlerBody: HouseNoDestruct
 	{
 		scope = 1;
@@ -1794,6 +1669,167 @@ class CfgVehicles
 		hiddenSelections[] = {"glow", "sac"};
 		hiddenSelectionsTextures[] = {"DFB\data\dfb_crawl_co.paa", "DFB\data\dfb_sac_co.paa"};
 		hiddenSelectionsMaterials[] = {"DFB\data\dfb_crawl.rvmat", "DFB\data\dfb_sac.rvmat"};
+	};
+	class DFB_BruteChest: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutechest.p3d";
+	};
+	class DFB_BrutePelvis: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutepelvis.p3d";
+	};
+	class DFB_BruteHead: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutehead.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_brute_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_brute_glow.rvmat"};
+	};
+	class DFB_BruteArmR: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutearmr.p3d";
+	};
+	class DFB_BruteForeR: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bruteforer.p3d";
+	};
+	class DFB_BruteHandR: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutehandr.p3d";
+	};
+	class DFB_BruteArmL: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutearml.p3d";
+	};
+	class DFB_BruteForeL: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bruteforel.p3d";
+	};
+	class DFB_BruteHandL: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutehandl.p3d";
+	};
+	class DFB_BruteThigh: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutethigh.p3d";
+	};
+	class DFB_BruteShin: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_bruteshin.p3d";
+	};
+	class DFB_BruteFoot: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_brutefoot.p3d";
+	};
+	class DFB_GrowthChest: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthchest.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_growth_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_growth_glow.rvmat"};
+	};
+	class DFB_GrowthPelvis: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthpelvis.p3d";
+	};
+	class DFB_GrowthHead: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthhead.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_growth_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_growth_glow.rvmat"};
+	};
+	class DFB_GrowthArmR: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growtharmr.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_growth_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_growth_glow.rvmat"};
+	};
+	class DFB_GrowthForeR: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthforer.p3d";
+	};
+	class DFB_GrowthHandR: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthhandr.p3d";
+	};
+	class DFB_GrowthArmL: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growtharml.p3d";
+	};
+	class DFB_GrowthForeL: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthforel.p3d";
+	};
+	class DFB_GrowthHandL: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthhandl.p3d";
+	};
+	class DFB_GrowthThigh: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growththigh.p3d";
+	};
+	class DFB_GrowthShin: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthshin.p3d";
+	};
+	class DFB_GrowthFoot: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthfoot.p3d";
+	};
+	class DFB_GrowthSting: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthsting.p3d";
+	};
+	class DFB_GrowthCoil1: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthcoil1.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_growth_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_growth_glow.rvmat"};
+	};
+	class DFB_GrowthCoil2: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthcoil2.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_growth_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_growth_glow.rvmat"};
+	};
+	class DFB_GrowthCoil3: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_growthcoil3.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_growth_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_growth_glow.rvmat"};
 	};
 	class DFB_WetsuitTop: TacticalShirt_ColorBase
 	{
@@ -1893,6 +1929,34 @@ class CfgSoundShaders
 		volume = 1;
 		frequency = 1;
 		range = 110;
+	};
+	class DFB_Stomp_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_stomp1", 1}, {"DFB\sounds\dfb_stomp2", 1}, {"DFB\sounds\dfb_stomp3", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 45;
+	};
+	class DFB_Slam_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_slam", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 80;
+	};
+	class DFB_Growl_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_growl1", 1}, {"DFB\sounds\dfb_growl2", 1}, {"DFB\sounds\dfb_growl3", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 40;
+	};
+	class DFB_Heave_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_heave1", 1}, {"DFB\sounds\dfb_heave2", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 60;
 	};
 	class DFB_Scream_SoundShader
 	{
@@ -2141,6 +2205,42 @@ class CfgSoundSets
 	class DFB_Roar_SoundSet
 	{
 		soundShaders[] = {"DFB_Roar_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Stomp_SoundSet
+	{
+		soundShaders[] = {"DFB_Stomp_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Slam_SoundSet
+	{
+		soundShaders[] = {"DFB_Slam_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Growl_SoundSet
+	{
+		soundShaders[] = {"DFB_Growl_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Heave_SoundSet
+	{
+		soundShaders[] = {"DFB_Heave_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;

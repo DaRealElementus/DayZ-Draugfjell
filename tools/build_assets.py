@@ -5,6 +5,7 @@ import layout as L, textures, sounds
 from kit import shell, merge, rot, quad, tx, Model
 from furniture import prop, singles
 from creatures import creatures
+import beasts
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'DFB'))
 MOD, DAT, SND, SCR = (os.path.join(ROOT, *p) for p in (['models'], ['data'], ['sounds'], ['scripts', '3_Game', 'DFB']))
 MAXPTS = 21000      # MLOD points per model, a safe margin below the 16-bit limit
@@ -41,7 +42,7 @@ def models():
     for f in os.listdir(MOD): os.remove(os.path.join(MOD, f))
     with multiprocessing.Pool() as p: cfg = [c for r in p.map(area_job, [(n, 0) for n in L.AREAS]+[(n, 1) for n in L.INTRO_AREAS], chunksize=1) for c in r]
     def save(m, cls, sections=(), kind='station'): STATIC[cls.lower()] = m; f = 'dfb_'+cls.lower(); m.save(os.path.join(MOD, f+'.p3d')); cfg.append((cls, f, list(sections), kind, len(m.v.pts), len(m.v.faces)))
-    singles(save); creatures(save); return cfg
+    singles(save); creatures(save); beasts.models(save); return cfg
 
 
 # ---------------------------------------------------------------- walk grid: where an infected fits, in half metres
@@ -189,6 +190,9 @@ def config(cfg):
         elif c.startswith('Set_'): cls('DFB_'+c, 'DFB_SetBase', ['scope = 1;', MDL(f)])
         elif k == 'piece': cls('DFB_'+c, 'HouseNoDestruct', ['scope = 1;', MDL(f)])
         elif k == 'crawl': cls('DFB_'+c, 'HouseNoDestruct', ['scope = 1;', MDL(f), 'hiddenSelections[] = {"glow", "sac"};', 'hiddenSelectionsTextures[] = {"DFB\\data\\dfb_crawl_co.paa", "DFB\\data\\dfb_sac_co.paa"};', 'hiddenSelectionsMaterials[] = {"DFB\\data\\dfb_crawl.rvmat", "DFB\\data\\dfb_sac.rvmat"};'])
+        elif k == 'beast':
+            t = 'DFB\\data\\dfb_'+('brute' if c.startswith('Brute') else 'growth')
+            cls('DFB_'+c, 'HouseNoDestruct', ['scope = 1;', MDL(f)]+(['hiddenSelections[] = {"glow"};', 'hiddenSelectionsTextures[] = {"%s_co.paa"};' % t, 'hiddenSelectionsMaterials[] = {"%s_glow.rvmat"};' % t] if sel else []))
         elif k == 'flesh': cls('DFB_'+c, 'HouseNoDestruct', ['scope = 1;', MDL(f), *LIT('glow', 'flesh')])
         elif k in ('door', 'tramdoor'):
             snd = 'doorMetalSlideBig' if 0 else 'doorMetalSmall'
@@ -206,7 +210,7 @@ def config(cfg):
     # see DFB_Mutants.c: the body underneath is hidden, or buried
     for c, base, n in (('Brute', 'ZmbM_Mummy', 'Hulk'), ('Rattler', 'ZmbM_Mummy', 'Rattler'), ('Crawler', 'ZmbM_Mummy', 'Crawler')): cls('DFB_'+c, base, ['scope = 2;', 'displayName = "%s";' % n])
     o.append('};')
-    S = {'Bang': (['bang%d' % k for k in range(1, 7)], 60, 0), 'Break': (['break'], 70, 0), 'Buzz': (['buzz'], 20, 0), 'Switch': (['switch'], 20, 0), 'Ok': (['ok'], 25, 0), 'Roar': (['roar1', 'roar2', 'roar3'], 110, 0), 'Scream': (['scream%d' % k for k in range(1, 7)], 90, 0), 'Moans': (['moans'], 26, 1), 'Turbine': (['turbine'], 45, 1), 'Pilot': (['pilot'], 45, 0), 'Brakes': (['brakes'], 45, 0), 'Bell': (['bell'], 45, 0), 'Hum': (['hum'], 28, 1), 'Siren': (['siren'], 55, 1), 'Drone': (['drone'], 45, 1), 'Tram': (['tram'], 40, 1), 'Vent': (['vent'], 60, 1), 'Rattle': (['rattle1', 'rattle2', 'rattle3'], 24, 0), 'Chitter': (['chitter1', 'chitter2', 'chitter3'], 22, 0),
+    S = {'Bang': (['bang%d' % k for k in range(1, 7)], 60, 0), 'Break': (['break'], 70, 0), 'Buzz': (['buzz'], 20, 0), 'Switch': (['switch'], 20, 0), 'Ok': (['ok'], 25, 0), 'Roar': (['roar1', 'roar2', 'roar3'], 110, 0), 'Stomp': (['stomp1', 'stomp2', 'stomp3'], 45, 0), 'Slam': (['slam'], 80, 0), 'Growl': (['growl1', 'growl2', 'growl3'], 40, 0), 'Heave': (['heave1', 'heave2'], 60, 0), 'Scream': (['scream%d' % k for k in range(1, 7)], 90, 0), 'Moans': (['moans'], 26, 1), 'Turbine': (['turbine'], 45, 1), 'Pilot': (['pilot'], 45, 0), 'Brakes': (['brakes'], 45, 0), 'Bell': (['bell'], 45, 0), 'Hum': (['hum'], 28, 1), 'Siren': (['siren'], 55, 1), 'Drone': (['drone'], 45, 1), 'Tram': (['tram'], 40, 1), 'Vent': (['vent'], 60, 1), 'Rattle': (['rattle1', 'rattle2', 'rattle3'], 24, 0), 'Chitter': (['chitter1', 'chitter2', 'chitter3'], 22, 0),
          **{'Cue'+k: ([k.lower()], 200, int(k == 'Under')) for k in CUES}}
     o += ['class CfgSoundShaders', '{']
     for n, (f, r, lp) in S.items():
@@ -221,7 +225,7 @@ def build(fast=False, png=None):
     bad = L.check(); assert not bad, bad
     for d in (MOD, DAT, SND): os.makedirs(d, exist_ok=True)
     cfg = models(); model_cfg(cfg); emit(cfg)
-    if not fast: textures.write(DAT, png); sounds.sounds(SND)
+    if not fast: textures.write(DAT, png); beasts.textures(DAT); sounds.sounds(SND)
     config(cfg)
     return cfg
 

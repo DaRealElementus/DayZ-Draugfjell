@@ -241,6 +241,12 @@ class DFB_Brain
 			return;
 		if (m_Cooldown > 0)
 			m_Cooldown -= dt;
+		// both feet on the ground while the fist comes down: whoever sees it coming can step aside
+		if (m_Z.DfbSwinging())
+		{
+			ctrl.OverrideMovementSpeed(true, 0);
+			return;
+		}
 
 		vector pos = m_Z.GetPosition();
 		vector here = m_Inst.ToLocal(pos);
@@ -268,7 +274,7 @@ class DFB_Brain
 			speed = 2;
 		if (m_Mode == DFB_Mode.HUNT || (m_Fixed && m_Mode == DFB_Mode.GOTO))
 			speed = 3;
-		speed = Math.Min(speed, m_MaxSpeed);
+		speed = Math.Min(speed, Math.Min(m_MaxSpeed, m_Z.DfbTopSpeed()));
 
 		if (!m_Blocker)
 			aim = Around(here, aim, dt);
@@ -278,9 +284,10 @@ class DFB_Brain
 		if (m_Mode == DFB_Mode.HUNT && m_Target)
 		{
 			float gap = vector.Distance(Flat(m_Target.GetPosition()), Flat(pos));
-			if (gap >= REACH)
+			float reach = m_Z.DfbReach();
+			if (gap >= reach)
 				m_Walled = false;
-			if (gap < REACH && !m_Blocker && !HasLost() && CanTouchTarget(dt))
+			if (gap < reach && !m_Blocker && !HasLost() && CanTouchTarget(dt))
 			{
 				to = Flat(m_Target.GetPosition()) - Flat(pos);
 				speed = 0;
@@ -431,7 +438,7 @@ class DFB_Brain
 			PlayerBase near = null;
 			if (senses)
 				near = PlayerBase.Cast(senses.GetTargetEntity());
-			if (near && near.IsAlive() && vector.Distance(near.GetPosition(), m_Z.GetPosition()) < REACH && (m_Keen || !DFB_Senses.Unseen(near)) && CanTouch(near))
+			if (near && near.IsAlive() && vector.Distance(near.GetPosition(), m_Z.GetPosition()) < m_Z.DfbReach() && (m_Keen || !DFB_Senses.Unseen(near)) && CanTouch(near))
 				Hunt(near, 15);
 		}
 		EntityAI victim = m_BashTarget;
@@ -443,7 +450,7 @@ class DFB_Brain
 			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker || HasLost())
 				return false;
 			gap = vector.Distance(m_Target.GetPosition(), m_Z.GetPosition());
-			if (gap > REACH + 0.25)
+			if (gap > m_Z.DfbReach() + 0.25)
 				return false;
 			victim = m_Target;
 			pitch = m_Z.GetAttackPitch(victim);
@@ -458,6 +465,15 @@ class DFB_Brain
 		{
 			m_Cooldown = 0.25;
 			return false;
+		}
+
+		// a giant has a swing of its own
+		if (m_Z.DfbOwnSwing())
+		{
+			m_HitDone = true;
+			m_Cooldown = 2.2 + Math.RandomFloat(0.2, 0.9);
+			m_Z.DfbSwing(m_BashTarget);
+			return true;
 		}
 
 		DayZInfectedAttackType at = m_Z.GetDayZInfectedType().ChooseAttack(DayZInfectedAttackGroupType.FIGHT, gap, pitch);
@@ -486,11 +502,17 @@ class DFB_Brain
 		if (!cmd || !cmd.WasHit())
 			return;
 		m_HitDone = true;
+		Smash(m_BashTarget);
+	}
+
+	//! doors and machines
+	void Smash(EntityAI thing)
+	{
 		float power = m_Z.DfbBashPower();
-		DFB_Door door = DFB_Door.Cast(m_BashTarget);
+		DFB_Door door = DFB_Door.Cast(thing);
 		if (door)
 			door.Bash(DFB_Config.Get().zombieHitOnDoor * power);
-		DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(m_BashTarget);
+		DFB_GeneratorBase gen = DFB_GeneratorBase.Cast(thing);
 		if (gen && DFB_Core.Get())
 			DFB_Core.Get().OnGeneratorHit(gen, DFB_Config.Get().zombieHitOnGenerator * power);
 	}
@@ -501,6 +523,7 @@ modded class ZombieBase
 	DFB_Brain m_DfbBrain;		// owned by the director
 	protected float m_DfbPool;	// extra health of the mutated infected, 0 = vanilla rules
 	protected int m_DfbMindSent = -1;
+	protected float m_DfbLastHit = -10;
 
 	void DfbSetPool(float health)
 	{
@@ -510,6 +533,31 @@ modded class ZombieBase
 	float DfbBashPower()
 	{
 		return 1;
+	}
+
+	//! from how far it strikes
+	float DfbReach()
+	{
+		return DFB_Brain.REACH;
+	}
+
+	float DfbTopSpeed()
+	{
+		return 3;
+	}
+
+	bool DfbOwnSwing()
+	{
+		return false;
+	}
+
+	bool DfbSwinging()
+	{
+		return false;
+	}
+
+	void DfbSwing(EntityAI thing)
+	{
 	}
 
 	protected float DfbHeadFactor()
@@ -592,6 +640,17 @@ modded class ZombieBase
 		return result;
 	}
 
+	void DfbHurt(float dmg, PlayerBase shooter)
+	{
+		m_DfbPool -= dmg;
+		if (m_DfbBrain && shooter)
+			m_DfbBrain.Hunt(shooter, 30);
+		if (m_DfbPool > 0)
+			return;
+		m_DfbPool = 0;
+		SetHealth("", "", 0);
+	}
+
 	override bool EEOnDamageCalculated(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
 	{
 		if (m_DfbPool > 0 && g_Game.IsServer() && damageResult && IsAlive())
@@ -601,18 +660,11 @@ modded class ZombieBase
 			if (source)
 				weapon = source.GetType();
 			dmg *= DfbWound(dmgZone, ammo, weapon, damageType);
-			m_DfbPool -= dmg;
-			if (m_DfbBrain && source)
-			{
-				PlayerBase shooter = PlayerBase.Cast(source.GetHierarchyRootPlayer());
-				if (shooter)
-					m_DfbBrain.Hunt(shooter, 30);
-			}
-			if (m_DfbPool <= 0)
-			{
-				m_DfbPool = 0;
-				SetHealth("", "", 0);
-			}
+			PlayerBase shooter = null;
+			if (source)
+				shooter = PlayerBase.Cast(source.GetHierarchyRootPlayer());
+			m_DfbLastHit = g_Game.GetTickTime();
+			DfbHurt(dmg, shooter);
 			return false;
 		}
 		return super.EEOnDamageCalculated(damageResult, damageType, source, component, dmgZone, ammo, modelPos, speedCoef);
@@ -636,166 +688,5 @@ class DFB_ProtoZombie extends ZombieMaleBase
 	override float DfbBashPower()
 	{
 		return 2;
-	}
-}
-
-//! the thing in the last lab: a mountain of flesh with a mouth in its chest and the heads of those it met
-class DFB_Hulk extends DFB_Mutant
-{
-	static ref array<DFB_Hulk> s_Seen = new array<DFB_Hulk>;		// client
-	static const float SHUDDER = 3;		// seconds, about as long as the roar
-
-	protected ref array<float> m_Sizes = new array<float>;
-	protected ScriptedLightBase m_Heat;
-	protected float m_Shudder;
-	protected bool m_Lit;
-	protected bool m_Slammed;
-
-	void DFB_Hulk()
-	{
-		if (g_Game && g_Game.IsServer())
-			m_DfbPool = DFB_Config.Get().hulkHealth;
-	}
-
-	void ~DFB_Hulk()
-	{
-		if (s_Seen)
-			s_Seen.RemoveItem(this);
-		if (g_Game && m_Shudder > 0)
-			g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.OnShudder);
-		if (m_Heat && g_Game)
-			m_Heat.Destroy();
-	}
-
-	override protected void PutOn()
-	{
-		s_Seen.Insert(this);
-		vector front = GetDirection();
-		Hang("DFB_GrowthBack", "Spine3", vector.Up, front);
-		Hang("DFB_GrowthMaw", "Spine", vector.Up, front);
-		// the face stays where the game thinks the head is, or nobody could hit it
-		Hang("DFB_GrowthFace", "Head", vector.Up, front, 0, front * 0.12);
-		// one arm that is far too big, and a bundle of something else
-		vector right = Cross(vector.Up, front) * 0.3;
-		HangBetween("DFB_GrowthArm", "RightArm", "RightForeArm", front, 0.28, right);
-		HangBetween("DFB_GrowthFore", "RightForeArm", "RightHand", front, 0.26, right);
-		Hang("DFB_GrowthClub", "RightHand", BoneAt("RightHand") - BoneAt("RightForeArm"), front, 0, right);
-		HangBetween("DFB_GrowthArm", "LeftArm", "LeftForeArm", front, 0.28, right * -0.9);
-		Hang("DFB_GrowthLash", "LeftForeArm", BoneAt("LeftHand") - BoneAt("LeftForeArm"), front, 0, right * -0.9);
-		Leg("Left", front);
-		Leg("Right", front);
-		foreach (Object piece : m_Pieces)
-			m_Sizes.Insert(piece.GetScale());
-	}
-
-	protected void Leg(string side, vector front)
-	{
-		HangBetween("DFB_GrowthThigh", side + "UpLeg", side + "Leg", front, 0.42);
-		HangBetween("DFB_GrowthShin", side + "Leg", side + "Foot", front, 0.42);
-		Hang("DFB_GrowthFoot", side + "Foot", front, vector.Up);
-	}
-
-	//! client: the roar came from here
-	static void ShudderAt(vector where, PlayerBase player)
-	{
-		foreach (DFB_Hulk hulk : s_Seen)
-		{
-			if (hulk && hulk.IsAlive() && vector.Distance(hulk.GetPosition(), where) < 6)
-				hulk.Shudder(player);
-		}
-	}
-
-	void Shudder(PlayerBase player)
-	{
-		if (m_Shudder <= 0)
-			g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Insert(this.OnShudder);
-		m_Shudder = SHUDDER;
-		if (!m_Heat)
-			m_Heat = ScriptedLightBase.CreateLight(DFB_HeatLight, GetPosition() + "0 1.4 0");
-		if (player && player.GetCurrentCamera() && vector.Distance(player.GetPosition(), GetPosition()) < 25)
-			player.GetCurrentCamera().SpawnCameraShake(1.1, 2, 6, 1.6);
-	}
-
-	//! the flesh swells, twitches and burns from inside, strongest in the middle of the roar
-	protected void OnShudder(float dt)
-	{
-		m_Shudder -= dt;
-		float part = Math.Clamp(1 - m_Shudder / SHUDDER, 0, 1);
-		float force = Math.Sin(part * Math.PI);
-		if (!IsAlive())
-			m_Shudder = 0;
-		bool lit = m_Shudder > 0 && Math.RandomFloat01() < 0.35 + force;
-		for (int i = 0; i < m_Sizes.Count(); i++)
-		{
-			Object lump = m_Pieces.Get(i);
-			if (!lump)
-				continue;
-			float size = m_Sizes.Get(i);
-			if (m_Shudder > 0)
-				size = size * (1 + force * Math.RandomFloat(0.02, 0.16));
-			lump.SetScale(size);
-			lump.Update();
-			if (lit != m_Lit)
-			{
-				EntityAI skin = EntityAI.Cast(lump);
-				if (skin)
-					skin.SetObjectMaterial(0, HeatMaterial(lit));
-			}
-		}
-		m_Lit = lit;
-		if (m_Heat)
-		{
-			m_Heat.SetPosition(GetPosition() + "0 1.4 0");
-			m_Heat.SetBrightnessTo(5 * force * Math.RandomFloat(0.6, 1));
-		}
-		if (m_Shudder > 0)
-			return;
-		if (m_Heat)
-			m_Heat.Destroy();
-		m_Heat = null;
-		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Remove(this.OnShudder);
-	}
-
-	protected string HeatMaterial(bool lit)
-	{
-		if (lit)
-			return "DFB\\data\\dfb_flesh_on.rvmat";
-		return "DFB\\data\\dfb_flesh.rvmat";
-	}
-
-	//! bullets sink into all that flesh, a grenade does not
-	override float DfbWound(string zone, string ammo, string weapon, int damageType)
-	{
-		if (damageType == DamageType.EXPLOSION)
-			return 4;
-		return super.DfbWound(zone, ammo, weapon, damageType);
-	}
-
-	override float DfbBashPower()
-	{
-		return 15;
-	}
-
-	override protected float DfbHeadFactor()
-	{
-		return 1.5;
-	}
-
-	//! every swing is a slam that hurts everyone in front of it
-	override bool ModCommandHandlerInside(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
-	{
-		if (pCurrentCommandID != DayZInfectedConstants.COMMANDID_ATTACK)
-			m_Slammed = false;
-		else if (!m_Slammed && g_Game.IsServer())
-		{
-			DayZInfectedCommandAttack cmd = GetCommand_Attack();
-			if (cmd && cmd.WasHit())
-			{
-				m_Slammed = true;
-				if (DFB_Core.Get())
-					DFB_Core.Get().Slam(this, 2.9, 30);
-			}
-		}
-		return super.ModCommandHandlerInside(pDt, pCurrentCommandID, pCurrentCommandFinished);
 	}
 }

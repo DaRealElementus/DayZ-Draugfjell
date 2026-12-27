@@ -14,6 +14,7 @@ class DFB_Const
 	static const int RPC_DARK = 91447204;
 	static const int RPC_BODY = 91447205;
 	static const int RPC_BREATH = 91447206;
+	static const int RPC_BIGHIT = 91447207;
 	static const int VERSION = 1;
 }
 
