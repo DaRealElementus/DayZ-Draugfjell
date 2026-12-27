@@ -64,6 +64,7 @@ class DFB_Core
 	protected float m_NextRoar;
 
 	ref DFB_Tram m_Tram;
+	protected ref map<string, float> m_MaskTaken = new map<string, float>;
 
 	static DFB_Core Get()
 	{
@@ -1069,7 +1070,7 @@ class DFB_Core
 			break;
 		}
 		SetStage(DFB_Stage.BREACH);
-		TellAll("The helicopter came through the roof. Three ruptures, gas, no power, and something hot in the wreck. Steel plates, a wrench, masks.");
+		TellAll("The helicopter came through the roof. Three ruptures, gas, no power, and something hot in the wreck. Steel plates, a wrench, and gas masks from the red cross boxes: barracks, tram stops, power station, turbine hall, mine.");
 	}
 
 	// ------------------------------------------------------------------ guidance
@@ -1119,7 +1120,7 @@ class DFB_Core
 			case DFB_Stage.SIGNAL:
 				return "NEXT: fit a radio tube into the radio in the map room. One lies in the school, in Security or in the shrine. Shrine: take the tram to the Old Mine." + Lacking(DFB_Room.COMMON);
 			case DFB_Stage.ROOF:
-				return "NEXT: take the tram to the Old Mine and open the helipad roof with the switch on the pad. Then get out of the yellow circle." + Lacking(DFB_Room.COMMON, DFB_Room.SECURITY);
+				return "NEXT: take the tram to the Old Mine and open the helipad roof with the switch on the pad. Take a gas mask from a red cross box first, everybody. Then get out of the yellow circle." + Lacking(DFB_Room.COMMON, DFB_Room.SECURITY);
 			case DFB_Stage.BREACH:
 				return BreachStep();
 			case DFB_Stage.KEYCARD:
@@ -1207,18 +1208,21 @@ class DFB_Core
 	protected void TakeMask(DFB_Station st, PlayerBase player)
 	{
 		string uid = DFB_Util.Uid(player);
-		if (m_State.masked.Find(uid) >= 0)
+		float now = g_Game.GetTickTime();
+		float last = -1000;
+		m_MaskTaken.Find(uid, last);
+		// as often as you lose it, but not one for the pocket
+		if (CarriesMask(player) || now - last < 30)
 		{
-			DFB_Util.Tell(player, "One each. You had yours.");
+			DFB_Util.Tell(player, "You have a mask. Put it on before you go into the gas.");
 			st.PlaySfx(DFB_Sfx.BUZZ);
 			return;
 		}
-		m_State.masked.Insert(uid);
+		m_MaskTaken.Set(uid, now);
 		st.PlaySfx(DFB_Sfx.CLICK);
 		ItemBase mask = DFB_Util.SpawnItem("GP5GasMask", st.OutputPosition());
 		if (mask)
 			mask.GetInventory().CreateAttachment("GasMask_Filter");
-		Save();
 	}
 
 	//! doors that belong to the quest
@@ -1828,13 +1832,33 @@ class DFB_Core
 		}
 	}
 
+	protected bool CarriesMask(PlayerBase player)
+	{
+		if (WearsMask(player))
+			return true;
+		array<EntityAI> all = new array<EntityAI>;
+		player.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, all);
+		foreach (EntityAI e : all)
+		{
+			if (e && IsMask(e.GetType()))
+				return true;
+		}
+		return false;
+	}
+
+	protected bool IsMask(string type)
+	{
+		if (type.IndexOf("Filter") >= 0)
+			return false;
+		return type.IndexOf("GasMask") >= 0 || type.IndexOf("GP5") >= 0 || type.IndexOf("AirborneMask") >= 0;
+	}
+
 	bool WearsMask(PlayerBase player)
 	{
 		EntityAI mask = player.FindAttachmentBySlotName("Mask");
 		if (!mask)
 			return false;
-		string maskType = mask.GetType();
-		return maskType.IndexOf("GasMask") >= 0 || maskType.IndexOf("GP5") >= 0 || maskType.IndexOf("AirborneMask") >= 0;
+		return IsMask(mask.GetType());
 	}
 
 	bool WearsSuit(PlayerBase player)

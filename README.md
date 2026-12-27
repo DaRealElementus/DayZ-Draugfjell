@@ -68,7 +68,8 @@ Every step is something you do with an item or a machine. The numbers are on the
 7. **The crash.** Every room goes dark, one generator is wrecked, the works end fills with gas, zombies come through three ruptures.
    Each rupture has a few places (4 for one player, 8 for six). A dead zombie keeps its place taken for one to two minutes, so killing them buys you time.
    Do these in any order, then the last one:
-   - **Masks**: one per player, from the red cross boxes in the helipad and at the Works stop. Without one the gas kills slowly.
+   - **Masks**: from the red cross boxes with the green light. Seven hang in clean air: barracks, Hearth stop, Citadel stop, the hall in front of the Works stop,
+     power station, turbine hall and old mine. Two more are in the gas (helipad, Works stop). They open before the crash, once the radio works. Lost yours? Take another. Without one the gas kills slowly.
    - **Ruptures** (helipad, tunnel, Works stop): put a steel plate over each, then bolt it with a wrench or hammer. A plate slows them, bolts stop them.
    - **Cracked isotope canister** (Turbine Hall powered): it lies by the wreck. Carry it to the lead cask in the turbine hall. A Geiger counter
      warns you, faster means close. Take turns, or put it down and back off: you have about 77 seconds before it harms you, the walk takes about 47.

@@ -144,6 +144,9 @@ STATIONS = [
     ('locker', 'decon', 254, 118.3, 180, 'LOCKER', 0), ('locker', 'decon', 255.4, 118.3, 180, 'LOCKER', 1), ('lever', 'decon', 261.8, 112, 270, 'EXIT', 0),
     ('radioset', 'maproom', 221, 16.3, 0, 'RADIO', 0), ('roofswitch', 'pad', 98.2, 108, 90, 'ROOF', 0), ('vent', 'pumps', 135.8, 47.6, 270, 'VENT', 0), ('cask', 'turbine', 130.4, 17, 0, 'CASK', 0),
     ('maskbox', 'pad', 98.2, 105, 90, 'MASKS', 0), ('maskbox', 'p2', 126.4, 70.2, 0, 'MASKS', 1),
+    # and where the air is clean, so that nobody has to go in without one
+    ('maskbox', 'barracks', 25.8, 41.2, 270, 'MASKS', 2), ('maskbox', 'p1', 43, 70.2, 0, 'MASKS', 3), ('maskbox', 'c7', 126.6, 58.2, 180, 'MASKS', 4),
+    ('maskbox', 'power', 150.4, 55.8, 180, 'MASKS', 5), ('maskbox', 'turbine', 133.8, 27, 270, 'MASKS', 6), ('maskbox', 'mine', 59.8, 104.6, 270, 'MASKS', 7), ('maskbox', 'p3', 214, 70.2, 0, 'MASKS', 8),
     ('breach', 'pad', 104, 122.8, 180, 'BREACH', 0), ('breach', 's2', 119, 85.8, 180, 'BREACH', 1), ('breach', 'p2', 134.6, 70.2, 0, 'BREACH', 2),
     *[('commander', 'opsroom', 141.6+2.4*i, 33.3, 180, 'COMMAND', i) for i in range(3)],      # the colonel's key fits all three, once: see DFB_Order
     ('nvgcase', 'ordnance', 136.3, 18, 90, 'NVG', 0), ('divelocker', 'dock', 190.3, 118.6, 90, 'DIVELOCKER', 0), ('compressor', 'dock', 190.3, 105, 90, 'COMPRESSOR', 0), ('floodlever', 'laba', 202.25, 114.4, 90, 'FLOODGATE', 0),
