@@ -18,6 +18,9 @@ class DFB_Brain
 	static int s_Landed;
 	static int s_TooFar;
 	static int s_Walled;
+	static int s_Late;
+	static int s_Silent;
+	static const float LATEST = 0.65;	// seconds into a swing
 	static const float REACH_DOOR = 1.7;
 
 	ZombieBase m_Z;
@@ -531,7 +534,9 @@ class DFB_Brain
 		m_Z.m_ActualAttackType = at;
 		m_Z.m_ActualTarget = null;
 		if (melee)
-			m_Z.m_ActualTarget = victim;
+			m_Z.DfbAim(victim);
+		else
+			m_Z.DfbAim(null);
 		m_HitDone = melee;
 		if (melee)
 			s_Swings++;
@@ -571,6 +576,8 @@ modded class ZombieBase
 	protected float m_DfbPool;	// extra health of the mutated infected, 0 = vanilla rules
 	protected int m_DfbMindSent = -1;
 	protected float m_DfbLastHit = -10;
+	protected EntityAI m_DfbPrey;	// the swing that plays is meant for this one
+	protected float m_DfbSwung;
 
 	void DfbSetPool(float health)
 	{
@@ -639,7 +646,10 @@ modded class ZombieBase
 		if (m_DfbBrain && IsAlive())
 		{
 			if (pCurrentCommandID == DayZInfectedConstants.COMMANDID_ATTACK)
+			{
 				m_DfbBrain.OnAttackStep();
+				DfbSwingStep(pDt);
+			}
 			else if (pCurrentCommandID == DayZInfectedConstants.COMMANDID_MOVE && !m_DamageHitToProcess && m_DfbBrain.TryAttack())
 				return true;
 		}
@@ -661,20 +671,30 @@ modded class ZombieBase
 		return super.FightAttackLogic(pCurrentCommandID, pInputController, pDt);
 	}
 
-	//! The swing takes a moment: whoever got behind a wall or shut a door by then is not hit.
-	//! The game itself only counts hits up to 1.4 or 1.7 m, less than the distance they swing from, so they often hit nothing but air.
-	override bool FightLogic(int pCurrentCommandID, DayZInfectedInputController pInputController, float pDt)
+	//! While the swing plays. The game's own code is kept out of it: it only counts hits up to 1.4 or 1.7 m, and asking WasHit() here
+	//! seems to use up the answer it waits for. Every swing comes down once, at the latest after LATEST seconds.
+	protected void DfbSwingStep(float dt)
 	{
-		if (m_DfbBrain && m_ActualTarget && pCurrentCommandID == DayZInfectedConstants.COMMANDID_ATTACK)
-		{
-			DayZInfectedCommandAttack swing = GetCommand_Attack();
-			if (swing && swing.WasHit())
-			{
-				DfbStrike(m_ActualTarget);
-				m_ActualTarget = null;
-			}
-		}
-		return super.FightLogic(pCurrentCommandID, pInputController, pDt);
+		if (!m_DfbPrey)
+			return;
+		m_ActualTarget = null;
+		m_DfbSwung += dt;
+		DayZInfectedCommandAttack swing = GetCommand_Attack();
+		bool down = swing && swing.WasHit();
+		if (!down && m_DfbSwung < DFB_Brain.LATEST)
+			return;
+		if (!down)
+			DFB_Brain.s_Late++;
+		EntityAI prey = m_DfbPrey;
+		m_DfbPrey = null;
+		DfbStrike(prey);
+	}
+
+	//! server: a swing at this one has begun
+	void DfbAim(EntityAI prey)
+	{
+		m_DfbPrey = prey;
+		m_DfbSwung = 0;
 	}
 
 	//! server: the hand comes down on this one, the same way the game does it
@@ -693,19 +713,27 @@ modded class ZombieBase
 			return;
 		}
 		string ammo = m_ActualAttackType.m_AmmoType;
+		if (ammo == "")
+			ammo = "MeleeZombie";
+		bool blocked = false;
 		PlayerBase player = PlayerBase.Cast(victim);
 		if (player && player.GetMeleeFightLogic() && player.GetMeleeFightLogic().IsInBlock())
 		{
 			float off = Math.RAD2DEG * Math.AbsFloat(Math3D.AngleFromPosition(player.GetPosition(), MiscGameplayFunctions.GetHeadingVector(player), GetPosition()));
 			if (off <= GameConstants.AI_MAX_BLOCKABLE_ANGLE)
 			{
+				blocked = true;
 				ammo = "Dummy_Light";
 				if (m_ActualAttackType.m_IsHeavy == 1)
 					ammo = "MeleeZombie";
 			}
 		}
 		DFB_Brain.s_Landed++;
+		if (player)
+			player.m_DfbStruck = false;
 		DamageSystem.CloseCombatDamageName(this, victim, victim.GetHitComponentForAI(), ammo, victim.ModelToWorld(victim.GetDefaultHitPosition()));
+		if (player && !blocked)
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(player.DfbFelt, 200, false);
 	}
 
 	// clients pick growls and screams from the synced mind state

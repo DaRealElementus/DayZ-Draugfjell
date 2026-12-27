@@ -13,10 +13,31 @@ modded class PlayerBase
 	float m_DfbTalkTimer;
 	float m_DfbSendTimer;
 	int m_DfbFlags = -1;
+	bool m_DfbStruck;		// server: the game has dealt the damage of the last blow
 	int m_DfbShots;			// fired and not yet reported as a hit on a giant
 	// both sides: the head is under water
 	bool m_DfbDeep;
 	bool m_DfbSwim;
+
+	override void EEHitBy(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
+	{
+		m_DfbStruck = true;
+		super.EEHitBy(damageResult, damageType, source, component, dmgZone, ammo, modelPos, speedCoef);
+	}
+
+	//! server, a moment after the hand of an infected came down: when the game made nothing of it, it hurts all the same
+	void DfbFelt()
+	{
+		if (m_DfbStruck || !IsAlive() || !GetAllowDamage())
+			return;
+		m_DfbStruck = true;
+		DFB_Brain.s_Silent++;
+		DecreaseHealth("", "Health", 6);
+		DecreaseHealth("", "Shock", 10);
+		array<string> places = {"LeftForeArmRoll", "RightForeArmRoll", "Spine2", "LeftLeg", "RightLeg"};
+		if (GetBleedingManagerServer() && Math.RandomFloat01() < 0.2)
+			GetBleedingManagerServer().AttemptAddBleedingSourceBySelection(places.GetRandomElement());
+	}
 
 	//! nobody runs along the bottom of a lake
 	void DfbSetDeep(bool deep, bool swim)

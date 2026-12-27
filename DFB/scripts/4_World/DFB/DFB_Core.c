@@ -2177,7 +2177,7 @@ class DFB_Core
 				string why = "No infected of the bunker within 15 m.";
 				if (closest)
 					why = closest.Explain(player);
-				why += ". Swings " + DFB_Brain.s_Swings.ToString() + ", hit " + DFB_Brain.s_Landed.ToString() + ", too far " + DFB_Brain.s_TooFar.ToString() + ", wall " + DFB_Brain.s_Walled.ToString();
+				why += ". Swings " + DFB_Brain.s_Swings.ToString() + ", hit " + DFB_Brain.s_Landed.ToString() + ", too far " + DFB_Brain.s_TooFar.ToString() + ", wall " + DFB_Brain.s_Walled.ToString() + ", late " + DFB_Brain.s_Late.ToString() + ", ignored by the game " + DFB_Brain.s_Silent.ToString();
 				why += ". Your health " + Math.Round(player.GetHealth("", "Health")).ToString();
 				if (!player.GetAllowDamage())
 					why += ", YOU CANNOT BE HURT";
@@ -2196,7 +2196,7 @@ class DFB_Core
 		}
 		string msg = "stage " + m_State.stage.ToString() + ", circuits " + m_State.poweredRooms.Count().ToString() + "/" + Capacity().ToString();
 		msg += ", infected " + m_Director.Living().ToString() + ", inside " + m_Inside.Count().ToString() + ", outside " + m_Outside.Count().ToString();
-		msg += ". Swings " + DFB_Brain.s_Swings.ToString() + ": hit " + DFB_Brain.s_Landed.ToString() + ", too far " + DFB_Brain.s_TooFar.ToString() + ", wall " + DFB_Brain.s_Walled.ToString();
+		msg += ". Swings " + DFB_Brain.s_Swings.ToString() + ": hit " + DFB_Brain.s_Landed.ToString() + ", too far " + DFB_Brain.s_TooFar.ToString() + ", wall " + DFB_Brain.s_Walled.ToString() + ", late " + DFB_Brain.s_Late.ToString() + ", ignored by the game " + DFB_Brain.s_Silent.ToString();
 		if (!player.GetAllowDamage())
 			msg += ". YOU CANNOT BE HURT";
 		if (player.m_DfbGhost)
