@@ -200,6 +200,7 @@ class DFB_Disaster
 	{
 		vector lpos = m_Inst.ToLocal(hole.GetPosition() + hole.GetDirection() * 1.3);
 		vector side = hole.GetDirection().Perpend();
+		count = m_Core.m_Director.Scaled(count);
 		for (int i = 0; i < count; i++)
 		{
 			vector at = lpos + side * Math.RandomFloat(-0.8, 0.8);
@@ -357,7 +358,7 @@ class DFB_Disaster
 			int count = 3;
 			if (state == PLATED)
 				count = 1;
-			if (m_Core.m_Director.Living() + count <= DFB_Config.Get().maxBunkerZombies)
+			if (m_Core.m_Director.Living() + count <= m_Core.m_Director.MostZombies())
 				Pour(hole, count);
 		}
 	}

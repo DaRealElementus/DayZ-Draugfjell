@@ -65,6 +65,31 @@ class DFB_Director
 		return list.GetRandomElement();
 	}
 
+	//! the more players, the more infected: 1 + 0.2 for each of them
+	float CrowdScale()
+	{
+		int count = 0;
+		foreach (PlayerBase p : m_Players)
+		{
+			if (p && p.IsAlive() && !p.m_DfbGhost)
+				count++;
+		}
+		return 1 + DFB_Config.Get().crowdPerPlayer * count;
+	}
+
+	//! `n` of them, for this many players. The part behind the point is a chance, so that small groups come out right on average too
+	int Scaled(int n)
+	{
+		return Math.Floor(n * CrowdScale() + Math.RandomFloat01());
+	}
+
+	int MostZombies()
+	{
+		DFB_Config cfg = DFB_Config.Get();
+		float most = Math.Min(cfg.maxBunkerZombies * CrowdScale(), Math.Max(cfg.maxBunkerZombies, cfg.maxBunkerZombiesEver));
+		return Math.Round(most);
+	}
+
 	int Living()
 	{
 		return m_Brains.Count() + m_Queue.Count();
@@ -185,6 +210,7 @@ class DFB_Director
 		}
 		if (wild.Count() > 0)
 			from = wild;
+		count = Scaled(count);
 		for (i = 0; i < count; i++)
 		{
 			int src = from.GetRandomElement();
@@ -515,7 +541,8 @@ class DFB_Director
 		float calm = 35;
 		float refill = cfg.crowdRefillSeconds;
 		float forget = 300;
-		int cap = cfg.maxBunkerZombies;
+		int cap = MostZombies();
+		float scale = CrowdScale();
 		bool opening = IsOpening();
 		array<string> types = cfg.hallZombies;
 		if (opening)
@@ -552,6 +579,10 @@ class DFB_Director
 				want = Math.Ceil(want * cfg.openingCrowd);
 			if (want <= 0)
 				continue;
+			// every room rounds at a point of its own, always the same one: one more in some of them, not in all
+			float share = area * 0.618;
+			share -= Math.Floor(share);
+			want = Math.Floor(want * scale + share);
 
 			// first visit after a while: fill it at once. Otherwise one at a time.
 			bool fresh = now - m_LastActive.Get(area) > forget;
@@ -618,6 +649,7 @@ class DFB_Director
 		DFB_GeneratorBase target = running.GetRandomElement();
 		vector goal = StandingSpot(target);
 		int sent = 0;
+		int size = Scaled(DFB_Config.Get().generatorRaidSize);
 		for (int pass = 0; pass < 2; pass++)
 		{
 			float range = 60;
@@ -625,7 +657,7 @@ class DFB_Director
 				range = 140;
 			foreach (DFB_Brain b : m_Brains)
 			{
-				if (sent >= DFB_Config.Get().generatorRaidSize)
+				if (sent >= size)
 					break;
 				if (!b || b.m_Fixed || b.m_Stay || b.m_Mode != DFB_Mode.WANDER || b.m_Area < 0)
 					continue;

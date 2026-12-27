@@ -1383,7 +1383,7 @@ class DFB_Core
 			return;
 		m_State.valves.Set(st.GetIndex(), 1);
 		st.PlaySfx(DFB_Sfx.CLICK);
-		m_Director.Release("DFB_ProtoZombie", st.m_AreaIdx, DFB_Config.Get().protoPerValve);
+		m_Director.Release("DFB_ProtoZombie", st.m_AreaIdx, m_Director.Scaled(DFB_Config.Get().protoPerValve));
 		int open = 0;
 		foreach (int v : m_State.valves)
 			open += v;
