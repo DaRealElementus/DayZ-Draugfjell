@@ -24,6 +24,7 @@ class DFB_Cue
 	static const int BODY = 18;		// not a cue: how mutants hide the body underneath, where[0] = DFB_Mutant.s_Hide
 	static const int LINE = 20;		// silent: where[] = origin of the bunker, right before TRAM
 	static const int TRAM = 21;		// where[] = from, to, seconds
+	static const int SHRIEK = 22;	// where[] = the Static that has been woken
 	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
 	static string SoundSet(int id)
@@ -43,6 +44,7 @@ class DFB_Cue
 			case GEIGER1: return "DFB_CueGeiger1_SoundSet";
 			case GEIGER2: return "DFB_CueGeiger2_SoundSet";
 			case SCREAM: return "DFB_Scream_SoundSet";
+			case SHRIEK: return "DFB_Shriek_SoundSet";
 			case ROAR: return "DFB_Roar_SoundSet";
 			case PILOT: return "DFB_Pilot_SoundSet";
 			case ANSWER: return "DFB_CueAnswer_SoundSet";
@@ -103,7 +105,7 @@ class DFB_Cue
 		string setName = SoundSet(id);
 		if (setName == "")
 			return;
-		if (id == SCREAM || id == ROAR || id == PILOT)
+		if (id == SCREAM || id == SHRIEK || id == ROAR || id == PILOT)
 		{
 			EffectSound voice = SEffectManager.PlaySound(setName, where);
 			if (voice)

@@ -188,15 +188,20 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles, tier 5 is the garrison.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.
 
-### Hulk, Rattler, Crawler
+### Hulk, Rattler, Crawler, Static
 They mix with the crowd once the turbine runs; the Hulk only after the security console, in the bigger rooms.
 - **Hulk**: one arm never stopped growing. Slow, ducks under doors, wrecks them, and hits everybody in front of it. You see every blow coming a second ahead: step aside. It soaks up more than a magazine: run, aim for the head, or use a grenade, which counts four times. The Growth in the last lab takes about three times as much.
 - **Rattler**: a skeleton whose body stops bullets like plate armour. Shoot the skull, or use something blunt: wrench, hammer, bat. You hear its bones only while it moves.
 - **Crawler**: runs along the walls and glows a soft green. Fast, dies quickly.
+- **Static**: a soldier whose own implant never stopped sending. You cannot see it with any light; only the sonar shows it, in violet. Within 14 m, through walls too, it jams your implant: names, pings and the map
+  drift around and show no distance, and from about 3.5 m they are gone. The crackle in your head gets denser the closer it is. Red pointers to friends who are down always stay right.
+  It takes a step or two, stands, and leaves you alone, whatever noise you make. **A sonar pulse that reaches it (same room or through an open doorway, whichever way you look) makes it shriek and come for whoever sent it, for 20 seconds.** So does a bullet.
+  It jogs at most, and loses you like the others if you get into the dark and keep quiet. Dead, its body can be seen. It only turns up while somebody has an implant.
 
 The Hulk and the Growth are sculpted in `tools/beasts.py` and move by `DFB_Giants.c`; `python3 tools/test_giants.py` checks the movement without the game.
 
-`mutantShare` in `config.json` is how much of the crowd they are (0.1 = one in ten, 0 = none), `maxHulks`, `maxRattlers` and `maxCrawlers` how many at a time.
+`mutantShare` in `config.json` is how much of the crowd they are (0.1 = one in ten, 0 = none), `maxHulks`, `maxRattlers`, `maxCrawlers` and `maxStatics` how many at a time. `staticAngrySeconds`: how long it stays angry.
+`!bunker static` puts one into the room you are in.
 `!bunker shot hulk`, `rattler` or `crawler` shows you one. If you see a mummy inside one of them, try `!bunker body 2` and `!bunker body 3` (`1` is the normal way).
 
 ### Protozombie look

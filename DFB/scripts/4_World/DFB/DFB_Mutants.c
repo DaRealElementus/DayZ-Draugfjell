@@ -2,6 +2,7 @@
 // ("camo") and can be taken away; every client dresses it. The game ignores SetScale() on infected, so size comes from the pieces.
 //   Hulk and the Growth    are in DFB_Giants.c, they have a skeleton of their own
 //   Rattler  (DFB_Rattler) bare bones, hung on the skeleton of a hidden body
+//   Static   (DFB_Shade)   nothing at all, only the sonar finds the hidden body
 //   Crawler  (DFB_Crawler) a glowing thing on the wall, right where its hidden body stands
 class DFB_Mutant extends ZombieMaleBase
 {
@@ -520,5 +521,131 @@ class DFB_Crawler extends DFB_Mutant
 			skin.SetObjectMaterial(0, "DFB\\data\\dfb_crawl_off.rvmat");
 			skin.SetObjectMaterial(1, "DFB\\data\\dfb_crawl_off.rvmat");
 		}
+	}
+}
+
+//! The Static: a soldier whose implant never stopped sending. Nobody can see it, only the sonar. Its noise drowns every other
+//! implant around it. It hardly moves and wants nothing from anybody, until a pulse or a bullet hits it. Dead, it can be seen.
+class DFB_Shade extends DFB_Mutant
+{
+	static const float RANGE = 14;		// metres its noise carries, through walls too
+	static ref array<DFB_Shade> s_All = new array<DFB_Shade>;	// client
+
+	protected float m_AngryUntil = -1000;	// server
+	protected float m_StepIn;
+	protected bool m_Stands;
+	protected bool m_Seen;
+
+	void DFB_Shade()
+	{
+		if (g_Game && g_Game.IsServer())
+			m_DfbPool = DFB_Config.Get().staticHealth;
+	}
+
+	void ~DFB_Shade()
+	{
+		if (s_All)
+			s_All.RemoveItem(this);
+	}
+
+	override protected void PutOn()
+	{
+		s_All.Insert(this);
+	}
+
+	//! client: how much of the implant is lost at this place, 0 to 1
+	static float Jam(vector at)
+	{
+		float worst = 0;
+		foreach (DFB_Shade shade : s_All)
+		{
+			if (shade && shade.IsAlive())
+				worst = Math.Max(worst, 1 - vector.Distance(shade.GetPosition(), at) / RANGE);
+		}
+		return worst;
+	}
+
+	//! server: a pulse has found it
+	void Enrage(PlayerBase who)
+	{
+		if (!m_DfbBrain || !who || who.DfbSpared())
+			return;
+		float now = g_Game.GetTickTime();
+		bool woken = DfbCalm();
+		m_AngryUntil = now + DFB_Config.Get().staticAngrySeconds;
+		m_DfbBrain.Hunt(who, DFB_Config.Get().staticAngrySeconds);
+		if (!woken || !DFB_Core.Get())
+			return;
+		foreach (PlayerBase p : DFB_Core.Get().m_All)
+		{
+			if (p && vector.Distance(p.GetPosition(), GetPosition()) < 60)
+				DFB_Cue.Send(p, DFB_Cue.SHRIEK, GetPosition() + "0 1.6 0");
+		}
+	}
+
+	override void DfbHurt(float dmg, PlayerBase shooter)
+	{
+		if (shooter)
+			Enrage(shooter);
+		super.DfbHurt(dmg, shooter);
+	}
+
+	override bool DfbCalm()
+	{
+		return g_Game.GetTickTime() > m_AngryUntil;
+	}
+
+	//! one or two steps, then it stands there again
+	override bool DfbRests(float dt)
+	{
+		if (!DfbCalm())
+			return false;
+		m_StepIn -= dt;
+		if (m_StepIn <= 0)
+		{
+			m_Stands = !m_Stands;
+			if (m_Stands)
+				m_StepIn = Math.RandomFloat(2.5, 4);
+			else
+				m_StepIn = Math.RandomFloat(1.2, 1.6);
+		}
+		return m_Stands;
+	}
+
+	override float DfbTopSpeed()
+	{
+		if (DfbCalm())
+			return 1;
+		return 2;
+	}
+
+	override protected float DfbHeadFactor()
+	{
+		return 2;
+	}
+
+	//! its implant dies with it, and there it lies
+	override protected void HideBody()
+	{
+		if (IsAlive())
+		{
+			super.HideBody();
+			return;
+		}
+		if (m_Seen)
+			return;
+		m_Seen = true;
+		TStringArray textures = new TStringArray;
+		TStringArray materials = new TStringArray;
+		g_Game.ConfigGetTextArray("CfgVehicles ZmbM_Mummy hiddenSelectionsTextures", textures);
+		g_Game.ConfigGetTextArray("CfgVehicles ZmbM_Mummy hiddenSelectionsMaterials", materials);
+		int i;
+		for (i = 0; i < textures.Count(); i++)
+			SetObjectTexture(i, textures[i]);
+		for (i = 0; i < materials.Count(); i++)
+			SetObjectMaterial(i, materials[i]);
+		if (m_Hidden >= 2)
+			SetInvisible(false);
+		m_Hidden = s_Hide;
 	}
 }

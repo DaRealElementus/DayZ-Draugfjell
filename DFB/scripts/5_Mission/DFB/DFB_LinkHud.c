@@ -141,6 +141,9 @@ class DFB_LinkHud
 	protected float m_Heading;
 	protected float m_Tilt;
 	protected int m_Cast;
+	protected ref array<bool> m_Odd = new array<bool>;	// a Static
+	static float s_Jam;			// how much of the implant a Static drowns, 0 to 1
+	protected float m_CrackleIn;
 
 	void ~DFB_LinkHud()
 	{
@@ -195,6 +198,7 @@ class DFB_LinkHud
 		foreach (DFB_Mate mate : DFB_Link.s_Mates)
 			mate.m_Shown = mate.m_Shown + (mate.m_Pos - mate.m_Shown) * Math.Min(1, dt * 5);
 
+		Jam(player, alive && DFB_Link.s_On, dt);
 		bool show = alive && !film && !menu;
 		m_Root.Show(show);
 		if (!show || !m_Pen.Begin())
@@ -212,6 +216,29 @@ class DFB_LinkHud
 		m_Pen.End();
 	}
 
+	//! where a jammed marker is said to be: it drifts around the true place
+	static float Drift(int n, float size)
+	{
+		float now = g_Game.GetTickTime();
+		return (Math.Sin(now * 3.1 + n * 1.7) + Math.Sin(now * 7.3 + n * 4.1) * 0.5) * s_Jam * size;
+	}
+
+	protected void Jam(PlayerBase player, bool linked, float dt)
+	{
+		float want = 0;
+		if (linked)
+			want = DFB_Shade.Jam(player.GetPosition());
+		s_Jam += (want - s_Jam) * Math.Min(1, dt * 3);
+		if (s_Jam < 0.05)
+			return;
+		m_CrackleIn -= dt;
+		if (m_CrackleIn > 0)
+			return;
+		// like a Geiger counter: the closer, the more of it
+		m_CrackleIn = Math.RandomFloat(0.7, 1.2) * (0.5 + 3.5 * (1 - s_Jam));
+		DFB_Link.Beep(player, "DFB_Static_SoundSet");
+	}
+
 	protected void Notes()
 	{
 		string big = "";
@@ -226,6 +253,8 @@ class DFB_LinkHud
 			big = "NOBODY IS LEFT STANDING";
 			small = "The bunker starts over in " + DFB_Link.s_Left.ToString();
 		}
+		else if (big == "" && m_WaitNote <= 0 && s_Jam > 0.3)
+			small = "Implant jammed";
 		else if (big == "" && m_WaitNote > 0)
 			small = "Sonar is still charging";
 		if (m_Big)
@@ -284,24 +313,30 @@ class DFB_LinkHud
 	// ------------------------------------------------------------------ friends, pings, waypoints
 	protected void Markers()
 	{
+		int n = 0;
 		foreach (DFB_Mate mate : DFB_Link.s_Mates)
 		{
 			if (mate.m_Down)
 				Marker(DFB_Link.ToWorld(mate.m_Shown) + "0 0.7 0", mate.m_Name + " IS DOWN", DFB_Ink.DOWN, 11, 3, 0);
-			else
-				Marker(DFB_Link.ToWorld(mate.m_Shown) + "0 2 0", mate.m_Name, DFB_Ink.MATE, 5, 2, 4);
+			else if (s_Jam < 0.75)
+				Marker(DFB_Link.ToWorld(mate.m_Shown) + "0 2 0", mate.m_Name, DFB_Ink.MATE, 5, 2, 4, n + 1);
+			n++;
 		}
+		if (s_Jam >= 0.75)
+			return;
 		foreach (DFB_Mark mark : DFB_Link.s_Marks)
 		{
+			n++;
 			float up = 0;
 			if (mark.m_Kind == DFB_Mark.WAYPOINT)
 				up = 1.2;
-			Marker(DFB_Link.ToWorld(mark.m_Pos) + Vector(0, up, 0), DFB_Ink.Text(mark), DFB_Ink.Of(mark), 8, 2, 0);
+			Marker(DFB_Link.ToWorld(mark.m_Pos) + Vector(0, up, 0), DFB_Ink.Text(mark), DFB_Ink.Of(mark), 8, 2, 0, n + 1);
 		}
 	}
 
 	//! one thing in the world. Out of sight it sits at the edge of the screen, on the side to turn to.
-	protected void Marker(vector w, string text, int color, float size, float width, float hideWithin)
+	//! `n` tells the ones apart that a Static can move, 0 = none can
+	protected void Marker(vector w, string text, int color, float size, float width, float hideWithin, int n = 0)
 	{
 		float metres = vector.Distance(w, m_Eye);
 		if (metres < hideWithin)
@@ -331,8 +366,15 @@ class DFB_LinkHud
 			x = m_Pen.m_W * 0.5 + dx / len * m_Pen.m_W * 0.44;
 			y = m_Pen.m_H * 0.48 + dy / len * m_Pen.m_H * 0.4;
 		}
+		string far = Math.Round(metres).ToString();
+		if (n > 0 && s_Jam > 0.05)
+		{
+			x += Drift(n, 260);
+			y += Drift(n + 9, 140);
+			far = "??";
+		}
 		m_Pen.Diamond(x, y, size, width, color);
-		m_Pen.Word(text + "  " + Math.Round(metres).ToString() + " m", x, y + size + 12, color);
+		m_Pen.Word(text + "  " + far + " m", x, y + size + 12, color);
 	}
 
 	// ------------------------------------------------------------------ sonar
@@ -346,6 +388,7 @@ class DFB_LinkHud
 			m_Specks.Clear();
 			m_Far.Clear();
 			m_Warm.Clear();
+			m_Odd.Clear();
 			m_Bright.Clear();
 			m_Size.Clear();
 			m_Source = m_Eye;
@@ -385,8 +428,13 @@ class DFB_LinkHud
 				continue;
 			float half = Math.Clamp(m_Size.Get(i) * metre / depth, 2, 60) * 0.5;
 			float b = m_Bright.Get(i);
+			// noise in the picture, but a picture
+			if (s_Jam > 0.05)
+				s[0] = s[0] + Math.RandomFloat(-9, 9) * s_Jam;
 			int color;
-			if (m_Warm.Get(i))
+			if (m_Odd.Get(i))
+				color = ARGB(Math.Round(255 * left), Math.Round(170 + 60 * b), Math.Round(70 + 90 * b), 255);
+			else if (m_Warm.Get(i))
 				color = ARGB(Math.Round(245 * left), 255, Math.Round(60 + 90 * b), 40);
 			else if (since < 0.12)
 			{
@@ -458,8 +506,11 @@ class DFB_LinkHud
 		if (!DayZPhysics.RaycastRV(m_Source, m_Source + way * range, hit, normal, part, m_Things, null, player, false, false, ObjIntersectView))
 			return;
 		bool warm = false;
+		bool odd = false;
 		foreach (Object thing : m_Things)
 		{
+			if (DFB_Shade.Cast(thing))
+				odd = true;
 			if (ZombieBase.Cast(thing))
 				warm = true;
 		}
@@ -485,6 +536,7 @@ class DFB_LinkHud
 		m_Specks.Insert(hit);
 		m_Far.Insert(far);
 		m_Warm.Insert(warm);
+		m_Odd.Insert(odd);
 		m_Bright.Insert(Math.Clamp(bright, 0, 1));
 		m_Size.Insert(size * far * WIDE / COLS * Math.DEG2RAD * 0.86);
 	}
@@ -638,10 +690,17 @@ class DFB_MapMenu extends UIScriptedMenu
 
 	protected void Things(vector me, PlayerBase player)
 	{
+		int n = 0;
+		float jam = DFB_LinkHud.s_Jam;
+		if (jam > 0.3)
+			m_Pen.Word("IMPLANT JAMMED", m_Pen.m_W * 0.5, 40, DFB_Ink.DOWN, 22);
 		foreach (DFB_Mark mark : DFB_Link.s_Marks)
 		{
-			float kx = SX(mark.m_Pos[0]);
-			float ky = SY(mark.m_Pos[2]);
+			if (jam >= 0.75)
+				break;
+			n++;
+			float kx = SX(mark.m_Pos[0]) + DFB_LinkHud.Drift(n, 120);
+			float ky = SY(mark.m_Pos[2]) + DFB_LinkHud.Drift(n + 9, 120);
 			m_Pen.Diamond(kx, ky, 7, 2.5, DFB_Ink.Of(mark));
 			m_Pen.Word(DFB_Ink.Text(mark), kx, ky + 18, DFB_Ink.Of(mark), 14);
 		}
@@ -656,15 +715,25 @@ class DFB_MapMenu extends UIScriptedMenu
 			}
 			float x = SX(mate.m_Shown[0]);
 			float y = SY(mate.m_Shown[2]);
+			if (!mate.m_Down)
+			{
+				if (jam >= 0.75)
+					continue;
+				n++;
+				x += DFB_LinkHud.Drift(n, 120);
+				y += DFB_LinkHud.Drift(n + 9, 120);
+			}
 			m_Pen.Diamond(x, y, 5, 4, color);
 			m_Pen.Word(text, x, y - 16, color, 15);
 		}
 		// yourself: an arrow
+		if (jam >= 0.75)
+			return;
 		vector dir = player.GetDirection();
 		dir[1] = 0;
 		dir.Normalize();
-		float mx = SX(me[0]);
-		float my = SY(me[2]);
+		float mx = SX(me[0]) + DFB_LinkHud.Drift(20, 120);
+		float my = SY(me[2]) + DFB_LinkHud.Drift(29, 120);
 		float tx = mx + dir[0] * 13;
 		float ty = my - dir[2] * 13;
 		float wide = dir[2] * 7;

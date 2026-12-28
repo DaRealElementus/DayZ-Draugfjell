@@ -439,6 +439,19 @@ class DFB_Team
 			if (vector.Distance(b.m_Z.GetPosition(), here) <= DFB_Config.Get().sonarRange)
 				found.Insert(m_Core.m_Bunker.ToLocal(b.m_Z.GetPosition()));
 		}
+		// the pulse is the one thing a Static feels. Walls and closed doors keep it out
+		foreach (DFB_Brain other : m_Core.m_Director.m_Brains)
+		{
+			if (!other)
+				continue;
+			DFB_Shade shade = DFB_Shade.Cast(other.m_Z);
+			if (!shade || !shade.IsAlive() || vector.Distance(shade.GetPosition(), here) > DFB_Config.Get().sonarRange)
+				continue;
+			vector from = m_Core.m_Bunker.ToLocal(here);
+			vector to = m_Core.m_Bunker.ToLocal(shade.GetPosition());
+			if (m_Core.m_Bunker.NoWallBetween(from, m_Core.m_Bunker.m_Layout.AreaAt(from), to, m_Core.m_Bunker.m_Layout.AreaAt(to)))
+				shade.Enrage(p);
+		}
 		ScriptRPC rpc = new ScriptRPC();
 		float range = DFB_Config.Get().sonarRange;
 		float wait = DFB_Config.Get().sonarSeconds;

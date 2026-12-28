@@ -1947,6 +1947,13 @@ class CfgVehicles
 		hiddenSelectionsTextures[] = {""};
 		hiddenSelectionsMaterials[] = {""};
 	};
+	class DFB_Shade: ZmbM_Mummy
+	{
+		scope = 2;
+		displayName = "Static";
+		hiddenSelectionsTextures[] = {""};
+		hiddenSelectionsMaterials[] = {""};
+	};
 };
 class CfgSoundShaders
 {
@@ -2110,6 +2117,20 @@ class CfgSoundShaders
 		volume = 1;
 		frequency = 1;
 		range = 22;
+	};
+	class DFB_Static_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_static1", 1}, {"DFB\sounds\dfb_static2", 1}, {"DFB\sounds\dfb_static3", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 20;
+	};
+	class DFB_Shriek_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_shriek", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 70;
 	};
 	class DFB_CueChime_SoundShader
 	{
@@ -2455,6 +2476,24 @@ class CfgSoundSets
 	class DFB_Chitter_SoundSet
 	{
 		soundShaders[] = {"DFB_Chitter_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Static_SoundSet
+	{
+		soundShaders[] = {"DFB_Static_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Shriek_SoundSet
+	{
+		soundShaders[] = {"DFB_Shriek_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;

@@ -35,7 +35,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 7;
+	int version = 8;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -80,6 +80,9 @@ class DFB_Config
 	int maxRattlers = 3;
 	int maxCrawlers = 3;
 	int maxHulks = 1;				// from the labs on
+	int maxStatics = 2;				// only while somebody has an implant
+	float staticHealth = 300;
+	float staticAngrySeconds = 20;	// how long it is after somebody whose sonar has hit it
 	float rattlerHealth = 220;
 	float crawlerHealth = 110;
 	float bruteHealth = 4000;		// the Hulk
@@ -322,6 +325,14 @@ class DFB_Config
 			s_Instance.sonarNoise = blank.sonarNoise;
 			s_Instance.pingSeconds = blank.pingSeconds;
 			s_Instance.version = 7;
+		}
+		if (s_Instance.version < 8)
+		{
+			DFB_Config fresh = new DFB_Config();
+			s_Instance.maxStatics = fresh.maxStatics;
+			s_Instance.staticHealth = fresh.staticHealth;
+			s_Instance.staticAngrySeconds = fresh.staticAngrySeconds;
+			s_Instance.version = 8;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

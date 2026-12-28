@@ -2255,13 +2255,27 @@ class DFB_Core
 					m_Team.Revive(fallen, player);
 				return;
 			}
+			case "static":
+			{
+				// a test: one of them in this room, and the implant to find it with
+				int room = m_Bunker.AreaAt(player.GetPosition());
+				if (room < 0)
+				{
+					DFB_Util.Tell(player, "Only inside the bunker.");
+					return;
+				}
+				m_Team.Implant(player);
+				m_Director.Enqueue("DFB_Shade", m_Bunker.FreePoint(room, 1));
+				DFB_Util.Tell(player, "A Static is somewhere in this room.");
+				return;
+			}
 			case "body":
 			{
 				// a test: 1 = no texture, 2 = the game's own switch, 3 = both, 0 = show it
 				int hide = Math.Clamp(arg.ToInt(), 0, 3);
 				foreach (PlayerBase viewer : m_All)
 					DFB_Cue.Send(viewer, DFB_Cue.BODY, Vector(hide, 0, 0));
-				DFB_Util.Tell(player, "The body under Hulk, Rattler and Crawler: way " + hide.ToString() + " of hiding it.");
+				DFB_Util.Tell(player, "The body under Hulk, Rattler, Crawler and Static: way " + hide.ToString() + " of hiding it.");
 				return;
 			}
 			case "why":

@@ -252,6 +252,17 @@ class DFB_Director
 		return count;
 	}
 
+	//! without an implant nobody would ever know it was there
+	protected bool AnyImplant()
+	{
+		foreach (PlayerBase p : m_Players)
+		{
+			if (p && DFB_Core.Get().m_Team.HasImplant(p))
+				return true;
+		}
+		return false;
+	}
+
 	//! now and then something worse takes the place of one of the crowd
 	protected string Mutate(string type, int area)
 	{
@@ -264,6 +275,8 @@ class DFB_Director
 		// it needs room, and by then the players have guns
 		if (dice < 0.25 && !narrow && DFB_Core.Get().m_State.stage > DFB_Stage.OVERRIDE && CountOf("DFB_Brute") < cfg.maxHulks)
 			return "DFB_Brute";
+		if (Math.RandomFloat01() < 0.25 && CountOf("DFB_Shade") < cfg.maxStatics && AnyImplant())
+			return "DFB_Shade";
 		if (dice < 0.6 && narrow && CountOf("DFB_Crawler") < cfg.maxCrawlers)
 			return "DFB_Crawler";
 		if (CountOf("DFB_Rattler") < cfg.maxRattlers)
@@ -574,7 +587,8 @@ class DFB_Director
 				Notice(b);
 				b.Think(0.5);
 			}
-			if (b.m_Area >= 0)
+			// nobody has to find the one they cannot see before a room counts as cleared
+			if (b.m_Area >= 0 && !DFB_Shade.Cast(b.m_Z))
 				m_Count.Set(b.m_Area, m_Count.Get(b.m_Area) + 1);
 		}
 

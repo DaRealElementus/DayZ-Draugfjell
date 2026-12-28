@@ -79,6 +79,9 @@ class DFB_Brain
 
 	void SetGoal(vector lpos, int area, int mode, float memory)
 	{
+		// this one does not care
+		if (mode != DFB_Mode.WANDER && m_Z.DfbCalm())
+			return;
 		m_Goal = lpos;
 		m_GoalArea = area;
 		m_Called = false;
@@ -88,7 +91,7 @@ class DFB_Brain
 
 	void Hunt(PlayerBase player, float memory)
 	{
-		if (m_Frozen)
+		if (m_Frozen || m_Z.DfbCalm())
 			return;
 		m_Target = player;
 		m_Mode = DFB_Mode.HUNT;
@@ -116,6 +119,12 @@ class DFB_Brain
 	{
 		m_Memory -= dt;
 		m_Area = m_Inst.AreaAt(m_Z.GetPosition());
+		if (m_Mode != DFB_Mode.WANDER && m_Z.DfbCalm())
+		{
+			m_Target = null;
+			PickWander();
+			return;
+		}
 
 		if (m_Mode == DFB_Mode.HUNT)
 		{
@@ -289,7 +298,7 @@ class DFB_Brain
 		if (m_Cooldown > 0)
 			m_Cooldown -= dt;
 		// both feet on the ground while the fist comes down: whoever sees it coming can step aside
-		if (m_Z.DfbSwinging())
+		if (m_Z.DfbSwinging() || m_Z.DfbRests(dt))
 		{
 			ctrl.OverrideMovementSpeed(true, 0);
 			return;
@@ -606,6 +615,18 @@ modded class ZombieBase
 	float DfbTopSpeed()
 	{
 		return 3;
+	}
+
+	//! server: does not hunt, whatever it sees or hears
+	bool DfbCalm()
+	{
+		return false;
+	}
+
+	//! server: stands still for now
+	bool DfbRests(float dt)
+	{
+		return false;
 	}
 
 	bool DfbOwnSwing()
