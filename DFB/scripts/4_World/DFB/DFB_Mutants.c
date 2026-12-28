@@ -16,10 +16,14 @@ class DFB_Mutant extends ZombieMaleBase
 	protected float m_HideIn;
 	protected float m_Watch;
 
+	static ref array<DFB_Mutant> s_Dressed = new array<DFB_Mutant>;	// client
+
 	static int s_Hide = 1;			// how the body underneath is hidden: 1 = no texture, 2 = SetInvisible, 3 = both, 0 = not (!bunker body)
 
 	void ~DFB_Mutant()
 	{
+		if (s_Dressed)
+			s_Dressed.RemoveItem(this);
 		if (!g_Game)
 			return;
 		if (m_Dressed)
@@ -60,7 +64,44 @@ class DFB_Mutant extends ZombieMaleBase
 		m_Dressed = true;
 		HideBody();
 		PutOn();
+		s_Dressed.Insert(this);
 		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Insert(this.OnFrame);
+	}
+
+	//! client: what can be seen of it are pieces, not the body underneath
+	bool DfbShaped()
+	{
+		return m_Dressed && m_Pieces && m_Pieces.Count() > 0;
+	}
+
+	//! client, for the sonar: points on the pieces that face the eye, the way they face and how big each of them is
+	void DfbSkin(vector eye, array<vector> at, array<vector> face, array<float> size)
+	{
+		float far = vector.Distance(eye, GetPosition());
+		foreach (Object piece : m_Pieces)
+		{
+			if (!piece)
+				continue;
+			DFB_Shape shape = DFB_Shape.Of(piece.GetType());
+			if (!shape)
+				continue;
+			// far away a few of them give the same picture
+			float thin = 0.009 * far / shape.m_Gap;
+			thin = Math.Clamp(thin * thin, 1, 6);
+			int count = Math.Min(Math.Ceil(shape.m_At.Count() / thin), shape.m_At.Count());
+			float wide = shape.m_Gap * Math.Sqrt(thin) * 1.1;
+			vector origin = piece.ModelToWorld(vector.Zero);
+			for (int i = 0; i < count; i++)
+			{
+				vector p = piece.ModelToWorld(shape.m_At.Get(i));
+				vector n = piece.ModelToWorld(shape.m_Face.Get(i)) - origin;
+				if (vector.Dot(n, p - eye) >= 0)
+					continue;
+				at.Insert(p);
+				face.Insert(n.Normalized());
+				size.Insert(wide);
+			}
+		}
 	}
 
 	override void OnVariablesSynchronized()

@@ -120,6 +120,8 @@ class DFB_LinkHud
 	static const float HIGH = 60;
 	static const float CHARGE = 2.5;	// seconds to hold the key for all of it
 	static const float COARSE = 2.7;	// degrees: a cell beside and behind the player is twice as big
+	static const float PANEL = 0.25;
+	static const float THICK = 0.7;		// what the pulse meets this soon after a wall is still that wall
 	static const int BODY = 24;			// more of them at every infected
 
 	protected Widget m_Root;
@@ -146,6 +148,10 @@ class DFB_LinkHud
 	protected ref DFB_MapMenu m_Plan;
 	protected float m_Held = -1;	// seconds the sonar key is down, -1 = it is not
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
+	protected ref array<vector> m_Bodies = new array<vector>;	// infected to aim at
+	protected ref array<vector> m_Skin = new array<vector>;	// points on those that are built from pieces
+	protected ref array<vector> m_SkinFace = new array<vector>;
+	protected ref array<float> m_SkinSize = new array<float>;
 	protected ref array<int> m_Through = new array<int>;	// walls in between
 	protected ref array<DFB_AreaDef> m_Rooms = new array<DFB_AreaDef>;	// the ones in reach
 	static float s_Jam;			// how much of the implant a Static drowns, 0 to 1
@@ -479,16 +485,21 @@ class DFB_LinkHud
 			// on a ride nothing is where it seems to be
 			if (DFB_Link.s_Shift.Length() > 0.5)
 				DFB_Link.s_SonarWalls = 0;
+			Creatures();
 		}
 		float age = g_Game.GetTickTime() - DFB_Link.s_SonarAt - 0.3;
 		if (age > LASTS + DFB_Link.s_SonarRange / WAVE)
 			return;
 		// a few at a time, or the picture would stutter
-		int todo = COLS * ROWS + DFB_Link.s_Echoes.Count() * BODY + SideCols() * SideRows();
+		int skins = m_Skin.Count();
+		int todo = skins + COLS * ROWS + m_Bodies.Count() * BODY + SideCols() * SideRows();
 		int stop = Math.Min(m_Cast + 220, todo);
 		while (m_Cast < stop)
 		{
-			SendRay(player, m_Cast);
+			if (m_Cast < skins)
+				Touch(player, m_Cast);
+			else
+				SendRay(player, m_Cast - skins);
 			m_Cast++;
 		}
 
@@ -519,7 +530,7 @@ class DFB_LinkHud
 			if (m_Odd.Get(i))
 				color = ARGB(Math.Round(255 * left), Math.Round(170 + 60 * b), Math.Round(70 + 90 * b), 255);
 			else if (m_Warm.Get(i))
-				color = ARGB(Math.Round(245 * left), 255, Math.Round(60 + 90 * b), 40);
+				color = ARGB(Math.Round(245 * left), Math.Round(Math.Min(255, 95 + 260 * b)), Math.Round(10 + 165 * b), Math.Round(10 + 50 * b));
 			else if (m_Through.Get(i) > 0)
 				// from behind a wall: blue, and never as bright
 				color = ARGB(Math.Round(200 * left), Math.Round(50 * b), Math.Round(110 * b), Math.Round(90 + 165 * b));
@@ -584,14 +595,14 @@ class DFB_LinkHud
 		vector way;
 		vector body;
 		int cells = COLS * ROWS;
-		int bodies = cells + DFB_Link.s_Echoes.Count() * BODY;
+		int bodies = cells + m_Bodies.Count() * BODY;
 		bool aimed = n >= cells && n < bodies;
 		float yaw;
 		float pitch;
 		if (aimed)
 		{
 			int k = n - cells;
-			body = DFB_Link.ToWorld(DFB_Link.s_Echoes.Get(k / BODY));
+			body = m_Bodies.Get(k / BODY);
 			vector at = body + Vector(Math.RandomFloat(-0.35, 0.35), Math.RandomFloat(0.05, 1.8), Math.RandomFloat(-0.35, 0.35));
 			way = vector.Direction(m_Source, at);
 			way.Normalize();
@@ -645,7 +656,7 @@ class DFB_LinkHud
 		{
 			if (through == 1 && !aimed)
 				size = size * 1.4;
-			float far = Meet(player, start, way, range, through, size, aimed, body);
+			float far = Meet(player, start, way, range, through, size, aimed);
 			if (far < 0 || through == walls)
 				return;
 			range -= DFB_Link.WALL_COST;
@@ -656,11 +667,11 @@ class DFB_LinkHud
 					return;
 				// in the same room, but behind something
 				if (next < 0 || next > goal)
-					next = far + 0.35;
+					next = far + 0.5;
 			}
 			if (next < 0 || next >= range)
 				return;
-			start = m_Source + way * (next + 0.15);
+			start = m_Source + way * next;
 		}
 	}
 
@@ -676,17 +687,18 @@ class DFB_LinkHud
 			float leave = 1000;
 			for (int axis = 0; axis < 3; axis++)
 			{
-				float lo = a.m_X0;
-				float hi = a.m_X1;
+				// the panels stand 20 cm inside the room: start in front of them, or the same wall would count twice
+				float lo = a.m_X0 + PANEL;
+				float hi = a.m_X1 - PANEL;
 				if (axis == 1)
 				{
-					lo = a.m_Y0;
-					hi = a.m_Y0 + a.m_H;
+					lo = a.m_Y0 + 0.05;
+					hi = a.m_Y0 + a.m_H - PANEL;
 				}
 				else if (axis == 2)
 				{
-					lo = a.m_Z0;
-					hi = a.m_Z1;
+					lo = a.m_Z0 + PANEL;
+					hi = a.m_Z1 - PANEL;
 				}
 				float p = from[axis];
 				float d = way[axis];
@@ -712,13 +724,14 @@ class DFB_LinkHud
 	}
 
 	//! one leg of a ray: keeps what it meets, and says how far away that was. -1 = nothing there, or somebody who swallows the rest
-	protected float Meet(PlayerBase player, vector start, vector way, float range, int through, float size, bool aimed, vector body)
+	protected float Meet(PlayerBase player, vector start, vector way, float range, int through, float size, bool aimed)
 	{
 		vector hit;
 		vector normal;
-		int part;
-		m_Things.Clear();
-		if (!DayZPhysics.RaycastRV(start, m_Source + way * range, hit, normal, part, m_Things, null, player, false, false, ObjIntersectView))
+		float skip = 0;
+		if (through > 0)
+			skip = THICK;
+		if (!Hits(player, start, m_Source + way * range, skip, hit, normal))
 			return -1;
 		bool warm = false;
 		bool odd = false;
@@ -731,14 +744,48 @@ class DFB_LinkHud
 		}
 		float far = vector.Distance(m_Source, hit);
 		if (aimed && !warm)
+			return far;
+		Keep(hit, normal, way, warm, odd, through, size * far * WIDE / COLS * Math.DEG2RAD * 0.86);
+		if (warm)
+			return -1;
+		return far;
+	}
+
+	//! The first thing on the way. The bodies that hide inside the big ones, the bones and the crawlers do not count
+	protected bool Hits(PlayerBase player, vector start, vector end, float skip, out vector hit, out vector normal)
+	{
+		vector way = end - start;
+		float length = way.Length();
+		if (length < 0.05)
+			return false;
+		way.Normalize();
+		float done = 0;
+		for (int i = 0; i < 8 && done < length; i++)
 		{
-			// the big ones wear a body of their own over the infected
-			vector flat = hit - body;
-			flat[1] = 0;
-			if (flat.Length() > 0.9)
-				return far;
-			warm = true;
+			int part;
+			m_Things.Clear();
+			if (!DayZPhysics.RaycastRV(start + way * done, end, hit, normal, part, m_Things, null, player, false, false, ObjIntersectView))
+				return false;
+			bool hidden = false;
+			foreach (Object thing : m_Things)
+			{
+				DFB_Mutant mutant = DFB_Mutant.Cast(thing);
+				if (mutant && mutant.DfbShaped())
+					hidden = true;
+			}
+			done = vector.Distance(start, hit);
+			if (!hidden && done >= skip)
+				return true;
+			if (hidden)
+				done += 0.2;
+			done += 0.1;
 		}
+		return false;
+	}
+
+	protected void Keep(vector hit, vector normal, vector way, bool warm, bool odd, int through, float size)
+	{
+		float far = vector.Distance(m_Source, hit);
 		float ring = far / 1.5;
 		ring = 1 - (ring - Math.Floor(ring));
 		float bright = 0.18 + 0.82 * Math.AbsFloat(vector.Dot(normal, way));
@@ -749,10 +796,78 @@ class DFB_LinkHud
 		m_Odd.Insert(odd);
 		m_Through.Insert(through);
 		m_Bright.Insert(Math.Clamp(bright, 0, 1));
-		m_Size.Insert(size * far * WIDE / COLS * Math.DEG2RAD * 0.86);
-		if (warm)
-			return -1;
-		return far;
+		m_Size.Insert(size);
+	}
+
+	//! Who is in reach. Those that are built from pieces give points on their pieces, all others are looked for where the server saw them
+	protected void Creatures()
+	{
+		m_Bodies.Clear();
+		m_Skin.Clear();
+		m_SkinFace.Clear();
+		m_SkinSize.Clear();
+		foreach (vector echo : DFB_Link.s_Echoes)
+			m_Bodies.Insert(DFB_Link.ToWorld(echo));
+		foreach (DFB_Mutant mutant : DFB_Mutant.s_Dressed)
+		{
+			if (!mutant || !mutant.DfbShaped())
+				continue;
+			vector at = mutant.GetPosition();
+			vector to = at - m_Source;
+			if (to.Length() > DFB_Link.s_SonarRange)
+				continue;
+			float turn = Math.Atan2(to[0], to[2]) * Math.RAD2DEG;
+			if (Math.AbsFloat(Math.DiffAngle(turn, m_Heading)) > DFB_Link.s_SonarWidth * 0.5 && to.Length() > 2)
+				continue;
+			mutant.DfbSkin(m_Source, m_Skin, m_SkinFace, m_SkinSize);
+			if (!mutant.IsAlive())
+				continue;
+			int same = -1;
+			float best = 2.5;
+			for (int i = 0; i < m_Bodies.Count(); i++)
+			{
+				float gap = vector.Distance(m_Bodies.Get(i), at);
+				if (gap >= best)
+					continue;
+				best = gap;
+				same = i;
+			}
+			if (same >= 0)
+				m_Bodies.Remove(same);
+		}
+	}
+
+	//! one point of a creature: does the pulse get there?
+	protected void Touch(PlayerBase player, int n)
+	{
+		vector point = m_Skin.Get(n);
+		vector way = vector.Direction(m_Source, point);
+		way.Normalize();
+		float goal = vector.Distance(m_Source, point);
+		float range = DFB_Link.s_SonarRange;
+		vector start = m_Source;
+		float from = 0;
+		float skip = 0;
+		for (int through = 0; through <= DFB_Link.s_SonarWalls; through++)
+		{
+			if (goal > range)
+				return;
+			vector hit;
+			vector normal;
+			// some of it may stick in a wall or in the floor
+			if (from >= goal - 0.25 || !Hits(player, start, point - way * 0.25, skip, hit, normal))
+			{
+				Keep(point, m_SkinFace.Get(n), way, true, false, through, m_SkinSize.Get(n));
+				return;
+			}
+			float far = vector.Distance(m_Source, hit);
+			range -= DFB_Link.WALL_COST;
+			from = Behind(way, far - 0.3, range);
+			if (from < 0 || from > goal)
+				from = far + 0.5;
+			start = m_Source + way * from;
+			skip = THICK;
+		}
 	}
 }
 
