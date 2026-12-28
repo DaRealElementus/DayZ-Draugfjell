@@ -437,6 +437,7 @@ class DFB_Team
 		float least = Math.Min(width, 90);
 		width = least + (width - least) * charge;
 		float range = cfg.sonarRange * (0.4 + 0.6 * charge);
+		int walls = Math.Floor(cfg.sonarWalls * charge + 0.01);
 		look[1] = 0;
 		array<vector> found = new array<vector>;
 		vector here = p.GetPosition();
@@ -447,7 +448,7 @@ class DFB_Team
 			if (Covers(here, look, width, range, b.m_Z.GetPosition()))
 				found.Insert(m_Core.m_Bunker.ToLocal(b.m_Z.GetPosition()));
 		}
-		// the pulse is the one thing a Static feels. Walls and closed doors keep it out
+		// the pulse is the one thing a Static feels, behind as many walls as the pulse can take
 		foreach (DFB_Brain other : m_Core.m_Director.m_Brains)
 		{
 			if (!other)
@@ -457,7 +458,10 @@ class DFB_Team
 				continue;
 			vector from = m_Core.m_Bunker.ToLocal(here);
 			vector to = m_Core.m_Bunker.ToLocal(shade.GetPosition());
-			if (m_Core.m_Bunker.NoWallBetween(from, m_Core.m_Bunker.m_Layout.AreaAt(from), to, m_Core.m_Bunker.m_Layout.AreaAt(to)))
+			int between = 0;
+			if (!m_Core.m_Bunker.NoWallBetween(from, m_Core.m_Bunker.m_Layout.AreaAt(from), to, m_Core.m_Bunker.m_Layout.AreaAt(to)))
+				between = Math.Max(m_Core.m_Bunker.WallsBetween(from, to), 1);
+			if (between <= walls && vector.Distance(from, to) <= range - between * DFB_Link.WALL_COST)
 				shade.Enrage(p);
 		}
 		ScriptRPC rpc = new ScriptRPC();
@@ -466,6 +470,7 @@ class DFB_Team
 		rpc.Write(range);
 		rpc.Write(wait);
 		rpc.Write(width);
+		rpc.Write(walls);
 		rpc.Write(echoes);
 		foreach (vector v : found)
 			rpc.Write(v);
@@ -515,6 +520,8 @@ class DFB_Link
 	static float s_SonarReady;
 	static float s_SonarRange = 25;
 	static float s_SonarWidth = 360;
+	static int s_SonarWalls;		// how many the pulse goes through
+	static const float WALL_COST = 5;	// metres of range for each
 	static ref array<vector> s_Echoes = new array<vector>;
 	static bool s_NewSonar;
 	static ref DFB_Layout s_Layout;
@@ -636,8 +643,9 @@ class DFB_Link
 		float range;
 		float wait;
 		float width;
+		int walls;
 		int count;
-		if (!ctx.Read(range) || !ctx.Read(wait) || !ctx.Read(width) || !ctx.Read(count))
+		if (!ctx.Read(range) || !ctx.Read(wait) || !ctx.Read(width) || !ctx.Read(walls) || !ctx.Read(count))
 			return;
 		s_Echoes.Clear();
 		for (int i = 0; i < count; i++)
@@ -649,6 +657,7 @@ class DFB_Link
 		}
 		s_SonarRange = range;
 		s_SonarWidth = width;
+		s_SonarWalls = walls;
 		s_SonarAt = g_Game.GetTickTime();
 		s_SonarReady = s_SonarAt + wait;
 		s_NewSonar = true;

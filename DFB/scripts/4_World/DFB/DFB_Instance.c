@@ -431,6 +431,31 @@ class DFB_Instance
 		return false;
 	}
 
+	//! how many walls and closed doors a straight line goes through
+	int WallsBetween(vector from, vector to)
+	{
+		from[1] = from[1] + 1;
+		to[1] = to[1] + 1;
+		int steps = Math.Ceil(vector.Distance(from, to) / 0.25);
+		int walls = 0;
+		vector last = from;
+		int area = m_Layout.AreaAt(from);
+		for (int i = 1; i <= steps; i++)
+		{
+			float part = i;
+			part = part / steps;
+			vector p = from + (to - from) * part;
+			int now = m_Layout.AreaAt(p);
+			if (now < 0)
+				continue;
+			if (now != area && !NoWallBetween(last, area, p, now))
+				walls++;
+			area = now;
+			last = p;
+		}
+		return walls;
+	}
+
 	//! Next point to walk to for getting from local position `from` to `goal`.
 	//! `lane` spreads a crowd over the width of a doorway. `blocker` is set when a closed door is in the way.
 	vector Waypoint(vector from, int fromArea, vector goal, int goalArea, float lane, out DFB_Door blocker)

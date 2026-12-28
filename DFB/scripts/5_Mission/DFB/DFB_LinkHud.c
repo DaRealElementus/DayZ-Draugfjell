@@ -146,6 +146,8 @@ class DFB_LinkHud
 	protected ref DFB_MapMenu m_Plan;
 	protected float m_Held = -1;	// seconds the sonar key is down, -1 = it is not
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
+	protected ref array<int> m_Through = new array<int>;	// walls in between
+	protected ref array<DFB_AreaDef> m_Rooms = new array<DFB_AreaDef>;	// the ones in reach
 	static float s_Jam;			// how much of the implant a Static drowns, 0 to 1
 	protected float m_CrackleIn;
 	protected float m_CallIn = 8;
@@ -457,12 +459,26 @@ class DFB_LinkHud
 			m_Far.Clear();
 			m_Warm.Clear();
 			m_Odd.Clear();
+			m_Through.Clear();
 			m_Bright.Clear();
 			m_Size.Clear();
 			m_Source = m_Eye;
 			m_Heading = Math.Atan2(m_Look[0], m_Look[2]) * Math.RAD2DEG;
 			m_Tilt = Math.Asin(Math.Clamp(m_Look[1], -1, 1)) * Math.RAD2DEG;
 			m_Cast = 0;
+			m_Rooms.Clear();
+			vector mine = DFB_Link.ToLocal(m_Source);
+			float reach = DFB_Link.s_SonarRange;
+			foreach (DFB_AreaDef a : DFB_Link.Layout().m_Areas)
+			{
+				if (a.IsCar() || mine[0] < a.m_X0 - reach || mine[0] > a.m_X1 + reach || mine[2] < a.m_Z0 - reach || mine[2] > a.m_Z1 + reach)
+					continue;
+				if (mine[1] > a.m_Y0 - reach && mine[1] < a.m_Y0 + a.m_H + reach)
+					m_Rooms.Insert(a);
+			}
+			// on a ride nothing is where it seems to be
+			if (DFB_Link.s_Shift.Length() > 0.5)
+				DFB_Link.s_SonarWalls = 0;
 		}
 		float age = g_Game.GetTickTime() - DFB_Link.s_SonarAt - 0.3;
 		if (age > LASTS + DFB_Link.s_SonarRange / WAVE)
@@ -504,6 +520,9 @@ class DFB_LinkHud
 				color = ARGB(Math.Round(255 * left), Math.Round(170 + 60 * b), Math.Round(70 + 90 * b), 255);
 			else if (m_Warm.Get(i))
 				color = ARGB(Math.Round(245 * left), 255, Math.Round(60 + 90 * b), 40);
+			else if (m_Through.Get(i) > 0)
+				// from behind a wall: blue, and never as bright
+				color = ARGB(Math.Round(200 * left), Math.Round(50 * b), Math.Round(110 * b), Math.Round(90 + 165 * b));
 			else if (since < 0.12)
 			{
 				// the front of the pulse
@@ -607,13 +626,100 @@ class DFB_LinkHud
 			pitch = ((row + 0.5) / ROWS - 0.5) * HIGH;
 			way = Aim(yaw, pitch);
 		}
+		float size = 1;
+		if (n >= bodies)
+			size = COARSE * COLS / WIDE;
+		float goal = 0;
+		if (aimed)
+		{
+			size = 0.6;
+			goal = vector.Distance(m_Source, body);
+		}
+		// every wall costs some of the range. Behind one, half of the grid is enough
+		int walls = DFB_Link.s_SonarWalls;
+		if (!aimed && n % 2 == 1)
+			walls = 0;
+		float range = DFB_Link.s_SonarRange;
+		vector start = m_Source;
+		for (int through = 0; through <= walls; through++)
+		{
+			if (through == 1 && !aimed)
+				size = size * 1.4;
+			float far = Meet(player, start, way, range, through, size, aimed, body);
+			if (far < 0 || through == walls)
+				return;
+			range -= DFB_Link.WALL_COST;
+			float next = Behind(way, far - 0.3, range);
+			if (aimed)
+			{
+				if (far > goal + 1)
+					return;
+				// in the same room, but behind something
+				if (next < 0 || next > goal)
+					next = far + 0.35;
+			}
+			if (next < 0 || next >= range)
+				return;
+			start = m_Source + way * (next + 0.15);
+		}
+	}
+
+	//! where the ray enters the next room, in metres from the player. -1 = it does not
+	protected float Behind(vector way, float after, float range)
+	{
+		vector from = DFB_Link.ToLocal(m_Source);
+		float best = range;
+		bool found = false;
+		foreach (DFB_AreaDef a : m_Rooms)
+		{
+			float enter = -1000;
+			float leave = 1000;
+			for (int axis = 0; axis < 3; axis++)
+			{
+				float lo = a.m_X0;
+				float hi = a.m_X1;
+				if (axis == 1)
+				{
+					lo = a.m_Y0;
+					hi = a.m_Y0 + a.m_H;
+				}
+				else if (axis == 2)
+				{
+					lo = a.m_Z0;
+					hi = a.m_Z1;
+				}
+				float p = from[axis];
+				float d = way[axis];
+				if (Math.AbsFloat(d) < 0.0001)
+				{
+					if (p < lo || p > hi)
+						leave = -1000;
+					continue;
+				}
+				float t0 = (lo - p) / d;
+				float t1 = (hi - p) / d;
+				enter = Math.Max(enter, Math.Min(t0, t1));
+				leave = Math.Min(leave, Math.Max(t0, t1));
+			}
+			if (enter < after || enter > leave - 0.3 || enter >= best)
+				continue;
+			best = enter;
+			found = true;
+		}
+		if (!found)
+			return -1;
+		return best;
+	}
+
+	//! one leg of a ray: keeps what it meets, and says how far away that was. -1 = nothing there, or somebody who swallows the rest
+	protected float Meet(PlayerBase player, vector start, vector way, float range, int through, float size, bool aimed, vector body)
+	{
 		vector hit;
 		vector normal;
 		int part;
-		float range = DFB_Link.s_SonarRange;
 		m_Things.Clear();
-		if (!DayZPhysics.RaycastRV(m_Source, m_Source + way * range, hit, normal, part, m_Things, null, player, false, false, ObjIntersectView))
-			return;
+		if (!DayZPhysics.RaycastRV(start, m_Source + way * range, hit, normal, part, m_Things, null, player, false, false, ObjIntersectView))
+			return -1;
 		bool warm = false;
 		bool odd = false;
 		foreach (Object thing : m_Things)
@@ -623,33 +729,30 @@ class DFB_LinkHud
 			if (ZombieBase.Cast(thing))
 				warm = true;
 		}
-		float size = 1;
-		if (n >= bodies)
-			size = COARSE * COLS / WIDE;
-		if (aimed)
-		{
-			size = 0.6;
-			if (!warm)
-			{
-				// the big ones wear a body of their own over the infected
-				vector flat = hit - body;
-				flat[1] = 0;
-				if (flat.Length() > 0.9)
-					return;
-				warm = true;
-			}
-		}
 		float far = vector.Distance(m_Source, hit);
+		if (aimed && !warm)
+		{
+			// the big ones wear a body of their own over the infected
+			vector flat = hit - body;
+			flat[1] = 0;
+			if (flat.Length() > 0.9)
+				return far;
+			warm = true;
+		}
 		float ring = far / 1.5;
 		ring = 1 - (ring - Math.Floor(ring));
 		float bright = 0.18 + 0.82 * Math.AbsFloat(vector.Dot(normal, way));
-		bright = bright * Math.RandomFloat(0.7, 1.1) * (1 - 0.5 * far / range) * (0.75 + 0.5 * ring);
+		bright = bright * Math.RandomFloat(0.7, 1.1) * (1 - 0.5 * far / DFB_Link.s_SonarRange) * (0.75 + 0.5 * ring);
 		m_Specks.Insert(hit);
 		m_Far.Insert(far);
 		m_Warm.Insert(warm);
 		m_Odd.Insert(odd);
+		m_Through.Insert(through);
 		m_Bright.Insert(Math.Clamp(bright, 0, 1));
 		m_Size.Insert(size * far * WIDE / COLS * Math.DEG2RAD * 0.86);
+		if (warm)
+			return -1;
+		return far;
 	}
 }
 

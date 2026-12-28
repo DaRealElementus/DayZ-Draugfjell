@@ -35,7 +35,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 10;
+	int version = 11;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -157,6 +157,7 @@ class DFB_Config
 	// the implant
 	// all of these are for a full charge. A tap: 90 degrees, 40% of the range, a third of the wait and the noise
 	float sonarRange = 35;
+	int sonarWalls = 2;				// it goes through this many walls, half charged through half of them. 0 = none
 	float sonarWidth = 360;			// degrees around the player, 92 = only what is in front
 	float sonarSeconds = 12;		// between two of them
 	float sonarNoise = 14;			// infected this close hear it click. 0 = silent
@@ -351,6 +352,11 @@ class DFB_Config
 			if (s_Instance.sonarNoise == 8)
 				s_Instance.sonarNoise = 14;
 			s_Instance.version = 10;
+		}
+		if (s_Instance.version < 11)
+		{
+			s_Instance.sonarWalls = 2;
+			s_Instance.version = 11;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);
