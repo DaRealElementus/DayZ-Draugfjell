@@ -531,7 +531,10 @@ class DFB_Shade extends DFB_Mutant
 	static const float RANGE = 14;		// metres its noise carries, through walls too
 	static ref array<DFB_Shade> s_All = new array<DFB_Shade>;	// client
 
+	static float s_Woken = -1000;		// client: when one was last heard angry
+
 	protected float m_AngryUntil = -1000;	// server
+	protected bool m_Found;
 	protected float m_StepIn;
 	protected bool m_Stands;
 	protected bool m_Seen;
@@ -574,13 +577,32 @@ class DFB_Shade extends DFB_Mutant
 		bool woken = DfbCalm();
 		m_AngryUntil = now + DFB_Config.Get().staticAngrySeconds;
 		m_DfbBrain.Hunt(who, DFB_Config.Get().staticAngrySeconds);
-		if (!woken || !DFB_Core.Get())
+		if (!woken)
+			return;
+		m_Found = false;
+		Say(DFB_Cue.SHRIEK, 60);
+	}
+
+	protected void Say(int cue, float range)
+	{
+		if (!DFB_Core.Get())
 			return;
 		foreach (PlayerBase p : DFB_Core.Get().m_All)
 		{
-			if (p && vector.Distance(p.GetPosition(), GetPosition()) < 60)
-				DFB_Cue.Send(p, DFB_Cue.SHRIEK, GetPosition() + "0 1.6 0");
+			if (p && vector.Distance(p.GetPosition(), GetPosition()) < range)
+				DFB_Cue.Send(p, cue, GetPosition() + "0 1.6 0");
 		}
+	}
+
+	//! once each time it is woken, when it has got to whom it wants
+	protected void Greet()
+	{
+		if (m_Found || !m_DfbBrain || m_DfbBrain.m_Mode != DFB_Mode.HUNT || !m_DfbBrain.m_Target || m_DfbBrain.HasLost())
+			return;
+		if (vector.Distance(m_DfbBrain.m_Target.GetPosition(), GetPosition()) > 4.5 || !m_DfbBrain.CanTouch(m_DfbBrain.m_Target))
+			return;
+		m_Found = true;
+		Say(DFB_Cue.FOUND, 45);
 	}
 
 	override void DfbHurt(float dmg, PlayerBase shooter)
@@ -599,7 +621,10 @@ class DFB_Shade extends DFB_Mutant
 	override bool DfbRests(float dt)
 	{
 		if (!DfbCalm())
+		{
+			Greet();
 			return false;
+		}
 		m_StepIn -= dt;
 		if (m_StepIn <= 0)
 		{

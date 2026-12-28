@@ -195,8 +195,9 @@ They mix with the crowd once the turbine runs; the Hulk only after the security 
 - **Crawler**: runs along the walls and glows a soft green. Fast, dies quickly.
 - **Static**: a soldier whose own implant never stopped sending. You cannot see it with any light; only the sonar shows it, in violet. Within 14 m, through walls too, it jams your implant: names, pings and the map
   drift around and show no distance, and from about 3.5 m they are gone. The crackle in your head gets denser the closer it is. Red pointers to friends who are down always stay right.
+  Now and then a voice in the crackle calls you; only you hear it, and it does not tell where from.
   It takes a step or two, stands, and leaves you alone, whatever noise you make. **A sonar pulse that reaches it (same room or through an open doorway, whichever way you look) makes it shriek and come for whoever sent it, for 20 seconds.** So does a bullet.
-  It jogs at most, and loses you like the others if you get into the dark and keep quiet. Dead, its body can be seen. It only turns up while somebody has an implant.
+  When it gets to you it says so. It jogs at most, and loses you like the others if you get into the dark and keep quiet. Dead, its body can be seen. It only turns up while somebody has an implant.
 
 The Hulk and the Growth are sculpted in `tools/beasts.py` and move by `DFB_Giants.c`; `python3 tools/test_giants.py` checks the movement without the game.
 
@@ -226,6 +227,6 @@ The first run downloads the source photos.
 
 Surface photos: [ambientCG](https://ambientcg.com), CC0. Models and scripts were made for this mod.
 
-Pilot's voice: performed for this mod. Sounds: partly generated, partly mixed from recordings by dragon-studio, freesound_community, universfield, soundreality, stu9, ribhavagrawal
+Pilot's voice: performed for this mod. Sounds: partly generated, partly mixed from recordings by dragon-studio, freesound_community, universfield, soundreality, stu9, ribhavagrawal, lusit_sven
 and user 11325622 (names as in the downloaded files), plus a helicopter crash recording of unknown origin. Check their licences before you
 publish the mod. The downloads are not in this repository: put them in `tools/audio/raw/` to mix the sounds again with `tools/sounds.py`.

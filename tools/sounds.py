@@ -47,6 +47,13 @@ def sounds(SND, only=None):
         far = far/np.maximum(.05, np.minimum(1, a/19))**1.35      # audible from the start, still growing
         x[:len(far)] = far/np.abs(far[:i]).max()*.4*np.clip((FLIGHT-HIT+3-a)/2.6, 0, 1); x[i:] += clip; return x
     def impact(): y = clip[int((HIT-.05)*R):].copy(); y[:1500] *= np.linspace(0, 1, 1500); return y
+    def voices(d):          # the Static. In the first recording: 0.25-1.6 s, 2.36-5.3 s and 6.35-12.2 s
+        def cut(name, a, b, fi, fo, room):
+            f = [q for q in os.listdir(d) if name in q]; assert len(f) == 1, (name, f)
+            y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(a), '-t', str(b-a), '-i', os.path.join(d, f[0]), '-ac', '1', '-ar', str(R), '-f', 's16le', '-'], check=True, capture_output=True).stdout, '<i2')/32768.
+            return verb(fade(y, fi, fo), 1.8, room)
+        return {'come': cut('come-here', .22, 1.75, .02, .25, .45), 'found': cut('come-here', 6.33, 11.2, .01, 1.4, .25),
+                'shriek1': cut('glitchy-screams', .03, 3.4, .01, .7, .3), 'shriek2': cut('glitchy-screams', 5.9, 8.8, .01, .7, .3)}
     def mixes(d):           # everything made from the downloaded recordings (names in README, Credits); they are not in the repository
         cache = {}
         def rec(name, a=0., b=None, pitch=1., fi=.01, fo=.05):      # part of a recording, pitch < 1 = deeper and slower
@@ -114,7 +121,7 @@ def sounds(SND, only=None):
         o['brakes'] = verb(rec('squeaking-tram', 7.4, 14.4, .95, 1.5, 1.8), 1.5, .2)
         o['vent'] = loop(mix(11, (0, 1, rec('air-vent', 3, 14.2, 1., .001, .001)), (0, .8, rec('air-vent', 20, 28, .7, .001, .001)))+np.sin(2*np.pi*47*t(11))*.15, 22000)
         return o
-    LOUD = dict(ping=.4, static1=.4, static2=.4, static3=.4, sonar=.45, moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
+    LOUD = dict(come=.3, ping=.4, static1=.4, static2=.4, static3=.4, sonar=.45, moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
     def under():        # the weight of the water: pressure, a slow swell, rock and steel far away. The diver's breath is on its own, see DFB_Under.c
         g = np.random.default_rng(11); a = t(17); n = g.standard_normal(len(a)); swell = .7+.3*np.sin(2*np.pi*a/8.5)
         x = lp(lp(n, 260), 120)*9*swell+np.sin(2*np.pi*38*a)*.16+np.sin(2*np.pi*57.3*a+np.sin(2*np.pi*a*.11))*.09+lp(g.standard_normal(len(a)), 45)*.5*(1.3-swell)
@@ -141,7 +148,8 @@ def sounds(SND, only=None):
     def sonar(): a = t(1.6); return verb(np.sin(2*np.pi*np.cumsum(620+500*np.exp(-a*9))/R)*np.exp(-a*5)*np.minimum(1, a/.004), 2.2, .5)
     S = {'ping': ping(), 'sonar': sonar(), 'chime': chime(), 'under': under(), 'regin': regin(), 'regout': regout(), 'heart': heart(), 'splash': splash(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
     raw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'raw')
-    if os.path.isdir(raw_dir): S.update(mixes(raw_dir))
+    if only in ('static', 'shriek', 'come', 'found'): S.update(voices(raw_dir) if os.path.isdir(raw_dir) else {})       # quick: none of the big mixes
+    elif os.path.isdir(raw_dir): S.update(mixes(raw_dir)); S.update(voices(raw_dir))
     else: print('no tools/audio/raw: the sounds mixed from recordings stay as they are')
     rb = np.random.default_rng(11)
     def rattle():       # dry bones knocking together
@@ -159,12 +167,7 @@ def sounds(SND, only=None):
     def static():       # a radio that finds no station
         a = t(.55); n = rs.standard_normal(len(a)); gate = lp((rs.random(len(a)//900+1) > .45).repeat(900)[:len(a)].astype(float), 60)
         return fade((n-lp(n, 9))*gate*.8+np.sin(2*np.pi*rs.uniform(900, 1700)*a)*gate*.18, .01, .2)
-    def shriek():       # a voice inside the noise, torn upwards
-        a = t(2.4); f = 260+900*np.minimum(1, a/.35)**2-240*np.clip(a-.9, 0, 2)+60*np.sin(2*np.pi*27*a); p = 2*np.pi*np.cumsum(f)/R
-        n = rs.standard_normal(len(a)); x = np.tanh(2.5*(np.sin(p)+.6*np.sin(2.02*p)+.4*np.sin(3.1*p)))*(.7+.3*np.sign(np.sin(2*np.pi*43*a)))+(n-lp(n, 7))*.7
-        return verb(fade(x, .03, 1.1), 2.2, .35)
     for k in (1, 2, 3): S['static%d' % k] = static()
-    S['shriek'] = shriek()
     if only: S = {k: x for k, x in S.items() if k.startswith(only)}
     for k, x in S.items():
         x = np.asarray(x, float); x = x/np.abs(x).max()*LOUD.get(k, .85)

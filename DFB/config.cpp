@@ -2127,10 +2127,24 @@ class CfgSoundShaders
 	};
 	class DFB_Shriek_SoundShader
 	{
-		samples[] = {{"DFB\sounds\dfb_shriek", 1}};
+		samples[] = {{"DFB\sounds\dfb_shriek1", 1}, {"DFB\sounds\dfb_shriek2", 1}};
 		volume = 1;
 		frequency = 1;
 		range = 70;
+	};
+	class DFB_Come_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_come", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 20;
+	};
+	class DFB_Found_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_found", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 45;
 	};
 	class DFB_CueChime_SoundShader
 	{
@@ -2494,6 +2508,24 @@ class CfgSoundSets
 	class DFB_Shriek_SoundSet
 	{
 		soundShaders[] = {"DFB_Shriek_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Come_SoundSet
+	{
+		soundShaders[] = {"DFB_Come_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Found_SoundSet
+	{
+		soundShaders[] = {"DFB_Found_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;

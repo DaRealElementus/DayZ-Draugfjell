@@ -144,6 +144,7 @@ class DFB_LinkHud
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
 	static float s_Jam;			// how much of the implant a Static drowns, 0 to 1
 	protected float m_CrackleIn;
+	protected float m_CallIn = 8;
 
 	void ~DFB_LinkHud()
 	{
@@ -231,6 +232,14 @@ class DFB_LinkHud
 		s_Jam += (want - s_Jam) * Math.Min(1, dt * 3);
 		if (s_Jam < 0.05)
 			return;
+		// now and then there is a voice in the noise. It is in your head and does not tell where from
+		m_CallIn -= dt;
+		if (m_CallIn <= 0)
+		{
+			m_CallIn = Math.RandomFloat(30, 75);
+			if (g_Game.GetTickTime() - DFB_Shade.s_Woken > 25)
+				DFB_Link.Beep(player, "DFB_Come_SoundSet");
+		}
 		m_CrackleIn -= dt;
 		if (m_CrackleIn > 0)
 			return;
