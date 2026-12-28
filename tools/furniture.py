@@ -510,7 +510,11 @@ def singles(save):
     paper = ('#(argb,8,8,3)color(0.62,0.58,0.47,1,co)', tx('canvas')[1]); ink = ('#(argb,8,8,3)color(0.06,0.06,0.07,1,co)', tx('canvas')[1])
     m = Model(); box(m, (-.19, 1.2, 0), (.19, 1.72, .025), 'wood_d', .006, hull=True); m.v.box((-.165, 1.22, .025), (.165, 1.66, .031), *paper, scale=0); m.v.box((-.15, 1.235, .031), (.17, 1.65, .035), *paper, scale=0); box(m, (-.07, 1.655, .025), (.07, 1.7, .055), 'steel', .006); led(m, (-.17, 1.7, .025), (-.13, 1.715, .035))
     m.v.box((-.05, 1.6, .035), (.13, 1.618, .037), *ink, scale=0); [m.v.box((-.13+(k*37 % 11)*.012, 1.56-k*.024, .035), (.13, 1.566-k*.024, .0365), *ink, scale=0) for k in range(11)]; m.v.box((-.13, 1.25, .035), (-.03, 1.275, .037), '#(argb,8,8,3)color(0.4,0.03,0.02,1,co)', tx('canvas')[1], scale=0); save(m, 'Dossier', ['glow'])
-    def item(cls, fn): m = Model(house=False, mass=5); fn(m); save(m, cls, [], 'item')
+    def item(cls, fn):
+        m = Model(house=False, mass=5); fn(m)
+        if cls in ('Injector', 'NightEye'):     # half a turn: the inject animation wants the needle at -X
+            for l in (m.v, m.g, m.w, m.f, m.m, m.r): l.pts = [(-p[0], p[1], -p[2], *p[3:]) for p in l.pts]; l.nor = [(-n[0], n[1], -n[2], *n[3:]) for n in l.nor]
+        save(m, cls, [], 'item')
     H = lambda m, a, b: m.hull(a, b, P)
     def shaft(m): cyl(m, (-.35, .05, 0), .032, .7, 'x', 'steel', 14); cyl(m, (-.12, .05, 0), .05, .18, 'x', 'rust', 14); cyl(m, (.25, .05, 0), .042, .05, 'x', 'steel', 14); H(m, (-.35, 0, -.05), (.35, .1, .05))
     def blades(m, x=0):
