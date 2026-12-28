@@ -111,7 +111,9 @@ class DFB_Ink
 class DFB_LinkHud
 {
 	static const float WAVE = 14;		// metres a second
-	static const float LASTS = 4.5;		// seconds an echo can be seen
+	static const float FADE = 0.9;		// seconds until a place is dark again after the pulse
+	static const float ECHO = 1.4;		// seconds behind the pulse comes its echo
+	static const float LASTS = 2.6;		// after that nothing is left of either
 	static const int COLS = 68;			// the picture: this many cells
 	static const int ROWS = 44;
 	static const float WIDE = 92;		// degrees
@@ -371,6 +373,9 @@ class DFB_LinkHud
 			float since = age - m_Far.Get(i) / WAVE;
 			if (since < 0 || since > LASTS)
 				continue;
+			float left = Glow(since, m_Warm.Get(i));
+			if (left < 0.02)
+				continue;
 			vector w = m_Specks.Get(i);
 			float depth = vector.Dot(w - m_Eye, m_Look);
 			if (depth < 0.2)
@@ -379,11 +384,10 @@ class DFB_LinkHud
 			if (s[0] < 0 || s[1] < 0 || s[0] > m_Pen.m_W || s[1] > m_Pen.m_H)
 				continue;
 			float half = Math.Clamp(m_Size.Get(i) * metre / depth, 2, 60) * 0.5;
-			float left = 1 - since / LASTS;
 			float b = m_Bright.Get(i);
 			int color;
 			if (m_Warm.Get(i))
-				color = ARGB(Math.Round(235 * Math.Min(left * 1.6, 1)), 255, Math.Round(60 + 90 * b), 40);
+				color = ARGB(Math.Round(245 * left), 255, Math.Round(60 + 90 * b), 40);
 			else if (since < 0.12)
 			{
 				// the front of the pulse
@@ -392,9 +396,28 @@ class DFB_LinkHud
 				color = ARGB(245, Math.Round(60 * b * b + 150 * front), Math.Round(235 * b + 20 * front), Math.Round(215 * b + 25 * front));
 			}
 			else
-				color = ARGB(Math.Round(215 * left), Math.Round(60 * b * b), Math.Round(235 * b), Math.Round(215 * b));
+				color = ARGB(Math.Round(235 * left), Math.Round(60 * b * b), Math.Round(235 * b), Math.Round(215 * b));
 			m_Pen.Line(s[0] - half, s[1], s[0] + half, s[1], half * 2, color);
 		}
+	}
+
+	//! how bright a place is this long after the pulse went over it: full, dark within a second, and a little once more with the echo
+	protected float Glow(float since, bool warm)
+	{
+		float fade = FADE;
+		float again = 0.38;
+		if (warm)
+		{
+			fade = FADE * 1.3;
+			again = 0.6;
+		}
+		float first = Math.Clamp(1 - since / fade, 0, 1);
+		first = first * first;
+		float late = since - ECHO;
+		if (late < 0)
+			return first;
+		float second = Math.Clamp(1 - late / fade, 0, 1);
+		return Math.Max(first, second * second * again);
 	}
 
 	//! one ray: a grid over what the player looks at, and a handful more at every infected in range

@@ -125,7 +125,7 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 |---|---|
 | always | Names and distances of your friends, through walls |
 | **J** | Map with everybody on it. Left click sets a waypoint for the whole team, right click removes yours. Rooms on your own level are bright. You can walk while it is open |
-| **H** | Sonar: a pulse runs out to where you look and paints a grainy picture of whatever it meets, up to 25 m away: walls, furniture and, in orange, infected. It fades after about 5 seconds and shows where they were, not where they are now. It does not go through walls. Every 12 seconds. Infected within 8 m in this or the next room hear it |
+| **H** | Sonar: a pulse runs out to where you look and paints a grainy picture of whatever it meets, up to 25 m away: walls, furniture and, in orange, infected. Each place goes dark within a second after the pulse has passed, and a weaker echo lights it up once more. It shows where they were, not where they are now. It does not go through walls. Every 12 seconds. Infected within 8 m in this or the next room hear it |
 | **Middle mouse button or N** | Ping what you look at, for everybody with an implant: white a place, orange an infected, green an item. 20 seconds |
 
 `config.json`: `sonarRange`, `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
