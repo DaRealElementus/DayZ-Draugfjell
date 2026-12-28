@@ -290,6 +290,30 @@ class DFB_Team
 		rpc.Write(left);
 		rpc.Write(origin);
 		rpc.Write(shift);
+		// what the implant reads from the body it is in. Nothing left of the blood is where it kills, not where it is all gone
+		int vitals = 0;
+		if (on && DFB_Config.Get().implantBars == 1)
+			vitals = 5;
+		rpc.Write(vitals);
+		if (vitals > 0)
+		{
+			float fatal = PlayerConstants.BLOOD_THRESHOLD_FATAL;
+			float health = viewer.GetHealth("", "Health") / viewer.GetMaxHealth("", "Health");
+			float blood = (viewer.GetHealth("", "Blood") - fatal) / (viewer.GetMaxHealth("", "Blood") - fatal);
+			float heat = viewer.GetStatHeatComfort().Get();
+			float water = viewer.GetStatWater().Get() / PlayerConstants.SL_WATER_MAX;
+			float food = viewer.GetStatEnergy().Get() / PlayerConstants.SL_ENERGY_MAX;
+			health = Math.Clamp(health, 0, 1);
+			blood = Math.Clamp(blood, 0, 1);
+			heat = Math.Clamp(heat, -1, 1);
+			water = Math.Clamp(water, 0, 1);
+			food = Math.Clamp(food, 0, 1);
+			rpc.Write(health);
+			rpc.Write(blood);
+			rpc.Write(heat);
+			rpc.Write(water);
+			rpc.Write(food);
+		}
 		rpc.Write(people);
 		foreach (PlayerBase mate : mates)
 		{
@@ -334,7 +358,7 @@ class DFB_Team
 			m_Core.m_People.linked = new array<string>;
 		m_Core.m_People.linked.Insert(uid);
 		m_Core.SavePeople();
-		DFB_Util.Tell(p, "The tracker is in. J: map and waypoint. H: sonar. Middle mouse button or N: ping what you look at.");
+		DFB_Util.Tell(p, "The tracker is in. It reads your body too: exact bars over the icons in the corner. J: map and waypoint. H: sonar. Middle mouse button or N: ping what you look at.");
 	}
 
 	//! one injector for everybody who has neither the implant nor an injector
@@ -523,6 +547,7 @@ class DFB_Link
 	static int s_SonarWalls;		// how many the pulse goes through
 	static const float WALL_COST = 5;	// metres of range for each
 	static ref array<vector> s_Echoes = new array<vector>;
+	static ref array<float> s_Vitals = new array<float>;	// health, blood, warmth, water, food
 	static bool s_NewSonar;
 	static ref DFB_Layout s_Layout;
 
@@ -534,6 +559,7 @@ class DFB_Link
 		s_Mates.Clear();
 		s_Marks.Clear();
 		s_Echoes.Clear();
+		s_Vitals.Clear();
 		s_LastId = 0;
 		s_SonarAt = -1000;
 		s_SonarReady = 0;
@@ -576,10 +602,22 @@ class DFB_Link
 		bool down;
 		int left;
 		int count;
+		int vitals;
 		vector origin;
 		vector shift;
-		if (!ctx.Read(on) || !ctx.Read(down) || !ctx.Read(left) || !ctx.Read(origin) || !ctx.Read(shift) || !ctx.Read(count))
+		if (!ctx.Read(on) || !ctx.Read(down) || !ctx.Read(left) || !ctx.Read(origin) || !ctx.Read(shift) || !ctx.Read(vitals))
 			return;
+		array<float> body = new array<float>;
+		for (int q = 0; q < vitals; q++)
+		{
+			float level;
+			if (!ctx.Read(level))
+				return;
+			body.Insert(level);
+		}
+		if (!ctx.Read(count))
+			return;
+		s_Vitals = body;
 		s_On = on;
 		s_Down = down;
 		s_Left = left;

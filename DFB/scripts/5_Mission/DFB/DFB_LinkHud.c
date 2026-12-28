@@ -108,6 +108,144 @@ class DFB_Ink
 	}
 }
 
+//! What the implant reads from the body: a bar with a number over each of the game's own icons in the corner.
+//! It asks the game where the icons are, so it fits every screen, and hides when they do.
+class DFB_Vitals
+{
+	static const int COUNT = 5;
+	static const int HEAT = 2;
+	static const int STEPS = 12;		// parts of one bar
+
+	protected ref array<float> m_X = new array<float>;		// middle of every icon, -1 = not to be seen
+	protected ref array<float> m_Now = new array<float>;
+	protected float m_Bottom;
+	protected float m_Icon;		// how big an icon is
+	protected float m_LookIn;
+
+	//! a few times a second. Only numbers are kept: the game may throw its widgets away
+	protected void Find()
+	{
+		m_X.Clear();
+		IngameHud hud = IngameHud.Cast(g_Game.GetMission().GetHud());
+		if (!hud || !hud.GetHudPanelWidget())
+			return;
+		Widget panel = hud.GetHudPanelWidget();
+		array<string> names = {"Health", "Blood", "Temperature", "Thirsty", "Hungry"};
+		array<string> above = {"StaminaBar", "StaminaBackground", "TemperatureValueTop"};
+		float top = 100000;
+		float x;
+		float y;
+		float w;
+		float h;
+		foreach (string part : names)
+		{
+			for (int i = 1; i <= 3; i++)
+				above.Insert(part + "ArrowUp" + i.ToString());
+			Widget icon = panel.FindAnyWidget("Icon" + part);
+			if (!icon || !icon.IsVisibleHierarchy())
+			{
+				m_X.Insert(-1);
+				continue;
+			}
+			icon.GetScreenPos(x, y);
+			icon.GetScreenSize(w, h);
+			m_X.Insert(x + w * 0.5);
+			m_Icon = h;
+			top = Math.Min(top, y);
+		}
+		// over whatever the game itself has above the icons
+		m_Bottom = top;
+		foreach (string thing : above)
+		{
+			Widget other = panel.FindAnyWidget(thing);
+			if (!other)
+				continue;
+			other.GetScreenPos(x, y);
+			if (y > top - m_Icon * 1.6)
+				m_Bottom = Math.Min(m_Bottom, y);
+		}
+		m_Bottom -= m_Icon * 0.15;
+	}
+
+	void Draw(DFB_Pen pen, float dt, float jam)
+	{
+		if (DFB_Link.s_Vitals.Count() < COUNT)
+			return;
+		m_LookIn -= dt;
+		if (m_LookIn <= 0)
+		{
+			m_LookIn = 0.25;
+			Find();
+		}
+		if (m_X.Count() < COUNT || m_Icon < 4)
+			return;
+		float wide = m_Icon * 0.36;
+		float step = m_Icon * 0.14;
+		for (int i = 0; i < COUNT; i++)
+		{
+			float goal = DFB_Link.s_Vitals.Get(i);
+			if (m_Now.Count() <= i)
+				m_Now.Insert(goal);
+			float value = m_Now.Get(i) + (goal - m_Now.Get(i)) * Math.Min(1, dt * 4);
+			m_Now.Set(i, value);
+			float x = m_X.Get(i);
+			if (x < 0)
+				continue;
+			// a Static close by, and none of it can be trusted
+			float shown = value + DFB_LinkHud.Drift(i * 5 + 2, 0.35);
+			int full = Tint(i, shown, 235);
+			int empty = ARGB(120, 40, 60, 62);
+			for (int k = 0; k < STEPS; k++)
+			{
+				float part = Filled(i, shown, k);
+				float y = m_Bottom - step * (k + 0.5);
+				pen.Line(x - wide * 0.5 - 1, y, x + wide * 0.5 + 1, y, step * 0.72 + 2, ARGB(90, 0, 0, 0));
+				pen.Line(x - wide * 0.5, y, x + wide * 0.5, y, step * 0.72, empty);
+				if (part > 0.05)
+					pen.Line(x - wide * 0.5, y, x - wide * 0.5 + wide * part, y, step * 0.72, full);
+			}
+			int percent = Math.Round(Math.Clamp(value, -1, 1) * 100);
+			string text = percent.ToString();
+			if (i == HEAT && percent > 0)
+				text = "+" + text;
+			if (jam > 0.3)
+				text = "--";
+			pen.Word(text, x, m_Bottom - step * STEPS - m_Icon * 0.25, full, Math.Clamp(m_Icon * 0.42, 13, 22));
+		}
+	}
+
+	//! how much of part k is lit. Warmth starts in the middle: up is too hot, down is too cold
+	protected float Filled(int i, float value, int k)
+	{
+		if (i != HEAT)
+			return Math.Clamp(value * STEPS - k, 0, 1);
+		float half = STEPS * 0.5;
+		float at = k + 0.5 - half;
+		if (Math.AbsFloat(at) < 1)
+			return 1;
+		if (at * value <= 0)
+			return 0;
+		return Math.Clamp(Math.AbsFloat(value) * half - Math.AbsFloat(at) + 0.5, 0, 1);
+	}
+
+	protected int Tint(int i, float value, int alpha)
+	{
+		if (i == HEAT)
+		{
+			if (value > 0.35)
+				return ARGB(alpha, 255, 120, 40);
+			if (value < -0.35)
+				return ARGB(alpha, 90, 165, 255);
+			return ARGB(alpha, 110, 225, 205);
+		}
+		if (value < 0.2)
+			return ARGB(alpha, 255, 62, 45);
+		if (value < 0.45)
+			return ARGB(alpha, 255, 180, 60);
+		return ARGB(alpha, 110, 225, 205);
+	}
+}
+
 class DFB_LinkHud
 {
 	static const float WAVE = 14;		// metres a second
@@ -148,6 +286,8 @@ class DFB_LinkHud
 	protected ref DFB_MapMenu m_Plan;
 	protected float m_Held = -1;	// seconds the sonar key is down, -1 = it is not
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
+	protected ref array<int> m_Late = new array<int>;	// drawn last
+	protected ref DFB_Vitals m_Vitals = new DFB_Vitals();
 	protected ref array<vector> m_Bodies = new array<vector>;	// infected to aim at
 	protected ref array<vector> m_Skin = new array<vector>;	// points on those that are built from pieces
 	protected ref array<vector> m_SkinFace = new array<vector>;
@@ -238,6 +378,8 @@ class DFB_LinkHud
 		m_Up.Normalize();
 		Echo(player);
 		Fan();
+		if (DFB_Link.s_On && !DFB_Link.s_Down)
+			m_Vitals.Draw(m_Pen, dt, s_Jam);
 		if (!DFB_Link.s_Down)
 			Markers();
 		m_Pen.End();
@@ -506,45 +648,86 @@ class DFB_LinkHud
 		// how many pixels one metre is, one metre away
 		vector ahead = m_Eye + m_Look;
 		float metre = Math.AbsFloat(g_Game.GetScreenPos(ahead + m_Up * 0.1)[1] - g_Game.GetScreenPos(ahead)[1]) * 10;
+		m_Late.Clear();
 		for (int i = 0; i < m_Specks.Count(); i++)
 		{
-			float since = age - m_Far.Get(i) / WAVE;
-			if (since < 0 || since > LASTS)
-				continue;
-			float left = Glow(since, m_Warm.Get(i));
-			if (left < 0.02)
-				continue;
-			vector w = m_Specks.Get(i);
-			float depth = vector.Dot(w - m_Eye, m_Look);
-			if (depth < 0.2)
-				continue;
-			vector s = g_Game.GetScreenPos(w);
-			if (s[0] < 0 || s[1] < 0 || s[0] > m_Pen.m_W || s[1] > m_Pen.m_H)
-				continue;
-			float half = Math.Clamp(m_Size.Get(i) * metre / depth, 2, 60) * 0.5;
-			float b = m_Bright.Get(i);
-			// noise in the picture, but a picture
-			if (s_Jam > 0.05)
-				s[0] = s[0] + Math.RandomFloat(-9, 9) * s_Jam;
-			int color;
-			if (m_Odd.Get(i))
-				color = ARGB(Math.Round(255 * left), Math.Round(170 + 60 * b), Math.Round(70 + 90 * b), 255);
-			else if (m_Warm.Get(i))
-				color = ARGB(Math.Round(245 * left), Math.Round(Math.Min(255, 95 + 260 * b)), Math.Round(10 + 165 * b), Math.Round(10 + 50 * b));
-			else if (m_Through.Get(i) > 0)
-				// from behind a wall: blue, and never as bright
-				color = ARGB(Math.Round(200 * left), Math.Round(50 * b), Math.Round(110 * b), Math.Round(90 + 165 * b));
-			else if (since < 0.12)
-			{
-				// the front of the pulse
-				float front = 1 - since / 0.12;
-				b = Math.Max(b, front);
-				color = ARGB(245, Math.Round(60 * b * b + 150 * front), Math.Round(235 * b + 20 * front), Math.Round(215 * b + 25 * front));
-			}
+			if (m_Warm.Get(i) || m_Odd.Get(i))
+				m_Late.Insert(i);
 			else
-				color = ARGB(Math.Round(235 * left), Math.Round(60 * b * b), Math.Round(235 * b), Math.Round(215 * b));
-			m_Pen.Line(s[0] - half, s[1], s[0] + half, s[1], half * 2, color);
+				Dot(i, age, metre);
 		}
+		// what lives stands in front of its wall
+		foreach (int late : m_Late)
+			Dot(late, age, metre);
+	}
+
+	//! a round dot that shrinks while it fades
+	protected void Dot(int i, float age, float metre)
+	{
+		float since = age - m_Far.Get(i) / WAVE;
+		if (since < 0 || since > LASTS)
+			return;
+		bool alive = m_Warm.Get(i) || m_Odd.Get(i);
+		float left = Glow(since, alive);
+		if (left < 0.02)
+			return;
+		vector w = m_Specks.Get(i);
+		float depth = vector.Dot(w - m_Eye, m_Look);
+		if (depth < 0.2)
+			return;
+		vector s = g_Game.GetScreenPos(w);
+		if (s[0] < 0 || s[1] < 0 || s[0] > m_Pen.m_W || s[1] > m_Pen.m_H)
+			return;
+		// noise in the picture, but a picture
+		if (s_Jam > 0.05)
+			s[0] = s[0] + Math.RandomFloat(-9, 9) * s_Jam;
+		float b = m_Bright.Get(i);
+		float red = 20 + 90 * b * b;
+		float green = 50 + 195 * b;
+		float blue = 60 + 165 * b;
+		float alpha = 240;
+		if (m_Odd.Get(i))
+		{
+			red = 170 + 60 * b;
+			green = 70 + 90 * b;
+			blue = 255;
+			alpha = 255;
+		}
+		else if (alive)
+		{
+			red = Math.Min(255, 110 + 230 * b);
+			green = 18 + 190 * b;
+			blue = 12 + 70 * b * b;
+			alpha = 250;
+		}
+		else if (m_Through.Get(i) > 0)
+		{
+			// from behind a wall
+			red = 40 * b;
+			green = 40 + 130 * b;
+			blue = 110 + 145 * b;
+			alpha = 215;
+		}
+		if (!alive && since < 0.16)
+		{
+			// the front of the pulse
+			float front = 1 - since / 0.16;
+			front = front * front;
+			red += (210 - red) * front;
+			green += (250 - green) * front;
+			blue += (250 - blue) * front;
+		}
+		float half = Math.Clamp(m_Size.Get(i) * metre / depth, 2, 60) * 0.54 * (0.45 + 0.55 * Math.Min(1, left * 1.6));
+		if (half < 2.5)
+		{
+			half = Math.Max(half * 0.9, 0.8);
+			m_Pen.Line(s[0] - half, s[1], s[0] + half, s[1], half * 2, ARGB(Math.Round(alpha * left), Math.Round(red), Math.Round(green), Math.Round(blue)));
+			return;
+		}
+		// two bars across each other are as good as round at this size, and brighter in the middle
+		int color = ARGB(Math.Round(alpha * left * 0.8), Math.Round(red), Math.Round(green), Math.Round(blue));
+		m_Pen.Line(s[0] - half, s[1], s[0] + half, s[1], half * 1.2, color);
+		m_Pen.Line(s[0], s[1] - half, s[0], s[1] + half, half * 1.2, color);
 	}
 
 	//! how bright a place is this long after the pulse went over it: full, dark within a second, and a little once more with the echo

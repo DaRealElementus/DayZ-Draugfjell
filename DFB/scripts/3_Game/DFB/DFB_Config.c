@@ -35,7 +35,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 11;
+	int version = 12;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -157,6 +157,7 @@ class DFB_Config
 	// the implant
 	// all of these are for a full charge. A tap: 90 degrees, 40% of the range, a third of the wait and the noise
 	float sonarRange = 35;
+	int implantBars = 1;			// exact bars over the icons for health, blood, warmth, water and food. 0 = none
 	int sonarWalls = 2;				// it goes through this many walls, half charged through half of them. 0 = none
 	float sonarWidth = 360;			// degrees around the player, 92 = only what is in front
 	float sonarSeconds = 12;		// between two of them
@@ -357,6 +358,11 @@ class DFB_Config
 		{
 			s_Instance.sonarWalls = 2;
 			s_Instance.version = 11;
+		}
+		if (s_Instance.version < 12)
+		{
+			s_Instance.implantBars = 1;
+			s_Instance.version = 12;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

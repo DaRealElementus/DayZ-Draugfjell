@@ -124,11 +124,12 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 | Key | Does |
 |---|---|
 | always | Names and distances of your friends, through walls |
+| always | Your own body in numbers: a bar over each of the game's icons in the bottom right corner. Health, blood (0 = dead, not 0 = empty), warmth (up = too hot, down = too cold), water and food. A Static close by makes them drift and hides the numbers |
 | **J** | Map with everybody on it. Left click sets a waypoint for the whole team, right click removes yours. Rooms on your own level are bright. You can walk while it is open |
 | **H, hold and let go** | Sonar. The longer you hold, up to 2.5 seconds, the wider and farther: a tap covers 90 degrees ahead up to 14 m, a full charge everything around you up to 35 m. It paints a grainy picture of walls, furniture and, in orange, infected. Each place goes dark within a second, and a weaker echo lights it up once more; turn around to see what is behind you. It shows where they were, not where they are now, and what is behind walls comes back in blue: half a charge goes through one wall, a full one through two, and every wall costs 5 m of range. A tap stops at the first. It is ready again after 4 seconds and heard up to 5 m away, a full charge after 12 seconds and up to 14 m |
 | **Middle mouse button or N** | Ping what you look at, for everybody with an implant: white a place, orange an infected, green an item. 20 seconds |
 
-`config.json`: for a full charge: `sonarRange`, `sonarWidth` (degrees), `sonarWalls`, `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
+`config.json`: for a full charge: `sonarRange`, `sonarWidth` (degrees), `sonarWalls`, `sonarSeconds`, `sonarNoise` (0 = silent), `implantBars` (0 = none), `pingSeconds`.
 
 ## Stealth, night vision and diving
 
