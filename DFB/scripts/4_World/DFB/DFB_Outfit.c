@@ -3,6 +3,32 @@ class DFB_Outfit
 {
 	static const int NBC = 0;
 	static const int WETSUIT = 1;
+	static const int RADIATION = 2;		// the NBC suit in yellow
+
+	static bool IsMask(string type)
+	{
+		if (type.IndexOf("Filter") >= 0)
+			return false;
+		return type.IndexOf("GasMask") >= 0 || type.IndexOf("GP5") >= 0 || type.IndexOf("AirborneMask") >= 0;
+	}
+
+	static bool WearsMask(PlayerBase player)
+	{
+		EntityAI mask = player.FindAttachmentBySlotName("Mask");
+		return mask && IsMask(mask.GetType());
+	}
+
+	//! jacket, trousers and mask, any colour. Client and server
+	static bool WearsSuit(PlayerBase player)
+	{
+		if (!player)
+			return false;
+		EntityAI body = player.FindAttachmentBySlotName("Body");
+		EntityAI legs = player.FindAttachmentBySlotName("Legs");
+		if (!body || !legs)
+			return false;
+		return WearsMask(player) && body.GetType().IndexOf("NBC") == 0 && legs.GetType().IndexOf("NBC") == 0;
+	}
 
 	protected static void Parts(int kind, array<string> slots, array<string> parts)
 	{
@@ -16,19 +42,22 @@ class DFB_Outfit
 			parts.Insert("DFB_WetsuitGloves");
 			return;
 		}
+		string colour = "Gray";
+		if (kind == RADIATION)
+			colour = "Yellow";
 		slots.Insert("Body");
-		parts.Insert("NBCJacketGray");
+		parts.Insert("NBCJacket" + colour);
 		slots.Insert("Legs");
-		parts.Insert("NBCPantsGray");
+		parts.Insert("NBCPants" + colour);
 		slots.Insert("Feet");
-		parts.Insert("NBCBootsGray");
+		parts.Insert("NBCBoots" + colour);
 		slots.Insert("Gloves");
-		parts.Insert("NBCGlovesGray");
+		parts.Insert("NBCGloves" + colour);
 		// the mask first, the hood goes over it
 		slots.Insert("Mask");
 		parts.Insert("GP5GasMask");
 		slots.Insert("Headgear");
-		parts.Insert("NBCHoodGray");
+		parts.Insert("NBCHood" + colour);
 	}
 
 	//! server: off with the old, and a moment later on with the new. A slot is only free once every client knows it
@@ -43,7 +72,7 @@ class DFB_Outfit
 			if (worn && !Serves(worn, slots.Get(i), parts.Get(i)))
 				player.ServerDropEntity(worn);
 		}
-		if (kind == NBC)
+		if (kind != WETSUIT)
 		{
 			// nothing goes over glasses and a mask at once
 			EntityAI glasses = player.FindAttachmentBySlotName("Eyewear");
@@ -59,9 +88,14 @@ class DFB_Outfit
 		if (worn.IsRuined())
 			return false;
 		if (slot == "Mask")
-			return worn.GetType().IndexOf("GasMask") >= 0 || worn.GetType().IndexOf("GP5") >= 0 || worn.GetType().IndexOf("AirborneMask") >= 0;
+			return IsMask(worn.GetType());
 		if (part.IndexOf("NBC") == 0)
-			return worn.GetType().IndexOf(part.Substring(0, part.Length() - 4)) == 0;
+		{
+			string sort = part;
+			sort.Replace("Yellow", "");
+			sort.Replace("Gray", "");
+			return worn.GetType().IndexOf(sort) == 0;
+		}
 		return worn.GetType() == part;
 	}
 

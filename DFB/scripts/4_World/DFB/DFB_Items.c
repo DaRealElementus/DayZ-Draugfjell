@@ -66,7 +66,39 @@ class DFB_KeycardRaw extends DFB_QuestItem {}
 class DFB_LabKeycard extends DFB_QuestItem {}
 class DFB_RadioTube extends DFB_QuestItem {}
 class DFB_SteelPlate extends DFB_QuestItem {}
-class DFB_Isotope extends DFB_QuestItem {}
+//! nobody picks it up without a suit
+class DFB_Isotope extends DFB_QuestItem
+{
+	protected bool MayHold(EntityAI parent)
+	{
+		if (!parent)
+			return true;
+		PlayerBase player = PlayerBase.Cast(parent.GetHierarchyRootPlayer());
+		return !player || DFB_Outfit.WearsSuit(player);
+	}
+
+	override bool CanPutIntoHands(EntityAI parent)
+	{
+		return super.CanPutIntoHands(parent) && MayHold(parent);
+	}
+
+	override bool CanPutInCargo(EntityAI parent)
+	{
+		return super.CanPutInCargo(parent) && MayHold(parent);
+	}
+}
+
+//! against radiation sickness, too
+modded class ChelatingTablets
+{
+	override void OnConsume(float amount, PlayerBase consumer)
+	{
+		super.OnConsume(amount, consumer);
+		if (g_Game.IsServer() && DFB_Core.Get())
+			DFB_Core.Get().m_Disaster.Treat(consumer);
+	}
+}
+
 class DFB_FleshCore extends DFB_QuestItem {}
 
 class DFB_SampleVial extends DFB_QuestItem

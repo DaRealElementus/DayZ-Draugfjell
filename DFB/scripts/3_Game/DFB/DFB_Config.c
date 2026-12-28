@@ -112,7 +112,10 @@ class DFB_Config
 	float ventSeconds = 40;
 	float hintMinutes = 8;				// this long without progress, and everybody is told again what comes next. 0 = never
 	float breachWaveSeconds = 11;		// a rupture with free slots lets in two infected this often
-	float radiationPerSecond = 1.3;		// next to the canister; harm starts at 100, about 77 s. The walk to the cask is 156 m, 47 s at a jog
+	float radiationPerSecond = 1.3;		// right next to the canister; sick from 60, harm from 100
+	float radiationBare = 6;			// times that without a radiation suit: harm after 13 s right next to it, 32 s at 3 m
+	float radiationSuited = 0.25;		// times that in one: about 5 minutes with it in your hands
+	float radiationFades = 0.4;			// sickness lost per second away from it
 	float gasDamagePerSecond = 1.2;		// in the bunker after the crash, without a mask
 	float resetMinutesAfterEscape = 45;
 	int resetWhenEmpty = 0;

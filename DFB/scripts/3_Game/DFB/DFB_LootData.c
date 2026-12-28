@@ -170,7 +170,7 @@ class DFB_LootData
 		d.AddAll({"AmmoBox_556x45_20Rnd", "AmmoBox_762x39_20Rnd", "AmmoBox_308Win_20Rnd"}, 16);
 		Rifles(d, 0.6);
 		Armour(d, 0.5);
-		d.AddAll({"Epinephrine", "SalineBagIV", "TetracyclineAntibiotics", "CharcoalTablets"}, 8);
+		d.AddAll({"Epinephrine", "SalineBagIV", "TetracyclineAntibiotics", "CharcoalTablets", "ChelatingTablets"}, 8);
 		d.Add("GasMask_Filter", 5);
 		tiers.Insert(d);
 		Garrison();

@@ -13,6 +13,7 @@ class DFB_Mutant extends ZombieMaleBase
 	protected float m_Speed;
 	protected int m_Hidden = -1;
 	protected float m_HideIn;
+	protected float m_Watch;
 
 	static int s_Hide = 1;			// how the body underneath is hidden: 1 = no texture, 2 = SetInvisible, 3 = both, 0 = not (!bunker body)
 
@@ -36,6 +37,9 @@ class DFB_Mutant extends ZombieMaleBase
 	override void DeferredInit()
 	{
 		super.DeferredInit();
+		// The server hides it too. Whenever an infected changes its mind it sends its state, and the clients would put
+		// the skin of the server back on
+		HideBody();
 		if (g_Game.IsDedicatedServer())
 			return;
 		m_Pieces = new array<Object>;
@@ -56,6 +60,34 @@ class DFB_Mutant extends ZombieMaleBase
 		HideBody();
 		PutOn();
 		g_Game.GetUpdateQueue(CALL_CATEGORY_GAMEPLAY).Insert(this.OnFrame);
+	}
+
+	override void OnVariablesSynchronized()
+	{
+		super.OnVariablesSynchronized();
+		HideAgain();
+	}
+
+	override void EEHitBy(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
+	{
+		super.EEHitBy(damageResult, damageType, source, component, dmgZone, ammo, modelPos, speedCoef);
+		HideAgain();
+	}
+
+	override void EEHealthLevelChanged(int oldLevel, int newLevel, string zone)
+	{
+		super.EEHealthLevelChanged(oldLevel, newLevel, zone);
+		HideAgain();
+	}
+
+	//! something happened that may bring the skin back: hide it now, and in every frame of the next second
+	protected void HideAgain()
+	{
+		if (g_Game.IsDedicatedServer())
+			return;
+		m_Watch = 1;
+		if (m_Hidden >= 0)
+			HideBody();
 	}
 
 	protected void PutOn()
@@ -93,7 +125,7 @@ class DFB_Mutant extends ZombieMaleBase
 		else if (m_Hidden >= 2)
 			SetInvisible(false);
 		m_Hidden = s_Hide;
-		m_HideIn = 2;
+		m_HideIn = 0.1;
 	}
 
 	protected vector BoneAt(string bone)
@@ -154,7 +186,8 @@ class DFB_Mutant extends ZombieMaleBase
 			return;
 		// now and then again, in case the game has dressed it for a wound
 		m_HideIn -= dt;
-		if (m_HideIn <= 0 || m_Hidden != s_Hide)
+		m_Watch -= dt;
+		if (m_HideIn <= 0 || m_Watch > 0 || m_Hidden != s_Hide)
 			HideBody();
 		vector step = GetPosition() - m_WasAt;
 		step[1] = 0;

@@ -17,6 +17,8 @@ class DFB_Disaster
 	protected ref map<int, Object> m_Plates = new map<int, Object>;
 	protected ref array<float> m_Wave = new array<float>;
 	protected ref map<PlayerBase, float> m_Dose = new map<PlayerBase, float>;
+	protected ref map<PlayerBase, float> m_Cure = new map<PlayerBase, float>;		// tablets work until then
+	protected ref map<PlayerBase, float> m_Warned = new map<PlayerBase, float>;
 	protected float m_Inbound = -1;
 	protected bool m_Falling;
 	protected int m_Line;
@@ -390,33 +392,89 @@ class DFB_Disaster
 					d = 0;
 				near = Math.Min(near, d);
 			}
-			float rate = DFB_Config.Get().radiationPerSecond;
+			float before = dose;
+			float now = g_Game.GetTickTime();
+			float until = 0;
+			m_Cure.Find(p, until);
 			if (near < 5)
-				dose += rate * (1 - near / 5) * dt;
+			{
+				float part = DFB_Config.Get().radiationBare;
+				if (DFB_Outfit.WearsSuit(p))
+					part = DFB_Config.Get().radiationSuited;
+				else
+					WarnBare(p, now);
+				dose += DFB_Config.Get().radiationPerSecond * part * (1 - near / 5) * dt;
+			}
+			else if (now < until)
+				dose -= 2 * dt;
 			else
-				dose -= rate * 0.5 * dt;
+				dose -= DFB_Config.Get().radiationFades * dt;
 			dose = Math.Clamp(dose, 0, 130);
 			m_Dose.Set(p, dose);
+			TellSickness(p, before, dose);
 
 			if (near < 5)
 				DFB_Cue.Send(p, DFB_Cue.GEIGER2);
 			else if (near < 14)
 				DFB_Cue.Send(p, DFB_Cue.GEIGER1);
+			if (dose > 30 && Math.RandomFloat01() < 0.03 && p.GetSymptomManager())
+				p.GetSymptomManager().QueueUpPrimarySymptom(SymptomIDs.SYMPTOM_COUGH);
 			if (dose > 60 && Math.RandomFloat01() < 0.04 && p.GetSymptomManager())
 				p.GetSymptomManager().QueueUpPrimarySymptom(SymptomIDs.SYMPTOM_VOMIT);
-			if (dose > 100)
+			if (dose <= 100)
+				continue;
+			// away from it the sickness hurts, but alone it kills nobody in good health
+			if (near < 5)
 				p.DecreaseHealth("", "Health", 1.5 * dt);
+			else
+				p.DecreaseHealth("", "Health", 0.5 * dt);
 		}
+	}
+
+	protected void WarnBare(PlayerBase p, float now)
+	{
+		float last = -1000;
+		m_Warned.Find(p, last);
+		if (now - last < 40)
+			return;
+		m_Warned.Set(p, now);
+		DFB_Util.Tell(p, "Too hot without a radiation suit! Back off. Suits hang in the old mine, the turbine hall and at the Hearth stop.");
+	}
+
+	protected void TellSickness(PlayerBase p, float before, float dose)
+	{
+		if (before <= 30 && dose > 30)
+			DFB_Util.Tell(p, "There is metal on your tongue. That is the radiation.");
+		else if (before <= 60 && dose > 60)
+			DFB_Util.Tell(p, "Radiation sickness. Get away from it. Chelating tablets help, there is a pack with every suit.");
+		else if (before <= 100 && dose > 100)
+			DFB_Util.Tell(p, "Your skin burns. Get away from it NOW, and take the tablets.");
+		else if (before > 30 && dose <= 30)
+			DFB_Util.Tell(p, "The sickness is passing.");
+	}
+
+	//! chelating tablets: a minute of getting better quickly, as long as you are not next to it
+	void Treat(PlayerBase p)
+	{
+		float dose = 0;
+		if (!p || !m_Dose.Find(p, dose) || dose <= 0)
+			return;
+		m_Cure.Set(p, g_Game.GetTickTime() + 60);
+		DFB_Util.Tell(p, "The tablets bind it. It works as long as you stay away from the canister.");
 	}
 
 	void Forget(PlayerBase player)
 	{
 		m_Dose.Remove(player);
+		m_Cure.Remove(player);
+		m_Warned.Remove(player);
 	}
 
 	void Reset()
 	{
 		m_Dose.Clear();
+		m_Cure.Clear();
+		m_Warned.Clear();
 		m_Howl = 0;
 		m_Pours = 0;
 		m_LastWords = 0;

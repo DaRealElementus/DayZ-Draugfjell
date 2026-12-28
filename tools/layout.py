@@ -141,7 +141,10 @@ STATIONS = [
     ('reader', 'r4', 184.3, 92.2, 270, 'READER', 0),
     ('valve', 'laba', 202.2, 105, 90, 'VALVE', 0), ('valve', 'laba', 202.2, 119, 90, 'VALVE', 1), ('valve', 'laba', 216, 122.8, 180, 'VALVE', 2),
     ('incinerator', 'labb', 239, 121.6, 180, 'INCINERATOR', 0),
-    ('locker', 'decon', 254, 118.3, 180, 'LOCKER', 0), ('locker', 'decon', 255.4, 118.3, 180, 'LOCKER', 1), ('lever', 'decon', 261.8, 112, 270, 'EXIT', 0),
+    ('locker', 'decon', 254, 118.3, 180, 'LOCKER', 0), ('locker', 'decon', 255.4, 118.3, 180, 'LOCKER', 1),
+    # radiation suits for the canister: 10 and up
+    ('locker', 'mine', 55.4, 94.3, 0, 'LOCKER', 10), ('locker', 'turbine', 123.6, 16.3, 0, 'LOCKER', 11), ('locker', 'p1', 36.4, 70.3, 0, 'LOCKER', 12),
+    ('lever', 'decon', 261.8, 112, 270, 'EXIT', 0),
     ('radioset', 'maproom', 221, 16.3, 0, 'RADIO', 0), ('roofswitch', 'pad', 98.2, 108, 90, 'ROOF', 0), ('vent', 'pumps', 135.8, 47.6, 270, 'VENT', 0), ('cask', 'turbine', 130.4, 17, 0, 'CASK', 0),
     ('maskbox', 'pad', 98.2, 105, 90, 'MASKS', 0), ('maskbox', 'p2', 126.4, 70.2, 0, 'MASKS', 1),
     # and where the air is clean, so that nobody has to go in without one

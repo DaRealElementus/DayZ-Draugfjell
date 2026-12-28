@@ -72,7 +72,10 @@ Every step is something you do with an item or a machine. The numbers are on the
      power station, turbine hall and old mine. Two more are in the gas (helipad, Works stop). They open before the crash, once the radio works. Lost yours? Take another. Without one the gas kills slowly.
    - **Ruptures** (helipad, tunnel, Works stop): put a steel plate over each, then bolt it with a wrench or hammer. A plate slows them, bolts stop them.
    - **Cracked isotope canister** (Turbine Hall powered): it lies by the wreck. Carry it to the lead cask in the turbine hall. A Geiger counter
-     warns you, faster means close. Take turns, or put it down and back off: you have about 77 seconds before it harms you, the walk takes about 47.
+     warns you, faster means close. **You cannot pick it up without a radiation suit**: yellow, in the lockers in the old mine, the turbine hall and at
+     the Hearth stop, open from the helipad step on. The suit goes on by itself, your clothes land on the floor. In it you have about 5 minutes, without it 13 seconds
+     right next to the canister. Whoever has no suit stays 5 m away, also in the tram: its far end is just enough.
+     Radiation sickness: coughing, then vomiting, then burns. It fades slowly. Chelating tablets (a pack with your first suit, also in the labs) make it fade five times as fast.
    - **Ventilation** in the pump room (Commons and Workshop both powered): keep both on for 40 seconds while they come for you.
 8. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
 9. **The colonel** walks the dark garrison (ramp at the back of the turbine hall, or from the citadel). Kill him, take the key from his neck.
@@ -99,7 +102,7 @@ One tram runs between five stops: Hearth, Old Mine, Works, Labs and Citadel. It 
 - Inside, press the button of the stop. On every platform a call post brings the tram to you. There is only one: whoever takes it leaves the others waiting.
 - It takes 8 to 23 seconds, plus a few for the doors. The bell on arrival is heard by what stands nearby.
 - **Stay off the track.** It kills infected and throws people aside, badly hurt.
-- The cracked canister has to come out by tram: have it waiting at the Old Mine. It radiates everybody in the car.
+- The cracked canister has to come out by tram: have it waiting at the Old Mine. It radiates everybody near it who wears no radiation suit.
 - `tramSpeed` in `config.json`: metres a second, 9.
 
 ## Stealth, night vision and diving
@@ -154,7 +157,7 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
 - `config.json`: `hallCrowd` and `roomCrowd` (zombies per square metre), `startCrowd` (share of them around the barracks, where players start),
   `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `roomPeaceMinutes` (how long a cleared room stays empty), `hunters` (how many chase one player at a time), `fightQuietSeconds` (no newcomers after a shot), `maxBunkerZombies` (server load), `crowdPerPlayer` (0.2: every living player in the bunker after the first adds 20%, so 100% alone, 180% with five; waves, raids and protozombies too), `maxBunkerZombiesEver` (never more than this), `slotSecondsMin` and `slotSecondsMax` (how long a dead zombie keeps its place taken), `breachSlots` (places for each rupture), `bossPerPlayer` (0.75: the Growth, the Hulk and the colonel get 75% more health for every player after the first), `hintMinutes` (0 = no reminders),
   `keepGear` (after death: 0 nothing, 1 clothes, guns, ammo, quest items and `keepItems`, 2 everything), `maxPoweredRooms`,
-  `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `ventSeconds`, `introHordeSize`, `introGasSeconds`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `boxFillsMagazineTo` (0.25: opening an ammo box fills one carried magazine up to a quarter, never further, 0 = off), `scratchProtection`.
+  `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `radiationBare`, `radiationSuited`, `radiationFades`, `ventSeconds`, `introHordeSize`, `introGasSeconds`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `boxFillsMagazineTo` (0.25: opening an ammo box fills one carried magazine up to a quarter, never further, 0 = off), `scratchProtection`.
   Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange`, `decoyRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `officerZombie`, `officerHealth`,
   `garrisonZombies`, `swimPose` (1 = try the game's swimming animation, untested).
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles, tier 5 is the garrison.

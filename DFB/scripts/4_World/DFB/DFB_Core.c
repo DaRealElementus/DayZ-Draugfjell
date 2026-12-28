@@ -64,6 +64,7 @@ class DFB_Core
 	protected float m_NextRoar;
 
 	ref DFB_Tram m_Tram;
+	protected ref array<string> m_Tablets = new array<string>;	// who had a pack from a suit locker
 	protected ref map<string, float> m_MaskTaken = new map<string, float>;
 
 	static DFB_Core Get()
@@ -859,6 +860,14 @@ class DFB_Core
 			case DFB_StationKind.LOCKER:
 			case DFB_StationKind.EXIT:
 			{
+				if (st.Kind() == DFB_StationKind.LOCKER && i >= DFB_Locker.RADIATION)
+				{
+					if (stage == DFB_Stage.ROOF || stage == DFB_Stage.BREACH)
+						Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
+					else
+						Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+					break;
+				}
 				if (stage >= DFB_Stage.ESCAPE)
 					Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
 				else
@@ -1160,7 +1169,7 @@ class DFB_Core
 		if (bolts > 0)
 			return "NEXT: " + bolts.ToString() + " steel plate(s) still have to be bolted down with a wrench or a hammer.";
 		if (m_State.canister == 0)
-			return "NEXT: carry the cracked canister from the wreck to the lead cask in the turbine hall. Have the tram waiting at the Old Mine. Take turns, it burns whoever holds it." + Lacking(DFB_Room.TURBINE);
+			return "NEXT: put on a radiation suit (old mine, turbine hall or Hearth stop) and carry the cracked canister from the wreck to the lead cask in the turbine hall. Have the tram waiting at the Old Mine. Whoever has no suit stays 5 m away." + Lacking(DFB_Room.TURBINE);
 		return "NEXT: start the ventilation in the pump room, and keep the power on until the air is clean." + Lacking(DFB_Room.COMMON, DFB_Room.WORKSHOP);
 	}
 
@@ -1813,6 +1822,11 @@ class DFB_Core
 
 	protected void TakeSuit(DFB_Station st, PlayerBase player)
 	{
+		if (st.GetIndex() >= DFB_Locker.RADIATION)
+		{
+			TakeRadiationSuit(st, player);
+			return;
+		}
 		if (WearsSuit(player))
 		{
 			DFB_Util.Tell(player, "You are wearing it. The exit hatch is on the other side of this room.");
@@ -1832,6 +1846,24 @@ class DFB_Core
 		}
 	}
 
+	protected void TakeRadiationSuit(DFB_Station st, PlayerBase player)
+	{
+		string uid = DFB_Util.Uid(player);
+		if (WearsSuit(player))
+		{
+			DFB_Util.Tell(player, "You are wearing one already.");
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			return;
+		}
+		st.PlaySfx(DFB_Sfx.CLICK);
+		DFB_Outfit.Change(player, DFB_Outfit.RADIATION);
+		DFB_Util.Tell(player, "Radiation suit and mask are on. Your clothes lie on the floor, with everything in the pockets. The suit does not stop teeth.");
+		if (m_Tablets.Find(uid) >= 0)
+			return;
+		m_Tablets.Insert(uid);
+		DFB_Util.SpawnItem("ChelatingTablets", st.OutputPosition());
+	}
+
 	protected bool CarriesMask(PlayerBase player)
 	{
 		if (WearsMask(player))
@@ -1840,34 +1872,20 @@ class DFB_Core
 		player.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, all);
 		foreach (EntityAI e : all)
 		{
-			if (e && IsMask(e.GetType()))
+			if (e && DFB_Outfit.IsMask(e.GetType()))
 				return true;
 		}
 		return false;
 	}
 
-	protected bool IsMask(string type)
-	{
-		if (type.IndexOf("Filter") >= 0)
-			return false;
-		return type.IndexOf("GasMask") >= 0 || type.IndexOf("GP5") >= 0 || type.IndexOf("AirborneMask") >= 0;
-	}
-
 	bool WearsMask(PlayerBase player)
 	{
-		EntityAI mask = player.FindAttachmentBySlotName("Mask");
-		if (!mask)
-			return false;
-		return IsMask(mask.GetType());
+		return DFB_Outfit.WearsMask(player);
 	}
 
 	bool WearsSuit(PlayerBase player)
 	{
-		EntityAI body = player.FindAttachmentBySlotName("Body");
-		EntityAI legs = player.FindAttachmentBySlotName("Legs");
-		if (!body || !legs)
-			return false;
-		return WearsMask(player) && body.GetType().IndexOf("NBC") == 0 && legs.GetType().IndexOf("NBC") == 0;
+		return DFB_Outfit.WearsSuit(player);
 	}
 
 	protected void Leave(DFB_Station st, PlayerBase player)
@@ -1920,6 +1938,7 @@ class DFB_Core
 		m_State.EnsureArrays();
 		DFB_QuestItem.DeleteAll();
 		m_Missing.Clear();
+		m_Tablets.Clear();
 		ClearStage();
 		m_Loot.RefillAll();
 		ApplyStage();

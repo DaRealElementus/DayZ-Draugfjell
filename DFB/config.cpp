@@ -1912,21 +1912,29 @@ class CfgVehicles
 	{
 		scope = 2;
 		displayName = "The Growth";
+		hiddenSelectionsTextures[] = {""};
+		hiddenSelectionsMaterials[] = {""};
 	};
 	class DFB_Brute: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "Hulk";
+		hiddenSelectionsTextures[] = {""};
+		hiddenSelectionsMaterials[] = {""};
 	};
 	class DFB_Rattler: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "Rattler";
+		hiddenSelectionsTextures[] = {""};
+		hiddenSelectionsMaterials[] = {""};
 	};
 	class DFB_Crawler: ZmbM_Mummy
 	{
 		scope = 2;
 		displayName = "Crawler";
+		hiddenSelectionsTextures[] = {""};
+		hiddenSelectionsMaterials[] = {""};
 	};
 };
 class CfgSoundShaders

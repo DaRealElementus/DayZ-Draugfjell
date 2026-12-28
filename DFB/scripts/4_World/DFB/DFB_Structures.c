@@ -829,6 +829,8 @@ class DFB_Tramcall extends DFB_Trampanel
 
 class DFB_Locker extends DFB_Station
 {
+	static const int RADIATION = 10;	// from this index on: suits for the canister, open from the roof step to the end of the breach
+
 	override int Kind()
 	{
 		return DFB_StationKind.LOCKER;
@@ -837,7 +839,11 @@ class DFB_Locker extends DFB_Station
 	override string UseText(PlayerBase player)
 	{
 		if (m_State == DFB_StationState.READY)
+		{
+			if (m_Index >= RADIATION)
+				return "Put on a radiation suit";
 			return "Take an NBC suit";
+		}
 		return "";
 	}
 }
