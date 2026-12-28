@@ -523,7 +523,8 @@ class DFB_Director
 	}
 
 	//! somebody could not hold it any longer
-	void Gasp(PlayerBase source, float range)
+	//! `look`: they only come to see what that was. Otherwise they know, and hunt
+	void Gasp(PlayerBase source, float range, bool look = false)
 	{
 		int area = m_Inst.AreaAt(source.GetPosition());
 		if (area < 0)
@@ -534,8 +535,14 @@ class DFB_Director
 				continue;
 			if (vector.Distance(b.m_Z.GetPosition(), source.GetPosition()) > range)
 				continue;
-			// it comes to look, it does not know yet
-			if (b.m_Mode != DFB_Mode.HUNT && (b.m_Area == area || m_Inst.m_Layout.AreNeighbours(b.m_Area, area)))
+			if (b.m_Area != area && !m_Inst.m_Layout.AreNeighbours(b.m_Area, area))
+				continue;
+			if (!look)
+			{
+				if (MayHunt(b, source))
+					b.Hunt(source, 10);
+			}
+			else if (b.m_Mode != DFB_Mode.HUNT)
 				b.SetGoal(m_Inst.ToLocal(source.GetPosition()), area, DFB_Mode.GOTO, 8);
 		}
 	}

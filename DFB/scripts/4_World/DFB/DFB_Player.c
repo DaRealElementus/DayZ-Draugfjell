@@ -22,6 +22,8 @@ modded class PlayerBase
 	bool m_DfbBoss;			// both sides: the same
 	float m_DfbJamUntil;
 	float m_DfbQuiet;		// server: seconds for which letting go of the breath is still quiet
+	float m_DfbCalm;		// server: seconds after a gasp in which the next breaths are not heard
+	float m_DfbGaspAt = -1000;
 	float m_DfbTold;		// server: how far off they notice this player, as last sent
 	bool m_DfbStruck;		// server: the game has dealt the damage of the last blow
 	int m_DfbShots;			// fired and not yet reported as a hit on a giant

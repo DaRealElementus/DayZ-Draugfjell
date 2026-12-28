@@ -140,7 +140,8 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
   before. In the dark it is about a third of the distance. Running and shooting are heard all the same.
 - **Behind their backs.** An infected notices you in front of it, 70 degrees to either side. Behind it, it is less than half as far.
 - **Breath.** Hold **B** (Options > Controls, "Draugfjell Bunker"). In the dark, standing still or walking, no infected notices you while you hold it, not even next to you.
-  It lasts 25 seconds walking and 50 standing still, and is back after 5. Letting go stays quiet for about a second. If you run out you gasp, and whatever is within 3 m comes to have a look.
+  It lasts 25 seconds walking and 50 standing still, and is back after 5. Letting go stays quiet for about a second. If you run out you gasp, and whatever is within 3 m comes to look at that spot.
+  You then have 4 quiet seconds to walk away from it, not run. Gasp again within 20 seconds and you do not get them.
   One that hunts you loses you after about a second of held breath in the dark. In the light it does nothing, and running gives you away.
 - **Voice chat.** The infected hear you talk: about 3 m for a whisper, 10 m for talking, 25 m for shouting, in the light and in the dark. Talking also ends a held breath.
 - **Radios.** Everybody starts with a radio and a battery, switched off. Put the battery in, switch it on, and choose the same frequency as your team. It speaks out loud

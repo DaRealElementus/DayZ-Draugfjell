@@ -45,6 +45,8 @@ modded class TransmitterBase
 
 class DFB_Senses
 {
+	static const float CALM = 4;		// seconds to get away from where you gasped
+	static const float AGAIN = 20;		// a second gasp this soon after the first gets none
 	static const float FRONT = 70;		// degrees to either side in which an infected notices what there is to notice
 	static const float BEHIND = 0.4;	// what is left of that behind its back
 
@@ -342,18 +344,30 @@ class DFB_Senses
 					p.m_DfbWinded = true;
 					holding = false;
 					p.RequestSoundEventEx(EPlayerSoundEventID.EXHAUSTED_BREATH, true);
-					m_Director.Gasp(p, 3);
+					m_Director.Gasp(p, 3, true);
+					float clock = g_Game.GetTickTime();
+					if (clock - p.m_DfbGaspAt > AGAIN)
+						p.m_DfbCalm = CALM;
+					p.m_DfbGaspAt = clock;
 				}
 			}
 		}
 		else
-			p.m_DfbLung = Math.Min(1, p.m_DfbLung + dt / (cfg.breathSeconds * 0.2));
+		{
+			float refill = dt / (cfg.breathSeconds * 0.2);
+			// quiet breaths are shallow ones
+			if (p.m_DfbCalm > 0)
+				refill *= 0.5;
+			p.m_DfbLung = Math.Min(1, p.m_DfbLung + refill);
+		}
+		if (p.m_DfbCalm > 0)
+			p.m_DfbCalm -= dt;
 		// letting go is quiet for a moment, enough for the next step
 		if (holding)
 			p.m_DfbQuiet = 1.2;
 		else if (p.m_DfbQuiet > 0)
 			p.m_DfbQuiet -= dt;
-		p.m_DfbHolding = holding || (p.m_DfbQuiet > 0 && !p.m_DfbWinded);
+		p.m_DfbHolding = holding || (p.m_DfbQuiet > 0 && !p.m_DfbWinded) || p.m_DfbCalm > 0;
 
 		if (deep && !WearsWetsuit(p))
 		{
