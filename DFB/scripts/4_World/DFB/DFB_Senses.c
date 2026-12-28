@@ -8,11 +8,21 @@ class DFB_Body
 	static const int SWIM = 8;
 	static const int TANK = 16;
 	static const int FILM = 32;
+	static const int EYE = 64;		// has the Night Eye
+	static const int JAM = 128;		// the Leash has hit the implant
 
 	// client side copy of the own body, drawn by DFB_Hud
 	static int s_Flags;
 	static float s_Lung = 1;
 	static float s_Air;
+	static float s_FlashAt = -100;		// when a shot last lit the room
+
+	//! client: a shot went off. The Night Eye does not like that
+	static void Flash(PlayerBase me, vector where)
+	{
+		if (me && vector.Distance(me.GetPosition(), where) < 14)
+			s_FlashAt = g_Game.GetTickTime();
+	}
 }
 
 modded class TransmitterBase
@@ -360,6 +370,10 @@ class DFB_Senses
 			flags |= DFB_Body.TANK;
 		if (DFB_Film.IsOn())
 			flags |= DFB_Body.FILM;
+		if (DFB_Core.Get() && DFB_Core.Get().m_Team.HasEye(p))
+			flags |= DFB_Body.EYE;
+		if (g_Game.GetTickTime() < p.m_DfbJamUntil)
+			flags |= DFB_Body.JAM;
 		p.m_DfbSendTimer -= dt;
 		if (flags != p.m_DfbFlags || (p.m_DfbSendTimer <= 0 && (deep || p.m_DfbLung < 1)) || p.m_DfbSendTimer < -5)
 		{

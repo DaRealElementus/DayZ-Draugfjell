@@ -121,7 +121,7 @@ def sounds(SND, only=None):
         o['brakes'] = verb(rec('squeaking-tram', 7.4, 14.4, .95, 1.5, 1.8), 1.5, .2)
         o['vent'] = loop(mix(11, (0, 1, rec('air-vent', 3, 14.2, 1., .001, .001)), (0, .8, rec('air-vent', 20, 28, .7, .001, .001)))+np.sin(2*np.pi*47*t(11))*.15, 22000)
         return o
-    LOUD = dict(come=.3, ping=.4, static1=.4, static2=.4, static3=.4, sonar=.45, moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
+    LOUD = dict(aim=.6, whizz1=.6, whizz2=.6, leashup=.6, eyeon=.4, eyeoff=.4, paper=.4, come=.3, ping=.4, static1=.4, static2=.4, static3=.4, sonar=.45, moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
     def under():        # the weight of the water: pressure, a slow swell, rock and steel far away. The diver's breath is on its own, see DFB_Under.c
         g = np.random.default_rng(11); a = t(17); n = g.standard_normal(len(a)); swell = .7+.3*np.sin(2*np.pi*a/8.5)
         x = lp(lp(n, 260), 120)*9*swell+np.sin(2*np.pi*38*a)*.16+np.sin(2*np.pi*57.3*a+np.sin(2*np.pi*a*.11))*.09+lp(g.standard_normal(len(a)), 45)*.5*(1.3-swell)
@@ -168,6 +168,23 @@ def sounds(SND, only=None):
         a = t(.55); n = rs.standard_normal(len(a)); gate = lp((rs.random(len(a)//900+1) > .45).repeat(900)[:len(a)].astype(float), 60)
         return fade((n-lp(n, 9))*gate*.8+np.sin(2*np.pi*rs.uniform(900, 1700)*a)*gate*.18, .01, .2)
     for k in (1, 2, 3): S['static%d' % k] = static()
+    rd = np.random.default_rng(31)
+    def rifle():        # a shot in a concrete room
+        a = t(.5); n = rd.standard_normal(len(a)); x = n*np.exp(-a*75)*1.6+lp(n, 9)*np.exp(-a*28)*2.4+np.sin(2*np.pi*np.cumsum(70+190*np.exp(-a*40))/R)*np.exp(-a*20)*1.5; return fade(verb(np.tanh(2.2*x), 1.7, .3), .0005, .5)
+    for k in (1, 2, 3): S['rifle%d' % k] = rifle()
+    def aim():          # the bolt, and the sling against the stock: somebody takes aim
+        x = np.zeros(int(.7*R))
+        for at, f, g in ((.0, 2300, .7), (.07, 1500, 1), (.3, 1900, .8), (.36, 1100, 1)): q = t(.09); i = int(at*R); x[i:i+len(q)] += (np.sin(2*np.pi*f*q)*.5+rd.standard_normal(len(q)))*np.exp(-q*70)*g
+        return verb(x, .9, .2)
+    def whizz(): a = t(.3); n = rd.standard_normal(len(a)); return fade((n-lp(n, 6))*np.exp(-((a-.05)/.02)**2)+np.sin(2*np.pi*np.cumsum(3200-6000*a)/R)*np.exp(-a*16)*.35, .001, .1)
+    def hitbody(): a = t(.3); return np.tanh(3*(lp(rd.standard_normal(len(a)), 30)*5*np.exp(-a*32)+np.sin(2*np.pi*78*a)*np.exp(-a*26)))
+    def leashup():      # coils take charge, 1.6 s like DFB_Colonel.LEASH_WARN
+        a = t(1.7); u = a/1.6; return fade(np.sin(2*np.pi*np.cumsum(180+1500*u**2.2)/R)*(.2+.8*u)*(1+.5*np.sin(2*np.pi*(9+34*u)*a))+np.sin(2*np.pi*50*a)*.5*np.sign(np.sin(2*np.pi*100*a)), .05, .06)
+    def leash():        # a crack, and a chord bending down that stays in the head
+        a = t(2.2); f = 1+.55*np.exp(-a*3.2); x = sum(np.sin(2*np.pi*np.cumsum(b*f)/R+np.sin(2*np.pi*31*a)*1.4)*g for b, g in ((98, 1), (147, .7), (233, .5), (466, .25)))*np.exp(-a*1.7); k = rd.standard_normal(len(a))*np.exp(-a*60)*1.6; return verb(np.tanh(1.6*(x+k)), 2.4, .35)
+    def eye(up): a = t(.8); f = np.cumsum(300+(520 if up else -190)*np.minimum(1, a/.5))/R; return verb(np.sin(2*np.pi*f)*np.exp(-a*4)*np.minimum(1, a/.03)+lp(rd.standard_normal(len(a)), 40)*np.exp(-a*7), 1, .3)
+    def paper(): a = t(.5); n = rd.standard_normal(len(a)); return fade((n-lp(n, 12))*lp((rd.random(len(a)//400+1) > .5).repeat(400)[:len(a)].astype(float), 500)*np.exp(-a*5), .02, .15)
+    S.update(aim=aim(), whizz1=whizz(), whizz2=whizz(), hitbody=hitbody(), leashup=leashup(), leash=leash(), eyeon=eye(1), eyeoff=eye(0), paper=paper())
     if only: S = {k: x for k, x in S.items() if k.startswith(only)}
     for k, x in S.items():
         x = np.asarray(x, float); x = x/np.abs(x).max()*LOUD.get(k, .85)

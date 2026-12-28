@@ -18,6 +18,7 @@ class DFB_Const
 	static const int RPC_LINK = 91447208;
 	static const int RPC_LINKASK = 91447209;
 	static const int RPC_SONAR = 91447210;
+	static const int RPC_DOSSIER = 91447211;
 	static const int VERSION = 1;
 }
 
@@ -35,7 +36,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 12;
+	int version = 13;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -89,8 +90,11 @@ class DFB_Config
 	ref array<string> hallZombies;
 	ref array<string> outsideZombies;
 	ref array<string> garrisonZombies;	// the soldiers' rooms
-	string officerZombie = "ZmbM_usSoldier_Officer_Desert";	// carries the key to the command post
+	int colonelBody = 1;			// 1 = a man who walks and aims like a player, 0 = an infected with a rifle, if the other one does not work
+	string officerZombie = "ZmbM_usSoldier_Officer_Desert";	// the body for 0
 	float officerHealth = 420;
+	string colonelGun = "FAMAS";	// what he holds. It has no magazine when he drops it
+	float colonelDamage = 9;		// health for every bullet that hits, a vest takes 40% off
 
 	// stealth: in the dark the infected are as blind as the players
 	int stealth = 1;
@@ -364,6 +368,13 @@ class DFB_Config
 			s_Instance.implantBars = 1;
 			s_Instance.version = 12;
 		}
+		if (s_Instance.version < 13)
+		{
+			s_Instance.colonelBody = 1;
+			s_Instance.colonelGun = "FAMAS";
+			s_Instance.colonelDamage = 9;
+			s_Instance.version = 13;
+		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);
 	}
@@ -409,7 +420,9 @@ class DFB_StateData
 	int canister;				// 1 = sealed in the cask
 	ref array<string> suited;
 	int order;					// what the colonel's key was turned for: 1 reserve line, 2 lockdown, 3 arms locker
-	ref array<string> goggled;	// who has taken night vision goggles
+	ref array<string> goggled;	// who has been at the locker with the Night Eye
+	int colonel;				// 0 = locked in, 1 = dead, 2 = loose
+	int leash;					// charges he has left
 	int escaped;
 	float resetTimer;
 
@@ -423,6 +436,14 @@ class DFB_StateData
 			else if (stage > 7)
 				stage += 2;
 			stateVersion = 2;
+		}
+		if (stateVersion < 3)
+		{
+			// the locker held goggles before
+			goggled = null;
+			colonel = 0;
+			leash = 8;
+			stateVersion = 3;
 		}
 		if (!goggled)
 			goggled = new array<string>;
@@ -451,4 +472,5 @@ class DFB_PlayersData
 {
 	ref array<string> introSeen;
 	ref array<string> linked;		// who has the implant
+	ref array<string> sighted;		// who has the Night Eye
 }

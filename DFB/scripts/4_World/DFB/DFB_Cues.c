@@ -26,6 +26,12 @@ class DFB_Cue
 	static const int TRAM = 21;		// where[] = from, to, seconds
 	static const int SHRIEK = 22;	// where[] = the Static that has been woken
 	static const int FOUND = 23;	// where[] = the Static that stands next to its prey
+	static const int AIM = 24;		// where[] = the muzzle of the colonel's rifle, also for the next three
+	static const int SHOT = 25;
+	static const int LEASHUP = 26;
+	static const int LEASH = 27;
+	static const int WHIZZ = 28;	// where[] = the listener, more or less
+	static const int WOUND = 29;
 	static const int GAS = 16;		// a silent cloud, only for the one who gets it
 
 	static string SoundSet(int id)
@@ -48,6 +54,12 @@ class DFB_Cue
 			case SHRIEK: return "DFB_Shriek_SoundSet";
 			case FOUND: return "DFB_Found_SoundSet";
 			case ROAR: return "DFB_Roar_SoundSet";
+			case AIM: return "DFB_Aim_SoundSet";
+			case SHOT: return "DFB_Rifle_SoundSet";
+			case LEASHUP: return "DFB_Leashup_SoundSet";
+			case LEASH: return "DFB_Leash_SoundSet";
+			case WHIZZ: return "DFB_Whizz_SoundSet";
+			case WOUND: return "DFB_Hitbody_SoundSet";
 			case PILOT: return "DFB_Pilot_SoundSet";
 			case ANSWER: return "DFB_CueAnswer_SoundSet";
 		}
@@ -109,6 +121,22 @@ class DFB_Cue
 			return;
 		if (id == SHRIEK || id == FOUND)
 			DFB_Shade.s_Woken = g_Game.GetTickTime();
+		if (id == AIM)
+			ScriptedLightBase.CreateLight(DFB_AimLight, where);
+		if (id == SHOT)
+		{
+			Particle.PlayInWorld(ParticleList.GUN_SOLO_MUZZLE_FLASH, where);
+			DFB_Body.Flash(player, where);
+		}
+		if (id == WOUND && player.GetCurrentCamera())
+			player.GetCurrentCamera().SpawnCameraShake(0.6, 1, 0.4, 1);
+		if (id >= AIM && id <= WOUND)
+		{
+			EffectSound crack = SEffectManager.PlaySound(setName, where);
+			if (crack)
+				crack.SetAutodestroy(true);
+			return;
+		}
 		if (id == SCREAM || id == SHRIEK || id == FOUND || id == ROAR || id == PILOT)
 		{
 			EffectSound voice = SEffectManager.PlaySound(setName, where);

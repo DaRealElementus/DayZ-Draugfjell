@@ -46,6 +46,8 @@ Look in the server's `script_*.log` for `[DFB] bunker ready`, then make yourself
 | The wrecked helicopter stands on the pad, not in it or above it | `BuildCrash` in `DFB_Disaster.c` |
 | Loud sounds (alarm, helicopter, horde) play for everybody inside | `DFB_Cues.c` |
 | Night vision goggles show a picture in unlit rooms | `DFB_Dark.c` |
+| The colonel leaves his chamber on his own feet, turns, aims and takes cover (`!bunker colonel` says what he does) | `DFB_Colonel.c`, `colonelBody: 0` gives him the body of an infected |
+| K opens the Night Eye and shows a picture in the dark | `DFB_EyeView.c`, `DFB_EyeHud.c` |
 | Holding B shows a bar, and the drowned cave turns the view blue below the water | `DFB_Hud.c`, `DFB_Senses.c` |
 | The tram drives: from inside the tunnel rushes past the windows, from a platform you see it leave and arrive | `DFB_Tram.c` |
 
@@ -78,7 +80,7 @@ Every step is something you do with an item or a machine. The numbers are on the
      Radiation sickness: coughing, then vomiting, then burns. It fades slowly. Chelating tablets (a pack with your first suit, also in the labs) make it fade five times as fast.
    - **Ventilation** in the pump room (Commons and Workshop both powered): keep both on for 40 seconds while they come for you.
 8. **Encoder** (Workshop powered): combine keycard and biomarker, encode the card.
-9. **The colonel** walks the dark garrison (ramp at the back of the turbine hall, or from the citadel). Kill him, take the key from his neck.
+9. **The colonel** has the key. His own men locked him into the test chamber at the west end of the shooting range, in the garrison (ramp at the back of the turbine hall, or from the citadel; Armory powered). You open it at the panel next to it, when you are ready. He shoots back, see below.
 10. **Command post** (Armory powered): the key turns once, in one of three consoles. Each releases the shaft, and each gives you one more thing until the quest resets:
     **Reserve power** (one more room can have power), **Lockdown** (half as many zombies in the halls and in raids) or **Arms locker** (grenade launcher and grenades). The rest of the garrison hears the siren.
 11. **Lab door** (Labs and Security both powered): take the tram to the Labs and use the card. Behind it a ramp winds 12 m down round an open shaft to the dive dock.
@@ -127,6 +129,7 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 | always | Your own body in numbers: a bar over each of the game's icons in the bottom right corner. Health, blood (0 = dead, not 0 = empty), warmth (up = too hot, down = too cold), water and food. A Static close by makes them drift and hides the numbers |
 | **J** | Map with everybody on it. Left click sets a waypoint for the whole team, right click removes yours. Rooms on your own level are bright. You can walk while it is open |
 | **H, hold and let go** | Sonar. The longer you hold, up to 2.5 seconds, the wider and farther: a tap covers 90 degrees ahead up to 14 m, a full charge everything around you up to 35 m. It paints a grainy picture of walls, furniture and, in orange, infected. Each place goes dark within a second, and a weaker echo lights it up once more; turn around to see what is behind you. It shows where they were, not where they are now, and what is behind walls comes back in blue: half a charge goes through one wall, a full one through two, and every wall costs 5 m of range. A tap stops at the first. It is ready again after 4 seconds and heard up to 5 m away, a full charge after 12 seconds and up to 14 m |
+| **K** | Night Eye, see below. Not part of the implant, but in the same list of keys |
 | **Middle mouse button or N** | Ping what you look at, for everybody with an implant: white a place, orange an infected, green an item. 20 seconds |
 
 `config.json`: for a full charge: `sonarRange`, `sonarWidth` (degrees), `sonarWalls`, `sonarSeconds`, `sonarNoise` (0 = silent), `implantBars` (0 = none), `pingSeconds`.
@@ -143,10 +146,36 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 - **Decoy.** Leave a radio that is switched on somewhere on the floor and whisper into another one on the same frequency. Infected within 18 m of the one
   on the floor walk over to the voice and stay as long as you keep talking. The ones close to you still hear the whisper. One that already sees you is not fooled. Voice chat needs `disableVoN = 0;` in `serverDZ.cfg`.
 - **Losing them.** One that already hunts you goes to where it last noticed you, listens there and gives up.
-- **Night vision.** One pair per player from the case in Ordnance (Armory powered). They give off no light that the infected can see.
+- **Night Eye.** One dose per player from the locker in Ordnance (Armory powered). Inject it once, it stays through a death until a game over. **K** opens and closes it. You see
+  ahead in the dark for 30 seconds, then it has to rest (45 seconds from empty to full, the pale bar shows it). It makes no sound and no light. A lit room, a lamp on you or close by, or a shot
+  within 14 m blinds you for a moment and closes it. It does not work together with goggles. Ordinary goggles are now rare loot.
 - **Diving.** DayZ has no water below ground, so you walk along the bottom instead of swimming. A full tank lasts 200 seconds, the direct way
   takes about 110. Three air pockets each hold a spare tank. The compressor on the dock refills tanks (Labs powered). Without air you have one breath,
   then you drown. Without a wetsuit the cold hurts. Drowned soldiers stand in the passages: holding your breath also stops the bubbles.
+
+## Project Draug
+
+Eight papers hang on the walls: Medical, barracks, Ordnance, security, officers' quarters, range, Lab A and Lab B. None is needed for the quest. They tell what the injections were for and where each
+kind of infected comes from. Use key to read, use key or a few steps away to put it down. The last one lists the names of whoever is on the server.
+
+**The colonel** is no infected. He walks, takes cover and shoots with a rifle:
+- You hear him work the bolt and see a red light about a second before he fires. Three to five shots, then he moves.
+- Sandbags, crates and walls stop every bullet. Crouch behind the low ones. Running makes you hard to hit, standing still close to him is deadly. A vest takes 40% off.
+- A rising whine instead of the bolt means the Leash: it jams your implant for 20 seconds and sends three infected at you.
+- He falls back three times on his way to dying. His health is `officerHealth`, more with every player (`bossPerPlayer`).
+
+**The Leash** is the device he carries. There is one, with 8 charges, and no way to get more. Every charge he fires is one you do not get. When he is dead it lies next to him.
+Hold it, face the target (up to 35 m, nothing in between), use the action. Without a target it keeps the charge.
+
+| Aimed at | Does |
+|---|---|
+| ordinary infected | it and up to 4 around it fight for you for 30 seconds, then come back to their senses |
+| Hulk, Rattler, Crawler | this one fights for you for 15 seconds |
+| the Growth | stands still for 5 seconds |
+| Static | does not obey, and gets angry |
+| a player | no damage, but the implant is only noise for 20 seconds |
+
+Whatever obeys carries a blue light. It is loud: infected within 18 m hear it.
 
 ## Ammo
 
@@ -160,6 +189,8 @@ loose ammo. A magazine inside a gun has to come out first. Guns without a magazi
 |---|---|
 | `!intro` | Plays the opening scene again. Type it twice: it drops your gear and ends with your death |
 | `!quest` | What to do next, where, and what has no power yet. After 8 minutes without progress everybody gets it by itself |
+| `!bunker colonel` | What the colonel does right now. `colonel free` lets him out, `colonel again` puts him back behind the door with 8 charges (admins) |
+| `!bunker leash`, `!bunker eye` | Gives you a Leash or a dose of Night Eye to try out (admins) |
 | `!bunker why` | What the nearest zombie thinks of you, for when it does nothing (admins; also in the script log) |
 | `!bunker status` | Quest stage, power, number of zombies (admins) |
 | `!bunker tp <area>` | Teleport, for example `tp power`, `tp laba`, `tp p2`. Area names are in `tools/layout.py` |
@@ -184,7 +215,7 @@ Files appear in the server profile under `DraugfjellBunker` after the first star
   `openingCrowd`, `openingHunters`, `openingRefill`, `openingZombies` (the calmer first step, until the first power is on), `roomPeaceMinutes` (how long a cleared room stays empty), `hunters` (how many chase one player at a time), `fightQuietSeconds` (no newcomers after a shot), `maxBunkerZombies` (server load), `crowdPerPlayer` (0.2: every living player in the bunker after the first adds 20%, so 100% alone, 180% with five; waves, raids and protozombies too), `maxBunkerZombiesEver` (never more than this), `slotSecondsMin` and `slotSecondsMax` (how long a dead zombie keeps its place taken), `breachSlots` (places for each rupture), `bossPerPlayer` (0.75: the Growth, the Hulk and the colonel get 75% more health for every player after the first), `hintMinutes` (0 = no reminders),
   `keepGear` (after death: 0 nothing, 1 clothes, guns, ammo, quest items and `keepItems`, 2 everything), `maxPoweredRooms`,
   `generatorRaidMinutes`, `breachWaveSeconds`, `gasDamagePerSecond`, `radiationPerSecond`, `radiationBare`, `radiationSuited`, `radiationFades`, `ventSeconds`, `introHordeSize`, `introGasSeconds`, `gasOutside`, `fogOutside`, `infiniteAmmoBoxes`, `boxFillsMagazineTo` (0.25: opening an ammo box fills one carried magazine up to a quarter, never further, 0 = off), `scratchProtection`.
-  Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange`, `decoyRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `officerZombie`, `officerHealth`,
+  Stealth and diving: `stealth` (0 = off), `whisperRange`, `talkRange`, `shoutRange`, `radioRange`, `decoyRange` (0 = they do not hear it), `darkSight`, `breathSeconds`, `tankSeconds`, `drownPerSecond`, `coldWaterPerSecond`, `drownedZombies`, `colonelBody` (1 = a man, 0 = an infected with a rifle), `officerZombie` (that infected), `officerHealth`, `colonelGun`, `colonelDamage` (per bullet),
   `garrisonZombies`, `swimPose` (1 = try the game's swimming animation, untested).
 - `loot.json`: what lies where. Tier 1 is the living quarters (pistols), higher tiers have the rifles, tier 5 is the garrison.
 - `site.json`: position of the bunker, the intro set and the hatch. Move them by hand if you like.

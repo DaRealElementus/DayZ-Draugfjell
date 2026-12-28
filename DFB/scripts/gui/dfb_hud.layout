@@ -81,5 +81,41 @@ FrameWidgetClass DfbHud {
    vexactsize 0
    style ColorablePanel
   }
+  PanelWidgetClass DfbStrainBack {
+   visible 0
+   ignorepointer 1
+   color 0 0 0 0.55
+   position 0.44 0.904
+   size 0.12 0.008
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbStrain {
+   visible 0
+   ignorepointer 1
+   color 0.62 0.86 1 0.9
+   position 0.44 0.904
+   size 0.12 0.008
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbWhite {
+   visible 0
+   ignorepointer 1
+   color 1 1 1 0.95
+   position 0 0
+   size 1 1
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
  }
 }

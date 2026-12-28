@@ -3,7 +3,8 @@ enum DFB_Mode
 	WANDER,		// shuffle around the hallways
 	GOTO,		// heard something, or part of a rush
 	RAID,		// going for a generator
-	HUNT		// chasing a player
+	HUNT,		// chasing a player
+	BRAWL		// at another infected: it obeys the Leash, or defends itself against one that does
 }
 
 // Server-side steering for one infected inside the bunker. DayZ builds no reliable navmesh for buildings that a
@@ -62,6 +63,10 @@ class DFB_Brain
 	protected bool m_HasStep;
 	protected float m_TouchTimer;
 	protected bool m_Walled;		// the target is within reach, but behind something
+	protected float m_LeashUntil;	// obeys until then
+	protected PlayerBase m_Leader;
+	protected ZombieBase m_Foe;
+	protected float m_FoeUntil;
 	static int s_PathBudget;		// searches left this server tick, refilled by the director
 
 	void DFB_Brain(ZombieBase z, DFB_Instance inst)
@@ -77,8 +82,68 @@ class DFB_Brain
 			m_MaxSpeed = 2;
 	}
 
+	bool Leashed()
+	{
+		return m_LeashUntil > g_Game.GetTickTime();
+	}
+
+	//! the Leash has hit it
+	void Obey(PlayerBase leader, float seconds)
+	{
+		m_Leader = leader;
+		m_LeashUntil = g_Game.GetTickTime() + seconds;
+		m_Target = null;
+		m_Raid = null;
+		m_Foe = null;
+		m_Think = 0;
+		m_Z.DfbSetTame(true);
+		PickWander();
+	}
+
+	//! bitten by another one
+	void Provoke(ZombieBase biter)
+	{
+		if (m_Frozen || Leashed())
+			return;
+		m_Foe = biter;
+		m_FoeUntil = g_Game.GetTickTime() + 8;
+	}
+
+	//! the leashed look for others and otherwise stay with whoever leads them. The bitten only defend themselves
+	protected void Brawl()
+	{
+		if (Leashed())
+		{
+			if (!m_Foe || !m_Foe.IsAlive())
+				m_Foe = null;
+			if (!m_Foe && DFB_Core.Get() && DFB_Core.Get().m_Bunker == m_Inst)
+				m_Foe = DFB_Core.Get().m_Director.NearestFoe(this, 18);
+		}
+		else if (!m_Foe || !m_Foe.IsAlive() || m_FoeUntil < g_Game.GetTickTime())
+			m_Foe = null;
+		if (m_Foe)
+		{
+			m_Goal = m_Inst.ToLocal(m_Foe.GetPosition());
+			m_GoalArea = m_Inst.m_Layout.AreaAt(m_Goal);
+			m_Mode = DFB_Mode.BRAWL;
+			return;
+		}
+		PickWander();
+		if (!Leashed() || !m_Leader || !m_Leader.IsAlive())
+			return;
+		m_Goal = m_Inst.ToLocal(m_Leader.GetPosition());
+		m_GoalArea = m_Inst.m_Layout.AreaAt(m_Goal);
+		m_Pause = 0;
+		if (vector.Distance(m_Leader.GetPosition(), m_Z.GetPosition()) < 2.6)
+			m_Pause = 1;
+		else
+			m_Mode = DFB_Mode.GOTO;
+	}
+
 	void SetGoal(vector lpos, int area, int mode, float memory)
 	{
+		if (Leashed())
+			return;
 		// this one does not care
 		if (mode != DFB_Mode.WANDER && m_Z.DfbCalm())
 			return;
@@ -91,7 +156,7 @@ class DFB_Brain
 
 	void Hunt(PlayerBase player, float memory)
 	{
-		if (m_Frozen || m_Z.DfbCalm())
+		if (m_Frozen || Leashed() || m_Z.DfbCalm())
 			return;
 		m_Target = player;
 		m_Mode = DFB_Mode.HUNT;
@@ -119,6 +184,19 @@ class DFB_Brain
 	{
 		m_Memory -= dt;
 		m_Area = m_Inst.AreaAt(m_Z.GetPosition());
+		if (m_LeashUntil > 0 && !Leashed())
+		{
+			m_LeashUntil = 0;
+			m_Foe = null;
+			m_Z.DfbSetTame(false);
+			PickWander();
+			return;
+		}
+		if (Leashed() || m_Foe || m_Mode == DFB_Mode.BRAWL)
+		{
+			Brawl();
+			return;
+		}
 		if (m_Mode != DFB_Mode.WANDER && m_Z.DfbCalm())
 		{
 			m_Target = null;
@@ -298,7 +376,7 @@ class DFB_Brain
 		if (m_Cooldown > 0)
 			m_Cooldown -= dt;
 		// both feet on the ground while the fist comes down: whoever sees it coming can step aside
-		if (m_Z.DfbSwinging() || m_Z.DfbRests(dt))
+		if (m_Z.DfbSwinging() || m_Z.DfbIsHeld() || m_Z.DfbRests(dt))
 		{
 			ctrl.OverrideMovementSpeed(true, 0);
 			return;
@@ -328,7 +406,7 @@ class DFB_Brain
 		float speed = 1;
 		if (m_Mode == DFB_Mode.GOTO || m_Mode == DFB_Mode.RAID)
 			speed = 2;
-		if (m_Mode == DFB_Mode.HUNT || (m_Fixed && m_Mode == DFB_Mode.GOTO))
+		if (m_Mode == DFB_Mode.HUNT || m_Mode == DFB_Mode.BRAWL || (m_Fixed && m_Mode == DFB_Mode.GOTO))
 			speed = 3;
 		speed = Math.Min(speed, Math.Min(m_MaxSpeed, m_Z.DfbTopSpeed()));
 
@@ -352,6 +430,16 @@ class DFB_Brain
 					speed = Math.Min(speed, 2);
 			}
 		}
+		else if (m_Mode == DFB_Mode.BRAWL && m_Foe)
+		{
+			vector toFoe = Flat(m_Foe.GetPosition()) - Flat(pos);
+			if (toFoe.Length() < m_Z.DfbReach() && !m_Blocker)
+			{
+				to = toFoe;
+				if (m_Z.DfbOwnSwing() || toFoe.Length() < STAND)
+					speed = 0;
+			}
+		}
 		else if (m_Mode == DFB_Mode.RAID && m_Raid && m_Area == m_Raid.m_AreaIdx && dist < 0.9)
 		{
 			to = Flat(m_Raid.GetPosition()) - Flat(pos);
@@ -359,7 +447,7 @@ class DFB_Brain
 			speed = 0;
 		}
 
-		if (m_Blocker && m_Mode != DFB_Mode.WANDER)
+		if (m_Blocker && m_Mode != DFB_Mode.WANDER && m_Mode != DFB_Mode.BRAWL && !Leashed())
 		{
 			vector toDoor = Flat(m_Blocker.GetPosition()) - Flat(pos);
 			if (toDoor.Length() < REACH_DOOR)
@@ -371,7 +459,8 @@ class DFB_Brain
 		}
 		else if (m_Blocker)
 		{
-			// a wandering infected turns away from closed doors
+			// a wandering infected turns away from closed doors, and so does one that obeys
+			m_Foe = null;
 			PickWander();
 			return;
 		}
@@ -488,10 +577,10 @@ class DFB_Brain
 	//! returns true when an attack was started this step
 	bool TryAttack()
 	{
-		if (m_Cooldown > 0)
+		if (m_Cooldown > 0 || m_Z.DfbIsHeld())
 			return false;
 		// the game's own senses found somebody within arm's reach: that counts as noticing them
-		if (m_Mode != DFB_Mode.HUNT)
+		if (m_Mode != DFB_Mode.HUNT && m_Mode != DFB_Mode.BRAWL && !Leashed())
 		{
 			DayZInfectedInputController senses = m_Z.GetInputController();
 			PlayerBase near = null;
@@ -504,6 +593,16 @@ class DFB_Brain
 		float gap = 1.0;
 		int pitch = 0;
 		bool melee = false;
+		if (!victim && m_Mode == DFB_Mode.BRAWL)
+		{
+			if (!m_Foe || !m_Foe.IsAlive())
+				return false;
+			gap = vector.Distance(m_Foe.GetPosition(), m_Z.GetPosition());
+			if (gap > m_Z.DfbReach() + 0.25)
+				return false;
+			victim = m_Foe;
+			melee = true;
+		}
 		if (!victim)
 		{
 			if (m_Mode != DFB_Mode.HUNT || !m_Target || !m_Target.IsAlive() || m_Blocker || HasLost())
@@ -520,7 +619,7 @@ class DFB_Brain
 		if (Math.AbsFloat(Math.DiffAngle(to.VectorToAngles()[0], m_Z.GetOrientation()[0])) > 40)
 			return false;
 		// last, because it is the expensive question; a miss waits a moment before asking again
-		if (melee && !CanTouch(m_Target))
+		if (melee && !CanTouch(victim))
 		{
 			m_Cooldown = 0.25;
 			return false;
@@ -589,6 +688,9 @@ modded class ZombieBase
 	protected float m_DfbLastHit = -10;
 	protected EntityAI m_DfbPrey;	// the swing that plays is meant for this one
 	protected float m_DfbSwung;
+	protected float m_DfbHeldUntil;
+	protected bool m_DfbTame;				// synced
+	protected ScriptedLightBase m_DfbTameLight;	// client
 
 	void DfbAddPool(float health)
 	{
@@ -604,6 +706,78 @@ modded class ZombieBase
 	float DfbBashPower()
 	{
 		return 1;
+	}
+
+	override void Init()
+	{
+		super.Init();
+		RegisterNetSyncVariableBool("m_DfbTame");
+	}
+
+	//! server: stands still and does not swing, for so long
+	void DfbHoldFor(bool hold, float seconds)
+	{
+		float until = g_Game.GetTickTime() + seconds;
+		if (hold && until > m_DfbHeldUntil)
+			m_DfbHeldUntil = until;
+	}
+
+	bool DfbIsHeld()
+	{
+		return m_DfbHeldUntil > g_Game.GetTickTime();
+	}
+
+	void DfbSetTame(bool tame)
+	{
+		if (m_DfbTame == tame)
+			return;
+		m_DfbTame = tame;
+		SetSynchDirty();
+	}
+
+	bool DfbIsTame()
+	{
+		return m_DfbTame;
+	}
+
+	//! server: another infected has hit it
+	void DfbBitten(ZombieBase biter, float dmg)
+	{
+		if (!IsAlive())
+			return;
+		if (m_DfbBrain)
+			m_DfbBrain.Provoke(biter);
+		if (m_DfbPool > 0)
+			DfbHurt(dmg, null);
+		else
+			DecreaseHealth("", "Health", dmg);
+	}
+
+	override void OnVariablesSynchronized()
+	{
+		super.OnVariablesSynchronized();
+		if (g_Game.IsDedicatedServer())
+			return;
+		bool lit = m_DfbTame && IsAlive();
+		if (lit && !m_DfbTameLight)
+		{
+			m_DfbTameLight = ScriptedLightBase.CreateLight(DFB_TameLight, GetPosition());
+			if (m_DfbTameLight)
+				m_DfbTameLight.AttachOnObject(this, "0 1.5 0.35");
+		}
+		else if (!lit && m_DfbTameLight)
+		{
+			m_DfbTameLight.Destroy();
+			m_DfbTameLight = null;
+		}
+	}
+
+	override void EEDelete(EntityAI parent)
+	{
+		if (m_DfbTameLight)
+			m_DfbTameLight.Destroy();
+		m_DfbTameLight = null;
+		super.EEDelete(parent);
 	}
 
 	//! from how far it strikes
@@ -739,6 +913,12 @@ modded class ZombieBase
 		if (!m_DfbBrain.CanTouch(victim))
 		{
 			DFB_Brain.s_Walled++;
+			return;
+		}
+		ZombieBase other = ZombieBase.Cast(victim);
+		if (other)
+		{
+			other.DfbBitten(this, 34 * DfbBashPower());
 			return;
 		}
 		string ammo = m_ActualAttackType.m_AmmoType;

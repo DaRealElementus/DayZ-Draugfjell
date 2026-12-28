@@ -386,6 +386,19 @@ def wetrack(m, R):      # diving suits on hooks
         for o in (-.23, .23): m.v.blob((x+o, 1.4, 0), (.06, .36, .065), *dark, seed=20+k, n=8, m=8, rough=.12)
     m.hull((-1.5, 0, -.1), (1.5, 2.05, .1), P, fire=False); return [], None
 
+@piece
+def cell(m, R):         # the colonel's test chamber: three walls and a roof, the door is DFB_Celldoor
+    for a, b in (((-1.3, 0, -1.1), (-1.18, 2.7, 1.1)), ((1.18, 0, -1.1), (1.3, 2.7, 1.1)), ((-1.18, 0, -1.1), (1.18, 2.7, -.98)), ((-1.3, 2.58, -1.1), (1.3, 2.7, 1.1))): box(m, a, b, 'plate', .015, hull=True)
+    for x in (-1.36, 1.24): box(m, (x, 0, .98), (x+.12, 2.76, 1.2), 'metal', .02, hull=True)
+    box(m, (-1.36, 2.44, .98), (1.36, 2.76, 1.2), 'metal', .02); box(m, (-1.24, 2.48, 1.2), (1.24, 2.7, 1.215), 'hazard', .006)
+    for x in (-1.3, 1.3):
+        o = 1 if x > 0 else -1
+        for z in (-.7, 0, .7): box(m, (min(x, x+o*.05), .1, z-.05), (max(x, x+o*.05), 2.6, z+.05), 'steel', .008); [cyl(m, (x+o*.05 if o > 0 else x-.08, y, z), .025, .03, 'x', 'rust', 6) for y in (.3, 1.3, 2.3)]
+    for k, x in enumerate((-.8, -.3, .4)): tube(m, [(x, 2.7, -.4), (x, 3.0, -.4+k*.1), (x, 3.3, -.9)], .04, 'rust', 7)
+    tube(m, [(-.4, 2.55, -.6), (.4, 2.55, -.6)], .03, 'steel', 6); [tube(m, [(x, 2.55, -.6), (x, 1.9, -.75)], .012, 'steel', 5) for x in (-.35, .35)]; [cyl(m, (x-.05, 1.88, -.75), .055, .1, 'x', 'canvas', 12) for x in (-.35, .35)]      # straps
+    for _ in range(9): x, y = R.uniform(-1, 1), R.uniform(.7, 2); tube(m, [(x, y, -.975), (x+.04, y-R.uniform(.1, .3), -.975)], .004, 'canvas', 4)       # scratches
+    cyl(m, (.7, 0, -.55), .2, .38, 'y', 'steel', 16); return [], None
+
 _cache = {}
 def prop(kind, salt=0):
     k = (kind, salt)
@@ -488,6 +501,15 @@ def singles(save):
     for a, b in (((-7, .1, -2.6), (-1, 1.6, -3.1)), ((3, .05, 3.1), (8, .6, 2.2)), ((5.5, 0, -2.5), (6.2, 3.4, -2.9))): tube(m, [a, b], .09, 'rust', 6)
     for k in range(7): x, z = rnd.uniform(-7, 7), rnd.choice((-1, 1))*rnd.uniform(2, 3.2); box(m, (x, .02, z), (x+.5+rnd.random(), .06+.1*rnd.random(), z+.4), rnd.choice(('plate', 'corr', 'yellow')), .01)
     save(m, 'Padrubble')
+    # ---- Project Draug: the door of the chamber, its lock, and the papers on the walls
+    m = Model(); box(m, (-1.22, .01, 1.02), (1.22, 2.46, 1.14), 'metal', .02, hull=True); box(m, (-1.1, .1, 1.14), (1.1, 1.3, 1.165), 'plate', .015); box(m, (-1.22, 1.36, 1.14), (1.22, 1.5, 1.16), 'hazard', .006)
+    box(m, (-.36, 1.62, 1.14), (.36, 1.9, 1.18), 'steel', .01); m.v.box((-.29, 1.68, 1.165), (.29, 1.84, 1.185), '#(argb,8,8,3)color(0.01,0.012,0.015,1,co)', tx('canvas')[1], scale=0); [cyl(m, (-.25+k*.125, 1.66, 1.19), .011, .2, 'y', 'rust', 6) for k in range(5)]
+    for y in (.4, 1.4, 2.2): box(m, (-1.2, y-.07, 1.16), (-.75, y+.07, 1.24), 'rust', .012); box(m, (.75, y-.07, 1.16), (1.2, y+.07, 1.24), 'rust', .012)
+    save(m, 'Celldoor', [], 'piece')
+    m = Model(); box(m, (-.3, .85, 0), (.3, 1.7, .2), 'hazard', .02, hull=True); box(m, (-.25, .9, .2), (.25, 1.5, .215), 'plate', .01); box(m, (-.07, 1.05, .215), (.07, 1.35, .24), 'steel', .008); tube(m, [(0, 1.12, .24), (0, 1.3, .36)], .02, 'steel', 8); cyl(m, (-.06, 1.3, .36), .03, .12, 'x', 'rust', 12); led(m, (-.2, 1.56, .2), (.2, 1.62, .212)); [tube(m, [(x, 1.7, .1), (x, 3.3, .1)], .025, 'rust', 7) for x in (-.15, .15)]; save(m, 'Cellpanel', ['glow'])
+    paper = ('#(argb,8,8,3)color(0.62,0.58,0.47,1,co)', tx('canvas')[1]); ink = ('#(argb,8,8,3)color(0.06,0.06,0.07,1,co)', tx('canvas')[1])
+    m = Model(); box(m, (-.19, 1.2, 0), (.19, 1.72, .025), 'wood_d', .006, hull=True); m.v.box((-.165, 1.22, .025), (.165, 1.66, .031), *paper, scale=0); m.v.box((-.15, 1.235, .031), (.17, 1.65, .035), *paper, scale=0); box(m, (-.07, 1.655, .025), (.07, 1.7, .055), 'steel', .006); led(m, (-.17, 1.7, .025), (-.13, 1.715, .035))
+    m.v.box((-.05, 1.6, .035), (.13, 1.618, .037), *ink, scale=0); [m.v.box((-.13+(k*37 % 11)*.012, 1.56-k*.024, .035), (.13, 1.566-k*.024, .0365), *ink, scale=0) for k in range(11)]; m.v.box((-.13, 1.25, .035), (-.03, 1.275, .037), '#(argb,8,8,3)color(0.4,0.03,0.02,1,co)', tx('canvas')[1], scale=0); save(m, 'Dossier', ['glow'])
     def item(cls, fn): m = Model(house=False, mass=5); fn(m); save(m, cls, [], 'item')
     H = lambda m, a, b: m.hull(a, b, P)
     def shaft(m): cyl(m, (-.35, .05, 0), .032, .7, 'x', 'steel', 14); cyl(m, (-.12, .05, 0), .05, .18, 'x', 'rust', 14); cyl(m, (.25, .05, 0), .042, .05, 'x', 'steel', 14); H(m, (-.35, 0, -.05), (.35, .1, .05))
@@ -518,4 +540,11 @@ def singles(save):
     def injector(m):
         cyl(m, (-.055, .016, 0), .014, .1, 'x', 'canvas', 14); cyl(m, (.045, .016, 0), .015, .012, 'x', 'hazard', 14); cyl(m, (.057, .016, 0), .008, .018, 'x', 'steel', 10); cyl(m, (.075, .016, 0), .0015, .02, 'x', 'steel', 6)
         cyl(m, (-.075, .016, 0), .009, .022, 'x', 'yellow', 12); m.v.cyl((-.02, .017, 0), .0145, .035, 'x', *GLASS, n=14); H(m, (-.075, 0, -.016), (.095, .034, .016))
-    for c, f in (('Injector', injector), ('DiveTank', divetank), ('CommandKey', key_), ('RadioTube', tubei), ('SteelPlate', platei), ('Isotope', isotope), ('TurbineShaft', shaft), ('TurbineBlades', bl), ('TurbineRotor', rotor), ('IgnitionCoil', coil), ('CableSpool', spool), ('SampleVial', vial('steel')), ('SampleVialFull', vial('flesh')), ('BioMarker', cart), ('KeycardBlank', card('tile_w')), ('KeycardRaw', card('steel')), ('LabKeycard', card('hazard')), ('FleshCore', core)): item(c, f)
+    def leash(m):           # a coil, a dish and a handle. Forward is +X like the other things for the hand
+        box(m, (-.2, .03, -.035), (.1, .11, .035), 'plate', .01); box(m, (-.17, -.09, -.02), (-.11, .04, .02), 'canvas', .012); tube(m, [(-.1, .03, 0), (-.05, -.03, 0), (-.02, .03, 0)], .005, 'steel', 6)
+        cyl(m, (.1, .07, 0), .02, .2, 'x', 'steel', 12); [cyl(m, (.12+k*.028, .07, 0), .036, .012, 'x', 'rust', 18) for k in range(6)]; cyl(m, (.3, .07, 0), .03, .03, 'x', 'steel', 18, .075); cyl(m, (.33, .07, 0), .078, .01, 'x', 'metal', 20); cyl(m, (.34, .07, 0), .012, .05, 'x', 'yellow', 8)
+        [m.v.cyl((-.17+k*.034, .125, 0), .012, .03, 'y', *GLASS, n=10) for k in range(8)]; box(m, (-.19, .108, -.018), (.09, .126, .018), 'metal', .004); tube(m, [(-.2, .07, .03), (-.1, .06, .06), (.05, .06, .055), (.12, .07, .035)], .007, 'canvas', 6); H(m, (-.2, -.09, -.04), (.38, .16, .04))
+    def nighteye(m):        # shorter and thicker than the tracker, two needles
+        box(m, (-.05, .002, -.022), (.045, .036, .022), 'plate', .008); m.v.cyl((-.03, .038, 0), .012, .055, 'x', *GLASS, n=14); [cyl(m, (.045, .018, z), .007, .016, 'x', 'steel', 10) for z in (-.011, .011)]; [cyl(m, (.061, .018, z), .0013, .02, 'x', 'steel', 6) for z in (-.011, .011)]
+        cyl(m, (-.068, .019, 0), .012, .018, 'x', 'hazard', 12); H(m, (-.068, 0, -.024), (.082, .05, .024))
+    for c, f in (('Injector', injector), ('Leash', leash), ('NightEye', nighteye), ('DiveTank', divetank), ('CommandKey', key_), ('RadioTube', tubei), ('SteelPlate', platei), ('Isotope', isotope), ('TurbineShaft', shaft), ('TurbineBlades', bl), ('TurbineRotor', rotor), ('IgnitionCoil', coil), ('CableSpool', spool), ('SampleVial', vial('steel')), ('SampleVialFull', vial('flesh')), ('BioMarker', cart), ('KeycardBlank', card('tile_w')), ('KeycardRaw', card('steel')), ('LabKeycard', card('hazard')), ('FleshCore', core)): item(c, f)

@@ -86,4 +86,4 @@ if __name__ == '__main__':
             if last is not None and .05 < ph < .3: slide.append(abs(f[2]-last[2]))
             last = f; away += v*dt
         print(cls, 'planted foot moves', round(max(slide)*1000, 1), 'mm a frame at most; ankle never below', round(float(low), 3), '; steps heard', x.noise.count('DFB_Stomp_SoundSet'))
-    sys.exit(bad)
+    sys.exit(int(bad))

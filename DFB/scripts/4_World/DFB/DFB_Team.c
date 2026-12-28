@@ -361,6 +361,24 @@ class DFB_Team
 		DFB_Util.Tell(p, "The tracker is in. It reads your body too: exact bars over the icons in the corner. J: map and waypoint. H: sonar. Middle mouse button or N: ping what you look at.");
 	}
 
+	bool HasEye(PlayerBase p)
+	{
+		string uid = DFB_Util.Uid(p);
+		return uid != "" && m_Core.m_People.sighted && m_Core.m_People.sighted.Find(uid) >= 0;
+	}
+
+	void GiveEye(PlayerBase p)
+	{
+		string uid = DFB_Util.Uid(p);
+		if (uid == "" || HasEye(p))
+			return;
+		if (!m_Core.m_People.sighted)
+			m_Core.m_People.sighted = new array<string>;
+		m_Core.m_People.sighted.Insert(uid);
+		m_Core.SavePeople();
+		DFB_Util.Tell(p, "It burns, and then the dark has edges. K opens the Night Eye and closes it. It sees ahead for 30 seconds, then it has to rest. Lamps off first: torches, lit rooms and shots blind it.");
+	}
+
 	//! one injector for everybody who has neither the implant nor an injector
 	void Supply(PlayerBase p)
 	{
@@ -472,6 +490,9 @@ class DFB_Team
 			if (Covers(here, look, width, range, b.m_Z.GetPosition()))
 				found.Insert(m_Core.m_Bunker.ToLocal(b.m_Z.GetPosition()));
 		}
+		vector boss = m_Core.ColonelAt();
+		if (boss != vector.Zero && Covers(here, look, width, range, boss))
+			found.Insert(m_Core.m_Bunker.ToLocal(boss));
 		// the pulse is the one thing a Static feels, behind as many walls as the pulse can take
 		foreach (DFB_Brain other : m_Core.m_Director.m_Brains)
 		{

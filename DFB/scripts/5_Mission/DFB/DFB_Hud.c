@@ -13,6 +13,10 @@ modded class MissionGameplay
 	protected float m_DfbKeyTimer;
 	protected ref DFB_Under m_DfbWater;
 	protected ref DFB_LinkHud m_DfbLink;
+	protected ref DFB_EyeHud m_DfbEye;
+	protected Widget m_DfbStrain;
+	protected Widget m_DfbStrainBack;
+	protected Widget m_DfbWhite;
 
 	override void OnUpdate(float timeslice)
 	{
@@ -27,6 +31,9 @@ modded class MissionGameplay
 		else
 			DfbKey(player, timeslice);
 		DfbUnderwater(player, timeslice);
+		if (!m_DfbEye)
+			m_DfbEye = new DFB_EyeHud();
+		m_DfbEye.Update(player, timeslice, m_DfbWhite);
 		DfbDraw();
 		if (!m_DfbLink)
 			m_DfbLink = new DFB_LinkHud();
@@ -66,6 +73,8 @@ modded class MissionGameplay
 			m_DfbWater.Stop(null);
 		DFB_TramShow.Stop();
 		m_DfbLink = null;
+		m_DfbEye = null;
+		DFB_Paper.s_File = -1;
 		DFB_Link.Forget();
 		super.OnMissionFinish();
 	}
@@ -95,6 +104,9 @@ modded class MissionGameplay
 			m_DfbLungBack = m_DfbRoot.FindAnyWidget("DfbLungBack");
 			m_DfbAir = m_DfbRoot.FindAnyWidget("DfbAir");
 			m_DfbAirBack = m_DfbRoot.FindAnyWidget("DfbAirBack");
+			m_DfbStrain = m_DfbRoot.FindAnyWidget("DfbStrain");
+			m_DfbStrainBack = m_DfbRoot.FindAnyWidget("DfbStrainBack");
+			m_DfbWhite = m_DfbRoot.FindAnyWidget("DfbWhite");
 			m_DfbNote = TextWidget.Cast(m_DfbRoot.FindAnyWidget("DfbNote"));
 		}
 		int flags = DFB_Body.s_Flags;
@@ -107,12 +119,14 @@ modded class MissionGameplay
 		{
 			DfbBar(m_DfbLung, m_DfbLungBack, false, 0);
 			DfbBar(m_DfbAir, m_DfbAirBack, false, 0);
+			DfbBar(m_DfbStrain, m_DfbStrainBack, false, 0);
 			if (m_DfbNote)
 				m_DfbNote.Show(false);
 			return;
 		}
 		DfbBar(m_DfbLung, m_DfbLungBack, holding || DFB_Body.s_Lung < 0.99, DFB_Body.s_Lung);
 		DfbBar(m_DfbAir, m_DfbAirBack, deep && (flags & DFB_Body.TANK) != 0, DFB_Body.s_Air / 100);
+		DfbBar(m_DfbStrain, m_DfbStrainBack, m_DfbEye.Shows() && (flags & DFB_Body.EYE) != 0, m_DfbEye.Left());
 		if (!m_DfbNote)
 			return;
 		string note = "";

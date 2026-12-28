@@ -397,6 +397,8 @@ class DFB_LinkHud
 		float want = 0;
 		if (linked)
 			want = DFB_Shade.Jam(player.GetPosition());
+		if (linked && (DFB_Body.s_Flags & DFB_Body.JAM) != 0)
+			want = Math.Max(want, 0.95);
 		s_Jam += (want - s_Jam) * Math.Min(1, dt * 3);
 		if (s_Jam < 0.05)
 			return;
@@ -922,7 +924,8 @@ class DFB_LinkHud
 		{
 			if (DFB_Shade.Cast(thing))
 				odd = true;
-			if (ZombieBase.Cast(thing))
+			PlayerBase boss = PlayerBase.Cast(thing);
+			if (ZombieBase.Cast(thing) || (boss && boss.m_DfbBoss))
 				warm = true;
 		}
 		float far = vector.Distance(m_Source, hit);

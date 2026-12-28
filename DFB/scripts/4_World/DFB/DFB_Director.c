@@ -472,6 +472,56 @@ class DFB_Director
 		}
 	}
 
+	//! the Leash in the colonel's hands: the nearest ones go for this player
+	void Command(PlayerBase prey, int count, float range)
+	{
+		vector at = prey.GetPosition();
+		for (int i = 0; i < count; i++)
+		{
+			DFB_Brain next = null;
+			float least = range;
+			foreach (DFB_Brain b : m_Brains)
+			{
+				if (!b || !b.m_Z || !b.m_Z.IsAlive() || b.m_Mode == DFB_Mode.HUNT || b.m_Area < 0 || b.Leashed() || b.m_Z.DfbCalm())
+					continue;
+				float d = vector.Distance(b.m_Z.GetPosition(), at);
+				if (d >= least)
+					continue;
+				least = d;
+				next = b;
+			}
+			if (!next)
+				return;
+			next.Hunt(prey, 25);
+		}
+	}
+
+	//! for one that obeys: whom it can get at
+	ZombieBase NearestFoe(DFB_Brain hound, float range)
+	{
+		ZombieBase best = null;
+		vector here = hound.m_Z.GetPosition();
+		foreach (DFB_Brain b : m_Brains)
+		{
+			if (!b || b == hound || !b.m_Z || !b.m_Z.IsAlive() || b.Leashed() || b.m_Area < 0 || DFB_Shade.Cast(b.m_Z))
+				continue;
+			float d = vector.Distance(b.m_Z.GetPosition(), here);
+			if (d >= range)
+				continue;
+			if (b.m_Area != hound.m_Area)
+			{
+				if (!m_Inst.m_Layout.AreNeighbours(hound.m_Area, b.m_Area))
+					continue;
+				DFB_Door door = m_Inst.DoorOf(m_Inst.m_Layout.NextPortal(hound.m_Area, b.m_Area));
+				if (door && !door.IsPassable())
+					continue;
+			}
+			range = d;
+			best = b.m_Z;
+		}
+		return best;
+	}
+
 	//! somebody could not hold it any longer
 	void Gasp(PlayerBase source, float range)
 	{
@@ -491,7 +541,7 @@ class DFB_Director
 
 	protected void Notice(DFB_Brain b)
 	{
-		if (b.m_Fixed || b.m_Area < 0)
+		if (b.Leashed() || b.m_Fixed || b.m_Area < 0)
 			return;
 		vector zp = b.m_Z.GetPosition();
 		float bestD = 1000;

@@ -18,6 +18,9 @@ modded class PlayerBase
 	float m_DfbTalkTimer;
 	float m_DfbSendTimer;
 	int m_DfbFlags = -1;
+	DFB_Colonel m_DfbOfficer;	// server: this is no player, this is the colonel. Belongs to DFB_Core
+	bool m_DfbBoss;			// both sides: the same
+	float m_DfbJamUntil;
 	bool m_DfbStruck;		// server: the game has dealt the damage of the last blow
 	int m_DfbShots;			// fired and not yet reported as a hit on a giant
 	// both sides: the head is under water
@@ -28,16 +31,49 @@ modded class PlayerBase
 	{
 		super.Init();
 		RegisterNetSyncVariableBool("m_DfbDown");
+		RegisterNetSyncVariableBool("m_DfbBoss");
+	}
+
+	void DfbMakeOfficer(DFB_Colonel mind)
+	{
+		m_DfbOfficer = mind;
+		m_DfbBoss = true;
+		SetSynchDirty();
+	}
+
+	override bool ModCommandHandlerBefore(float pDt, int pCurrentCommandID, bool pCurrentCommandFinished)
+	{
+		if (m_DfbOfficer && IsAlive())
+			m_DfbOfficer.Drive(pDt);
+		return super.ModCommandHandlerBefore(pDt, pCurrentCommandID, pCurrentCommandFinished);
+	}
+
+	override bool HeadingModel(float pDt, SDayZPlayerHeadingModel pModel)
+	{
+		if (m_DfbOfficer && IsAlive())
+			return m_DfbOfficer.Heading(pDt, pModel);
+		return super.HeadingModel(pDt, pModel);
+	}
+
+	override bool CanBeRestrained()
+	{
+		return !m_DfbBoss && super.CanBeRestrained();
 	}
 
 	//! server: nothing hurts this one at the moment, and the infected walk past
 	bool DfbSpared()
 	{
-		return m_DfbGhost || m_DfbDown || g_Game.GetTickTime() < m_DfbSafeUntil;
+		return m_DfbBoss || m_DfbGhost || m_DfbDown || g_Game.GetTickTime() < m_DfbSafeUntil;
 	}
 
 	override bool EEOnDamageCalculated(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
 	{
+		if (m_DfbBoss && g_Game.IsServer() && IsAlive())
+		{
+			if (m_DfbOfficer)
+				m_DfbOfficer.Wound(damageResult, dmgZone, source);
+			return false;
+		}
 		if (g_Game.IsServer() && IsAlive())
 		{
 			if (m_DfbDown || g_Game.GetTickTime() < m_DfbSafeUntil)
@@ -102,7 +138,7 @@ modded class PlayerBase
 
 	override void EEKilled(Object killer)
 	{
-		if (g_Game.IsServer() && DFB_Core.Get())
+		if (g_Game.IsServer() && DFB_Core.Get() && !m_DfbBoss)
 		{
 			m_DfbDown = false;
 			m_DfbFell = !m_DfbLost && !m_DfbLetGo && DFB_Core.Get().m_Bunker.AreaAt(GetPosition()) >= 0;
@@ -153,6 +189,12 @@ modded class PlayerBase
 		{
 			if (IsControlledPlayer())
 				DFB_Link.ReadSonar(this, ctx);
+			return;
+		}
+		if (rpc_type == DFB_Const.RPC_DOSSIER && !g_Game.IsDedicatedServer())
+		{
+			if (IsControlledPlayer())
+				DFB_Paper.Read(this, ctx);
 			return;
 		}
 		if (rpc_type == DFB_Const.RPC_BIGHIT && g_Game.IsServer())
@@ -211,7 +253,10 @@ modded class Weapon_Base
 	{
 		super.EEFired(muzzleType, mode, ammoType);
 		if (!g_Game.IsDedicatedServer())
+		{
 			DFB_Giant.Aimed(this, ammoType);
+			DFB_Body.Flash(PlayerBase.Cast(g_Game.GetPlayer()), GetPosition());
+		}
 		if (!g_Game.IsServer() || !DFB_Core.Get())
 			return;
 		PlayerBase shooter = PlayerBase.Cast(GetHierarchyRootPlayer());

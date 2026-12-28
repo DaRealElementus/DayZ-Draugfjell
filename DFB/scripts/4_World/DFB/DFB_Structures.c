@@ -1099,8 +1099,45 @@ class DFB_Nvgcase extends DFB_Station
 	override string UseText(PlayerBase player)
 	{
 		if (m_State == DFB_StationState.READY)
-			return "Take night vision goggles";
-		return "Open the night vision locker (no power)";
+			return "Take a dose of Night Eye";
+		return "Open the Night Eye locker (no power)";
+	}
+}
+
+//! next to the chamber at the end of the range
+class DFB_Cellpanel extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.CELL;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		if (m_State == DFB_StationState.READY)
+			return "Open the chamber";
+		if (m_State == DFB_StationState.BUSY)
+			return "";
+		return "Open the chamber (sealed)";
+	}
+}
+
+//! a paper on the wall, see DFB_Files.c
+class DFB_Dossier extends DFB_Station
+{
+	override int Kind()
+	{
+		return DFB_StationKind.DOSSIER;
+	}
+
+	override string UseText(PlayerBase player)
+	{
+		return "Read";
+	}
+
+	override protected bool HasPanelLight()
+	{
+		return false;
 	}
 }
 

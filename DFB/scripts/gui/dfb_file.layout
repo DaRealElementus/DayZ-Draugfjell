@@ -1,0 +1,385 @@
+FrameWidgetClass DfbFile {
+ visible 0
+ ignorepointer 1
+ position 0 0
+ size 1 1
+ hexactpos 0
+ vexactpos 0
+ hexactsize 0
+ vexactsize 0
+ priority 50
+ {
+  PanelWidgetClass DfbShadow {
+   visible 1
+   ignorepointer 1
+   color 0 0 0 0.6
+   position 0.306 0.126
+   size 0.4 0.76
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbSheet {
+   visible 1
+   ignorepointer 1
+   color 0.74 0.7 0.58 1
+   position 0.3 0.115
+   size 0.4 0.76
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  PanelWidgetClass DfbRule {
+   visible 1
+   ignorepointer 1
+   color 0.4 0.05 0.03 0.9
+   position 0.32 0.168
+   size 0.36 0.002
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   style ColorablePanel
+  }
+  TextWidgetClass DfbLine0 {
+   ignorepointer 1
+   color 0.35 0.04 0.02 1
+   position 0.322 0.1350
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine1 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.1780
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine2 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.2045
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine3 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.2310
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine4 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.2575
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine5 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.2840
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine6 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.3105
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine7 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.3370
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine8 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.3635
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine9 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.3900
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine10 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.4165
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine11 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.4430
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine12 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.4695
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine13 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.4960
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine14 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.5225
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine15 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.5490
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine16 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.5755
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine17 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.6020
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine18 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.6285
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine19 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.6550
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine20 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.6815
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine21 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.7080
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine22 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.7345
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+  TextWidgetClass DfbLine23 {
+   ignorepointer 1
+   color 0.09 0.08 0.07 1
+   position 0.322 0.7610
+   size 0.37 0.0215
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" left
+   "text valign" center
+  }
+ }
+}

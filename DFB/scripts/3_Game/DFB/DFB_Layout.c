@@ -36,7 +36,9 @@ enum DFB_StationKind
 	NVG,
 	DIVELOCKER,
 	COMPRESSOR,
-	FLOODGATE
+	FLOODGATE,
+	CELL,
+	DOSSIER
 }
 
 class DFB_Room

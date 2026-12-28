@@ -50,7 +50,11 @@ class DFB_Core
 	protected ref map<string, int> m_Missing = new map<string, int>;
 	protected ref map<ZombieBase, float> m_Corpses = new map<ZombieBase, float>;
 	protected ZombieBase m_Hulk;
-	protected ZombieBase m_Officer;
+	protected ZombieBase m_Officer;		// the colonel in the body of an infected
+	protected ref DFB_Colonel m_Colonel;
+	protected Object m_CellDoor;
+	protected int m_CellTimer;			// seconds until the chamber is open
+	protected float m_ColonelGone;		// when his body is cleared away
 	protected int m_HulkFor;		// players the Growth has health for
 	protected float m_HintTimer;
 	protected float m_Fast;
@@ -209,6 +213,8 @@ class DFB_Core
 		m_Tram.Tick(step);
 		m_Team.Tick(step);
 		m_Disaster.TickFlight(step);
+		if (m_Colonel)
+			m_Colonel.Tick(step);
 		m_Film.Tick(step);
 
 		m_Slow += step;
@@ -555,7 +561,7 @@ class DFB_Core
 		foreach (Man man : men)
 		{
 			PlayerBase p = PlayerBase.Cast(man);
-			if (!p)
+			if (!p || p.m_DfbBoss)
 				continue;
 			m_All.Insert(p);
 			if (!p.IsAlive())
@@ -972,6 +978,23 @@ class DFB_Core
 					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
 				break;
 			}
+			case DFB_StationKind.CELL:
+			{
+				if (m_State.colonel != 0)
+					Set(st, DFB_StationState.IDLE, DFB_Glow.GREEN);
+				else if (m_CellTimer > 0)
+					Set(st, DFB_StationState.BUSY, DFB_Glow.RED);
+				else if (stage >= DFB_Stage.ORDERS && IsPowered(DFB_Room.ARMORY))
+					Set(st, DFB_StationState.READY, DFB_Glow.RED);
+				else
+					Set(st, DFB_StationState.IDLE, DFB_Glow.OFF);
+				break;
+			}
+			case DFB_StationKind.DOSSIER:
+			{
+				Set(st, DFB_StationState.READY, DFB_Glow.SCREEN);
+				break;
+			}
 			case DFB_StationKind.DIVELOCKER:
 			{
 				Set(st, DFB_StationState.READY, DFB_Glow.GREEN);
@@ -1047,7 +1070,7 @@ class DFB_Core
 				break;
 			case DFB_Stage.ORDERS:
 				CueAll(DFB_Cue.ALARM);
-				TellAll("The card works, but the shaft is locked from the garrison's command post. The colonel wears the key, and he is still walking his rounds. It turns once, for one of three orders. Choose well.");
+				TellAll("The card works, but the shaft is locked from the garrison's command post. The colonel wears the key, and his own men have locked him into the test chamber at the end of the shooting range. Whoever opens it should have something to hide behind. The key turns once, for one of three orders. Choose well.");
 				break;
 			case DFB_Stage.DIVE:
 				CueAll(DFB_Cue.CHIME);
@@ -1151,7 +1174,11 @@ class DFB_Core
 				tail = Lacking(DFB_Room.ARMORY);
 				if (DFB_QuestItem.Exists("DFB_CommandKey"))
 					return "NEXT: turn the colonel's key in the command post. ONE of three consoles: reserve power, lockdown or the arms locker." + tail;
-				return "NEXT: find the colonel. He walks the garrison between the turbine hall and the citadel. His key belongs in the command post." + tail;
+				if (m_State.colonel == 2)
+					return "NEXT: the colonel is loose. Stay behind cover, move when he has fired, and take the key from him.";
+				if (m_State.colonel == 1)
+					return "NEXT: the colonel's key lies at the panel of his chamber, at the end of the shooting range. It belongs in the command post." + tail;
+				return "NEXT: the colonel has the key to the command post. He is locked into the test chamber at the end of the shooting range, in the garrison. Get ready, then open it at the panel." + tail;
 			case DFB_Stage.READER:
 				return "NEXT: take the tram to the Labs and use the encoded card at the door behind the platform." + Lacking(DFB_Room.LAB, DFB_Room.SECURITY);
 			case DFB_Stage.DIVE:
@@ -1335,8 +1362,25 @@ class DFB_Core
 				TakeMask(st, player);
 				break;
 			case DFB_StationKind.NVG:
-				TakeGoggles(st, player);
+				TakeEye(st, player);
 				break;
+			case DFB_StationKind.CELL:
+				OpenCell(st, player);
+				break;
+			case DFB_StationKind.DOSSIER:
+			{
+				array<string> names = new array<string>;
+				if (st.GetIndex() == 7)
+				{
+					foreach (PlayerBase subject : m_All)
+					{
+						if (subject.GetIdentity())
+							names.Insert(subject.GetIdentity().GetName());
+					}
+				}
+				DFB_Paper.Send(player, st.GetIndex(), names);
+				break;
+			}
 			case DFB_StationKind.DIVELOCKER:
 				TakeDiveGear(st, player);
 				break;
@@ -1625,22 +1669,7 @@ class DFB_Core
 	protected void TickGarrison()
 	{
 		int i;
-		if (m_State.stage == DFB_Stage.ORDERS && !m_Officer && !DFB_QuestItem.Exists("DFB_CommandKey"))
-		{
-			array<string> posts = {"quarters", "killhouse", "brig", "range"};
-			int post = m_Bunker.m_Layout.AreaIndex(posts.GetRandomElement());
-			vector at = m_Bunker.FreePoint(post, 1);
-			if (m_Director.NearestPlayerDistance(at) > 14)
-			{
-				DFB_SpawnJob job = new DFB_SpawnJob();
-				job.m_Type = DFB_Config.Get().officerZombie;
-				job.m_Pos = at;
-				job.m_Stay = true;
-				m_Officer = m_Director.Spawn(job);
-				if (m_Officer)
-					m_Officer.DfbSetPool(DFB_Config.Get().officerHealth * m_Director.BossScale());
-			}
-		}
+		TickColonel();
 		if (m_State.stage < DFB_Stage.DIVE)
 			return;
 		array<int> cave = new array<int>;
@@ -1668,7 +1697,7 @@ class DFB_Core
 		m_Director.Spawn(drowned);
 	}
 
-	protected void TakeGoggles(DFB_Station st, PlayerBase player)
+	protected void TakeEye(DFB_Station st, PlayerBase player)
 	{
 		string uid = DFB_Util.Uid(player);
 		if (st.GetState() != DFB_StationState.READY || m_State.goggled.Find(uid) >= 0)
@@ -1677,22 +1706,134 @@ class DFB_Core
 			if (st.GetState() != DFB_StationState.READY)
 				DFB_Util.Tell(player, "Locked, and dead. The garrison hangs on the Armory circuit.");
 			else
-				DFB_Util.Tell(player, "One pair each. You had yours.");
+				DFB_Util.Tell(player, "ONE DOSE. NEVER TWO. You had yours.");
 			return;
 		}
 		m_State.goggled.Insert(uid);
 		st.PlaySfx(DFB_Sfx.CLICK);
-		ItemBase strap = DFB_Util.SpawnItem("NVGHeadstrap", st.OutputPosition());
-		if (strap)
+		DFB_Util.GiveOrDrop(player, "DFB_NightEye");
+		DFB_Util.Tell(player, "A syringe with two needles. Take it in your hands and inject it: it teaches your eyes to work without light.");
+		Save();
+	}
+
+	// ------------------------------------------------------------------ the colonel
+	protected vector ColonelHome(float ahead)
+	{
+		int range = m_Bunker.m_Layout.AreaIndex("range");
+		float rad = DFB_LayoutData.CELL_YAW * Math.DEG2RAD;
+		float x = DFB_LayoutData.CELL_X + Math.Sin(rad) * ahead;
+		float z = DFB_LayoutData.CELL_Z + Math.Cos(rad) * ahead;
+		return Vector(x, m_Bunker.Area(range).FloorY(x, z) + 0.05, z);
+	}
+
+	//! where the sonar finds him, zero when there is nobody
+	vector ColonelAt()
+	{
+		if (m_Colonel && m_Colonel.m_Man && !m_Colonel.m_Dead)
+			return m_Colonel.m_Man.GetPosition();
+		return vector.Zero;
+	}
+
+	void PlayersInside(array<PlayerBase> people)
+	{
+		foreach (PlayerBase p : m_Inside)
+			people.Insert(p);
+	}
+
+	//! once a second: the door of the chamber, and somebody behind it as soon as the quest needs him
+	protected void TickColonel()
+	{
+		if (m_State.colonel == 0 && !m_CellDoor)
+			m_CellDoor = m_Bunker.Place("DFB_Celldoor", ColonelHome(0), DFB_LayoutData.CELL_YAW);
+		else if (m_State.colonel != 0 && m_CellDoor)
 		{
-			EntityAI goggles = strap.GetInventory().CreateAttachment("NVGoggles");
-			if (!goggles)
-				goggles = DFB_Util.SpawnItem("NVGoggles", st.OutputPosition());
-			if (goggles)
-				goggles.GetInventory().CreateAttachment("Battery9V");
+			g_Game.ObjectDelete(m_CellDoor);
+			m_CellDoor = null;
 		}
-		DFB_Util.GiveOrDrop(player, "Battery9V");
-		DFB_Util.Tell(player, "Switch off your lights before you switch these on. Whatever is in there sees a lamp as well as you do.");
+		if (m_ColonelGone > 0 && g_Game.GetTickTime() > m_ColonelGone)
+			DropColonel();
+		if (m_Colonel && !m_Colonel.m_Dead && !m_Colonel.Body())
+			DropColonel();
+		if (m_CellTimer > 0)
+		{
+			m_CellTimer--;
+			if (m_CellTimer <= 0)
+				LetOut();
+			return;
+		}
+		if (m_Colonel || m_State.colonel == 1 || m_State.stage < DFB_Stage.ORDERS)
+			return;
+		if (m_Director.NearestPlayerDistance(ColonelHome(0)) > 45)
+			return;
+		m_Colonel = new DFB_Colonel(this);
+		if (!m_Colonel.Embody(ColonelHome(-0.1), DFB_LayoutData.CELL_YAW))
+		{
+			m_Colonel = null;
+			return;
+		}
+		m_Officer = m_Colonel.m_Zed;
+		// the server was restarted in the middle of the fight
+		if (m_State.colonel == 2)
+			m_Colonel.SetLoose(ColonelHome(2.4));
+	}
+
+	protected void DropColonel()
+	{
+		m_ColonelGone = 0;
+		m_CellTimer = 0;
+		if (m_Colonel)
+			m_Colonel.Remove();
+		m_Colonel = null;
+		m_Officer = null;
+	}
+
+	protected void OpenCell(DFB_Station st, PlayerBase player)
+	{
+		if (st.GetState() != DFB_StationState.READY || !m_Colonel || m_CellTimer > 0)
+		{
+			st.PlaySfx(DFB_Sfx.BUZZ);
+			if (!IsPowered(DFB_Room.ARMORY))
+				DFB_Util.Tell(player, "Dead. The garrison hangs on the Armory circuit. Behind the slit somebody breathes.");
+			else
+				DFB_Util.Tell(player, "The lock does not answer. Somebody looks at you through the slit, and does not blink.");
+			return;
+		}
+		st.PlaySfx(DFB_Sfx.CLICK);
+		m_CellTimer = 5;
+		CueAll(DFB_Cue.ALARM);
+		TellAll("The chamber on the range is opening. GET BEHIND SOMETHING. He takes aim before he fires, you can hear it.");
+		Refresh();
+	}
+
+	protected void LetOut()
+	{
+		if (!m_Colonel || !m_Colonel.Body())
+		{
+			Refresh();
+			return;
+		}
+		m_State.colonel = 2;
+		if (m_CellDoor)
+			g_Game.ObjectDelete(m_CellDoor);
+		m_CellDoor = null;
+		m_Colonel.SetLoose(ColonelHome(2.4));
+		TellAll("Colonel: \"You should have read the orders on the wall.\"");
+		Refresh();
+		Save();
+	}
+
+	//! either body: the key, and what he has not fired
+	void OnColonelDead(vector at)
+	{
+		m_State.colonel = 1;
+		if (m_State.stage <= DFB_Stage.ORDERS && !DFB_QuestItem.Exists("DFB_CommandKey"))
+			DFB_Util.SpawnItem("DFB_CommandKey", at + "0 0.3 0");
+		ItemBase device = DFB_Util.SpawnItem("DFB_Leash", at + "0.4 0.3 0");
+		if (device)
+			device.SetQuantity(m_State.leash, false);
+		TellAll("The colonel is down. Take his key. The Leash lies next to him: " + m_State.leash.ToString() + " charges, and there will never be more.");
+		m_ColonelGone = g_Game.GetTickTime() + 600;
+		Refresh();
 		Save();
 	}
 
@@ -1768,11 +1909,9 @@ class DFB_Core
 		if (z == m_Officer)
 		{
 			m_Officer = null;
-			if (m_State.stage == DFB_Stage.ORDERS && !DFB_QuestItem.Exists("DFB_CommandKey"))
-			{
-				DFB_Util.SpawnItem("DFB_CommandKey", z.GetPosition() + "0 0.3 0");
-				TellAll("The colonel is down. His key lies next to him.");
-			}
+			if (m_Colonel)
+				m_Colonel.m_Dead = true;
+			OnColonelDead(z.GetPosition());
 		}
 		if (z == m_Hulk)
 		{
@@ -1821,7 +1960,7 @@ class DFB_Core
 	{
 		foreach (PlayerBase p : m_All)
 		{
-			if (!p || !p.IsAlive())
+			if (!p || !p.IsAlive() || from.DfbIsTame())
 				continue;
 			vector to = p.GetPosition() - from.GetPosition();
 			if (to.Length() > range || vector.Dot(to.Normalized(), from.GetDirection()) < 0.2)
@@ -1830,6 +1969,18 @@ class DFB_Core
 				continue;
 			DFB_Team.Hurt(p, "Health", damage);
 			DFB_Team.Hurt(p, "Shock", damage);
+		}
+		if (!from.DfbIsTame())
+			return;
+		// it obeys the Leash: its own kind feel it
+		foreach (DFB_Brain b : m_Director.m_Brains)
+		{
+			if (!b || !b.m_Z || b.m_Z == from || !b.m_Z.IsAlive() || b.Leashed())
+				continue;
+			vector gap = b.m_Z.GetPosition() - from.GetPosition();
+			if (gap.Length() > range || vector.Dot(gap.Normalized(), from.GetDirection()) < 0.2)
+				continue;
+			b.m_Z.DfbBitten(from, damage * 2.5);
 		}
 	}
 
@@ -1950,6 +2101,7 @@ class DFB_Core
 		m_State = new DFB_StateData();
 		m_State.EnsureArrays();
 		DFB_QuestItem.DeleteAll();
+		DFB_Leash.DeleteAll();
 		m_Missing.Clear();
 		m_Tablets.Clear();
 		ClearStage();
@@ -1966,6 +2118,8 @@ class DFB_Core
 		m_Director.Clear();
 		if (m_People.linked)
 			m_People.linked.Clear();
+		if (m_People.sighted)
+			m_People.sighted.Clear();
 		SavePeople();
 	}
 
@@ -2030,9 +2184,7 @@ class DFB_Core
 		if (m_Hulk)
 			g_Game.ObjectDelete(m_Hulk);
 		m_Hulk = null;
-		if (m_Officer)
-			g_Game.ObjectDelete(m_Officer);
-		m_Officer = null;
+		DropColonel();
 		foreach (DFB_Station st : m_Bunker.m_Stations)
 		{
 			st.m_Timer = 0;
@@ -2080,6 +2232,8 @@ class DFB_Core
 		Tanks();
 		if (s == DFB_Stage.READER || s == DFB_Stage.ORDERS)
 			NeedAt("DFB_LabKeycard", true, enc);
+		if (s == DFB_Stage.ORDERS)
+			NeedAt("DFB_CommandKey", m_State.colonel == 1, m_Bunker.Station(DFB_StationKind.CELL, 0));
 	}
 
 	protected bool Gone(string type, bool needed, int amount = 1)
@@ -2267,6 +2421,40 @@ class DFB_Core
 				m_Team.Implant(player);
 				m_Director.Enqueue("DFB_Shade", m_Bunker.FreePoint(room, 1));
 				DFB_Util.Tell(player, "A Static is somewhere in this room.");
+				return;
+			}
+			case "colonel":
+			{
+				// "free" lets him out, "again" puts him back behind the door
+				if (arg == "again")
+				{
+					DropColonel();
+					m_State.colonel = 0;
+					m_State.leash = 8;
+					Refresh();
+					DFB_Util.Tell(player, "The colonel is back in his chamber. He appears at quest step " + DFB_Stage.ORDERS.ToString() + " or later, when somebody is near.");
+					return;
+				}
+				if (!m_Colonel)
+				{
+					DFB_Util.Tell(player, "No colonel right now. Quest step " + m_State.stage.ToString() + ", he needs " + DFB_Stage.ORDERS.ToString() + " and somebody near the range. State " + m_State.colonel.ToString());
+					return;
+				}
+				if (arg == "free" && m_State.colonel == 0)
+					LetOut();
+				string report = m_Colonel.Explain();
+				Print("[DFB] " + report);
+				DFB_Util.Tell(player, report);
+				return;
+			}
+			case "leash":
+			{
+				DFB_Util.GiveOrDrop(player, "DFB_Leash");
+				return;
+			}
+			case "eye":
+			{
+				DFB_Util.GiveOrDrop(player, "DFB_NightEye");
 				return;
 			}
 			case "body":

@@ -133,6 +133,7 @@ for n, ax, co, a, b, st in (('sh_s', 'z', 102, 162.5, 186.5, 3.0), ('sh_w', 'x',
         f = max(floor_y(n, *((v, co) if ax == 'z' else (co, v))) for v in (u, u+st)); CUTS.append((n, 'pit', ax, co, u+.15, u+st-.15, round(f+1.0, 3), round(f+2.45, 3))); u += st
 WINDOWS = []
 # station: (model, area, x, z, yaw, kind, index)
+CELL = (137.5, 6.8, 90)     # the colonel's chamber at the end of the range, x z yaw
 STATIONS = [
     ('turbine', 'turbine', 121, 24, 0, 'GENERATOR', 0), ('generator', 'workshop', 104.6, 44.4, 0, 'GENERATOR', 1), ('generator', 'storage', 123.4, 61, 270, 'GENERATOR', 2),
     *[('zone%d' % r, 'power', 147, 47, 0, 'BREAKER', r) for r in (BAR, ARM, WRK, MED, TUR, SEC, STO, LAB, PWR, TRAM, COM)],      # the rooms on the touch screen, see BOARD
@@ -153,6 +154,9 @@ STATIONS = [
     ('breach', 'pad', 104, 122.8, 180, 'BREACH', 0), ('breach', 's2', 119, 85.8, 180, 'BREACH', 1), ('breach', 'p2', 134.6, 70.2, 0, 'BREACH', 2),
     *[('commander', 'opsroom', 141.6+2.4*i, 33.3, 180, 'COMMAND', i) for i in range(3)],      # the colonel's key fits all three, once: see DFB_Order
     ('nvgcase', 'ordnance', 136.3, 18, 90, 'NVG', 0), ('divelocker', 'dock', 190.3, 118.6, 90, 'DIVELOCKER', 0), ('compressor', 'dock', 190.3, 105, 90, 'COMPRESSOR', 0), ('floodlever', 'laba', 202.25, 114.4, 90, 'FLOODGATE', 0),
+    ('cellpanel', 'range', 141, 3.3, 0, 'CELL', 0),
+    # what is left of Project Draug, the texts are in DFB_Files.c
+    *[('dossier', a, x, z, y, 'DOSSIER', i) for i, (a, x, z, y) in enumerate((('medical', 224, 57.3, 180), ('barracks', 6.3, 42.5, 90), ('armory', 201, 16.3, 0), ('security', 201.5, 41.3, 0), ('quarters', 158, 24.9, 0), ('range', 143.5, 10.3, 180), ('laba', 208.5, 101.3, 0), ('labb', 249.7, 114, 270)))],
     # calls the tram; index = 10 + stop. The five buttons inside it come and go with it, see DFB_Tram.Park
     *[('tramcall', p, STOPS[c]+dx, z, 180, 'TRAM', 10+i) for i, (p, c, dx, z) in enumerate((('p1', 'car1', 2.1, 79), ('pm', 'car2', 2.1, 85.7), ('p2', 'car3', 2.1, 79), ('pl', 'car4', 2.1, 85.7), ('p3', 'car5', 2.1, 79)))],
 ]
@@ -214,7 +218,7 @@ put('opsroom', ('maptable', 144, 29.4, 0), ('radio', 138.6, 25.6, 0), ('shelf', 
 row('ordnance', 'gunrack', (151.3,), (13, 16, 19), 270); put('ordnance', ('ammostack', 138, 12, 90), ('ammostack', 137, 14.6, 90), ('ammostack', 143.4, 15.4, 0), ('ammostack', 146, 15.4, 0), ('shelf', 144.6, 11.3, 0), ('shelf', 147.4, 11.3, 0), ('crate', 142, 21, 10), ('crate', 150.6, 21, 200), ('table', 144.6, 18.6, 0), ('barrel', 137, 21.2, 0), ('barrel', 138, 21.3, 0))
 put('killhouse', *[('screen', x, z, y) for x, z, y in ((155, 19.6, 90), (155, 17.4, 90), (156.2, 16.2, 0), (160, 19, 0), (161.2, 20.4, 90), (162, 14.4, 90), (162, 12.2, 90), (164, 17.6, 0), (166, 17.6, 0), (166.9, 15.2, 90), (158.4, 13.4, 0))], ('target', 153.6, 12, 45), ('target', 160.6, 11.6, 0), ('target', 170.8, 20.8, 215), ('target', 164.6, 20.8, 180), ('sandbags', 169.6, 13.6, 0), ('barrel', 159.4, 16.4, 0), ('crate', 153.2, 14.8, 90), ('shelf', 171.3, 17, 270))
 put('brig', ('cage', 174.4, 13.4, 0), ('cage', 181.4, 13.4, 0), ('cage', 174.4, 18.4, 0), ('bed', 183, 19, 0), ('table', 178, 12, 0), ('lockers', 178, 11.1, 0), ('sandbags', 181.6, 16.9, 0))
-row('range', 'target', (137, ), (4.4, 6, 7.6, 9.2), 90); row('range', 'target', (147,), (5.2,), 90); row('range', 'counter', (173.6,), (5.2, 8.6), 90); put('range', ('ammostack', 182.6, 4.4, 270), ('shelf', 183.3, 8, 270), ('gunrack', 178, 3.7, 0), ('sandbags', 160, 9.4, 0), ('sandbags', 152, 4, 0), ('crate', 176, 9.8, 180), ('bench', 180, 10, 180))
+put('range', ('cell', *CELL), ('target', 146, 4.2, 90), ('target', 147, 8.8, 90), ('target', 151, 6.6, 90), ('sandbags', 149.4, 5.4, 90), ('sandbags', 156, 7.4, 90), ('sandbags', 164.6, 5, 90), ('ammostack', 159.6, 4, 0), ('crate', 153.6, 9.6, 180), ('ammostack', 170.4, 4.1, 0)); row('range', 'counter', (173.6,), (5.2, 8.6), 90); put('range', ('ammostack', 182.6, 4.4, 270), ('shelf', 183.3, 8, 270), ('gunrack', 178, 3.7, 0), ('crate', 176, 9.8, 180), ('bench', 180, 10, 180))
 # dive dock and the drowned post
 put('dock', ('wetrack', 196.4, 101.9, 0), ('bench', 197.6, 119.4, 90), ('table', 200.4, 105, 270), ('crate', 201, 118, 260), ('barrel', 191.2, 122, 0), ('pump', 198.6, 121.6, 180), ('sandbags', 199.4, 114.6, 0), ('shelf', 201.3, 108, 270), ('lockers', 200.4, 101.8, 0), ('barrel', 200.8, 122, 0))
 put('outpost', ('sandbags', 228, 146, 90), ('sandbags', 243, 146.6, 90), ('gunrack', 232, 149.3, 180), ('ammostack', 236, 149, 180), ('shelf', 240, 149.3, 180), ('lockers', 249.3, 144, 270), ('table', 232, 143, 0), ('crate', 223, 143.4, 40), ('barrel', 243.4, 143, 0), ('cage', 246, 145, 0), ('crate', 228.6, 143, 100), ('rubble', 241, 143.6, 0))

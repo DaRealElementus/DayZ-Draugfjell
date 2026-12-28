@@ -6,12 +6,14 @@
 			<input name="UADfbMap" loc="Implant: map" />
 			<input name="UADfbSonar" loc="Implant: sonar" />
 			<input name="UADfbPing" loc="Implant: ping" />
+			<input name="UADfbEye" loc="Night Eye" />
 		</actions>
 		<sorting name="dfb" loc="Draugfjell Bunker">
 			<input name="UADfbBreath" />
 			<input name="UADfbMap" />
 			<input name="UADfbSonar" />
 			<input name="UADfbPing" />
+			<input name="UADfbEye" />
 		</sorting>
 	</inputs>
 	<preset>
@@ -27,6 +29,9 @@
 		<input name="UADfbPing">
 			<btn name="mBMiddle" />
 			<btn name="kN" />
+		</input>
+		<input name="UADfbEye">
+			<btn name="kK" />
 		</input>
 	</preset>
 </modded_inputs>

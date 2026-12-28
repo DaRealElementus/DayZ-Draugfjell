@@ -871,6 +871,11 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_set_range_0.p3d";
 	};
+	class DFB_Set_range_1: DFB_SetBase
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_set_range_1.p3d";
+	};
 	class DFB_Area_m1: DFB_AreaBase
 	{
 		scope = 1;
@@ -1452,12 +1457,62 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_padrubble.p3d";
 	};
+	class DFB_Celldoor: HouseNoDestruct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_celldoor.p3d";
+	};
+	class DFB_Cellpanel: DFB_Struct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_cellpanel.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
+	class DFB_Dossier: DFB_Struct
+	{
+		scope = 1;
+		model = "\DFB\models\dfb_dossier.p3d";
+		hiddenSelections[] = {"glow"};
+		hiddenSelectionsTextures[] = {"DFB\data\dfb_lamp_co.paa"};
+		hiddenSelectionsMaterials[] = {"DFB\data\dfb_lamp.rvmat"};
+	};
 	class DFB_Injector: Inventory_Base
 	{
 		scope = 2;
 		displayName = "Tracker injector";
 		descriptionShort = "Military implant, one dose. Shows you your team, a map of the bunker and what moves in the dark. Take it in your hands and use it.";
 		model = "\DFB\models\dfb_injector.p3d";
+		itemSize[] = {1, 2};
+		weight = 60;
+		absorbency = 0;
+		rotationFlags = 17;
+	};
+	class DFB_Leash: Inventory_Base
+	{
+		scope = 2;
+		displayName = "The Leash";
+		descriptionShort = "It speaks to whatever Project Draug left in their heads. Eight charges were made for it, and nobody is left who could make more.";
+		model = "\DFB\models\dfb_leash.p3d";
+		itemSize[] = {5, 3};
+		weight = 3200;
+		absorbency = 0;
+		rotationFlags = 17;
+		inventorySlot[] = {"Shoulder", "Melee"};
+		stackedUnit = "pcs.";
+		quantityBar = 0;
+		varQuantityInit = 8;
+		varQuantityMin = 0;
+		varQuantityMax = 8;
+		varQuantityDestroyOnMin = 0;
+	};
+	class DFB_NightEye: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Night Eye";
+		descriptionShort = "Project Draug, dose 3. Teaches the eyes to work without light. Stamped across the label: ONE DOSE. NEVER TWO.";
+		model = "\DFB\models\dfb_nighteye.p3d";
 		itemSize[] = {1, 2};
 		weight = 60;
 		absorbency = 0;
@@ -2146,6 +2201,69 @@ class CfgSoundShaders
 		frequency = 1;
 		range = 45;
 	};
+	class DFB_Rifle_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_rifle1", 1}, {"DFB\sounds\dfb_rifle2", 1}, {"DFB\sounds\dfb_rifle3", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 160;
+	};
+	class DFB_Aim_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_aim", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 50;
+	};
+	class DFB_Whizz_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_whizz1", 1}, {"DFB\sounds\dfb_whizz2", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 14;
+	};
+	class DFB_Hitbody_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_hitbody", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 14;
+	};
+	class DFB_Leashup_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_leashup", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 60;
+	};
+	class DFB_Leash_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_leash", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 110;
+	};
+	class DFB_Eyeon_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_eyeon", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 10;
+	};
+	class DFB_Eyeoff_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_eyeoff", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 10;
+	};
+	class DFB_Paper_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_paper", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 10;
+	};
 	class DFB_CueChime_SoundShader
 	{
 		samples[] = {{"DFB\sounds\dfb_chime", 1}};
@@ -2526,6 +2644,87 @@ class CfgSoundSets
 	class DFB_Found_SoundSet
 	{
 		soundShaders[] = {"DFB_Found_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Rifle_SoundSet
+	{
+		soundShaders[] = {"DFB_Rifle_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Aim_SoundSet
+	{
+		soundShaders[] = {"DFB_Aim_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Whizz_SoundSet
+	{
+		soundShaders[] = {"DFB_Whizz_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Hitbody_SoundSet
+	{
+		soundShaders[] = {"DFB_Hitbody_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Leashup_SoundSet
+	{
+		soundShaders[] = {"DFB_Leashup_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Leash_SoundSet
+	{
+		soundShaders[] = {"DFB_Leash_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Eyeon_SoundSet
+	{
+		soundShaders[] = {"DFB_Eyeon_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Eyeoff_SoundSet
+	{
+		soundShaders[] = {"DFB_Eyeoff_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_Paper_SoundSet
+	{
+		soundShaders[] = {"DFB_Paper_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;

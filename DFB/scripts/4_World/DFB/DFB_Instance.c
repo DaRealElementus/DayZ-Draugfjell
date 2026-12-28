@@ -8,8 +8,11 @@ class DFB_Util
 	//! is a part of the bunker between the chests of these two?
 	static bool Blocked(EntityAI from, EntityAI to)
 	{
-		vector a = from.GetPosition() + "0 1.2 0";
-		vector b = to.GetPosition() + "0 1.2 0";
+		return LineBlocked(from.GetPosition() + "0 1.2 0", to.GetPosition() + "0 1.2 0", from);
+	}
+
+	static bool LineBlocked(vector a, vector b, Object from)
+	{
 		vector hitPos;
 		vector hitDir;
 		int part;
@@ -20,7 +23,7 @@ class DFB_Util
 		for (int i = 0; i < hits.Count(); i++)
 		{
 			Object thing = hits.Get(i);
-			if (!thing || thing == from || thing == to || thing.IsMan() || thing.IsDayZCreature() || ItemBase.Cast(thing))
+			if (!thing || thing == from || thing.IsMan() || thing.IsDayZCreature() || ItemBase.Cast(thing))
 				continue;
 			string kind = thing.GetType();
 			kind.ToLower();
