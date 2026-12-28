@@ -413,7 +413,7 @@ class DFB_LinkHud
 		int stop = Math.Min(m_Cast + 130, todo);
 		while (m_Cast < stop)
 		{
-			Cast(player, m_Cast);
+			SendRay(player, m_Cast);
 			m_Cast++;
 		}
 
@@ -478,7 +478,7 @@ class DFB_LinkHud
 	}
 
 	//! one ray: a grid over what the player looks at, and a handful more at every infected in range
-	protected void Cast(PlayerBase player, int n)
+	protected void SendRay(PlayerBase player, int n)
 	{
 		vector way;
 		vector body;

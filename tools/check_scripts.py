@@ -266,6 +266,15 @@ def main(van, typ):
                 hits = [q for cc, _ in c.chain(*start) for q in cc.m.get(n, []) if not (cur in vn and q[3].startswith(ROOT))]
                 if not hits: c.err.append('%s line %d: %s.%s overrides nothing' % (os.path.basename(f), t[i][1], cur, n))
                 elif not any(len(h[0]) == len(ps) for h in hits): c.err.append('%s line %d: %s.%s parameter count differs from the original' % (os.path.basename(f), t[i][1], cur, n))
+    for cc in c.modded:
+        if any('proto' in q[2] for ms in K[cc].m.values() for q in ms): c.err.append('%s has native functions: the engine does not let it be modded' % cc)
+    # Class.Cast and the like: a function of our own must not hide them. (Animate of the giants is known to compile)
+    for name, k in K.items():
+        for n, ms in k.m.items():
+            for ps, r, mods, fname in ms:
+                if not fname.startswith(ROOT) or 'override' in mods or n.strip('~') == name: continue
+                for cc, _ in c.chain(name):
+                    if n != 'Animate' and any(not q[3].startswith(ROOT) for q in cc.m.get(n, [])): c.err.append('%s: %s.%s hides the one of %s' % (os.path.basename(fname), name, n, cc.name)); break
     for b in own: c.body(b)
     sc = re.findall(r'soundSets?\s*=?|"(DFB_\w+)"', cfg)
     print(len(own), 'functions checked against', len(K), 'classes;', len(skipped), 'vanilla files skipped', skipped[:5]); c.err += reserved(ROOT); print('\n'.join(sorted(set(c.err))) or 'no problems'); print('class-like strings not in types.txt:', sorted(c.warn))

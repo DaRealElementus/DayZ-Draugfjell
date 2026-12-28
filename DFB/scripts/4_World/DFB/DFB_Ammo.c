@@ -172,12 +172,12 @@ class ActionDFBBoxToMag extends ActionDFBMagFromBox
 }
 
 // first in the list, so that it is what you get without scrolling
-modded class Magazine
+// (Magazine itself belongs to the engine and cannot be modded; every real magazine is a MagazineStorage)
+modded class MagazineStorage
 {
 	override void SetActions()
 	{
-		if (!IsAmmoPile())
-			AddAction(ActionDFBMagFromBox);
+		AddAction(ActionDFBMagFromBox);
 		super.SetActions();
 	}
 }
