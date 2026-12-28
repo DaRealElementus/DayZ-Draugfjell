@@ -298,6 +298,8 @@ class DFB_Tram
 		ShutDoors();
 		foreach (PlayerBase p : m_Core.m_All)
 		{
+			if (DFB_Config.Get().tramPicture == 0)
+				break;
 			DFB_Cue.Send(p, DFB_Cue.LINE, m_Inst.m_Origin);
 			DFB_Cue.Send(p, DFB_Cue.TRAM, Vector(m_Stop, m_To, m_Total));
 		}
@@ -583,6 +585,7 @@ class DFB_TramShow
 	protected bool m_Braked;
 	protected bool m_Riding;
 	protected bool m_WithLine;
+	protected bool m_Done;
 
 	static void Line(vector origin)
 	{
@@ -673,9 +676,16 @@ class DFB_TramShow
 		p.m_Obj.SetOrientation(Vector(p.m_Yaw, 0, 0));
 		p.m_Shift = at - p.m_Obj.ModelToWorld(vector.Zero);
 		// a picture only: nobody walks into it
-		if (dBodyIsSet(p.m_Obj))
-			dBodyDestroy(p.m_Obj);
 		EntityAI lamp = EntityAI.Cast(p.m_Obj);
+		Physics phx = null;
+		if (lamp)
+			phx = lamp.GetPhysics();
+		// the way the game does it with parts of a base. Destroying the body of something that goes on moving may crash
+		if (phx)
+		{
+			for (int i = 0; i < phx.GetNumGeoms(); i++)
+				phx.SetGeomInteractionLayer(i, PhxInteractionLayers.NOCOLLISION);
+		}
 		if (p.m_Lit && lamp)
 			lamp.SetObjectMaterial(0, "DFB\\data\\dfb_lamp_on.rvmat");
 	}
@@ -717,12 +727,16 @@ class DFB_TramShow
 
 	protected void Frame(float dt)
 	{
+		if (m_Done)
+			return;
 		PlayerBase player = PlayerBase.Cast(g_Game.GetPlayer());
 		m_Time += dt;
 		float ride = m_Time - DFB_Rail.GO;
 		if (!player || ride > m_Total + 3.5)
 		{
-			End();
+			// not from in here: it would take itself apart while it is still running
+			m_Done = true;
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).Call(DFB_TramShow.Finish);
 			return;
 		}
 		float metres = Math.AbsFloat(m_ToX - m_FromX);
@@ -883,11 +897,10 @@ class DFB_TramShow
 		list.Clear();
 	}
 
-	protected void End()
+	static void Finish()
 	{
-		Clear();
-		if (s_Show == this)
-			s_Show = null;
+		if (s_Show && s_Show.m_Done)
+			Stop();
 	}
 
 	void Clear()

@@ -103,7 +103,7 @@ One tram runs between five stops: Hearth, Old Mine, Works, Labs and Citadel. It 
 - It takes 8 to 23 seconds, plus a few for the doors. The bell on arrival is heard by what stands nearby.
 - **Stay off the track.** It kills infected and throws people aside, badly hurt.
 - The cracked canister has to come out by tram: have it waiting at the Old Mine. It radiates everybody near it who wears no radiation suit.
-- `tramSpeed` in `config.json`: metres a second, 9.
+- `tramSpeed` in `config.json`: metres a second, 9. `tramPicture` 0: the tram still takes you there, but you see nothing move. Try it if the game crashes on a ride.
 
 ## Going down, and game over
 
@@ -125,10 +125,10 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 |---|---|
 | always | Names and distances of your friends, through walls |
 | **J** | Map with everybody on it. Left click sets a waypoint for the whole team, right click removes yours. Rooms on your own level are bright. You can walk while it is open |
-| **H** | Sonar: a pulse runs out to where you look and paints a grainy picture of whatever it meets, up to 25 m away: walls, furniture and, in orange, infected. Each place goes dark within a second after the pulse has passed, and a weaker echo lights it up once more. It shows where they were, not where they are now. It does not go through walls. Every 12 seconds. Infected within 8 m in this or the next room hear it |
+| **H** | Sonar: a pulse runs out all around you and paints a grainy picture of whatever it meets, up to 25 m away: walls, furniture and, in orange, infected. Each place goes dark within a second after the pulse has passed, and a weaker echo lights it up once more. Turn around while it lasts to see what is behind you. It shows where they were, not where they are now. It does not go through walls. Every 12 seconds. Infected within 8 m in this or the next room hear it |
 | **Middle mouse button or N** | Ping what you look at, for everybody with an implant: white a place, orange an infected, green an item. 20 seconds |
 
-`config.json`: `sonarRange`, `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
+`config.json`: `sonarRange`, `sonarWidth` (degrees, 360 = all around, 92 = only in front), `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
 
 ## Stealth, night vision and diving
 

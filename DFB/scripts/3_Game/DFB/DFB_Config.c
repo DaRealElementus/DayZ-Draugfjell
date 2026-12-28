@@ -35,7 +35,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 8;
+	int version = 9;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -134,6 +134,7 @@ class DFB_Config
 
 	// tram
 	float tramSpeed = 9;				// metres a second
+	int tramPicture = 1;			// 0 = no moving tram and no tunnel going past the windows, in case it crashes somebody's game
 
 	// intro
 	int introEnabled = 1;
@@ -155,6 +156,7 @@ class DFB_Config
 
 	// the implant
 	float sonarRange = 25;
+	float sonarWidth = 360;			// degrees around the player, 92 = only what is in front
 	float sonarSeconds = 12;		// between two of them
 	float sonarNoise = 8;			// infected this close hear it click. 0 = silent
 	float pingSeconds = 20;
@@ -333,6 +335,12 @@ class DFB_Config
 			s_Instance.staticHealth = fresh.staticHealth;
 			s_Instance.staticAngrySeconds = fresh.staticAngrySeconds;
 			s_Instance.version = 8;
+		}
+		if (s_Instance.version < 9)
+		{
+			s_Instance.sonarWidth = 360;
+			s_Instance.tramPicture = 1;
+			s_Instance.version = 9;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

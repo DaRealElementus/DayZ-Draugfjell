@@ -455,9 +455,11 @@ class DFB_Team
 		ScriptRPC rpc = new ScriptRPC();
 		float range = DFB_Config.Get().sonarRange;
 		float wait = DFB_Config.Get().sonarSeconds;
+		float width = Math.Clamp(DFB_Config.Get().sonarWidth, 30, 360);
 		int echoes = found.Count();
 		rpc.Write(range);
 		rpc.Write(wait);
+		rpc.Write(width);
 		rpc.Write(echoes);
 		foreach (vector v : found)
 			rpc.Write(v);
@@ -487,6 +489,7 @@ class DFB_Link
 	static float s_SonarAt = -1000;
 	static float s_SonarReady;
 	static float s_SonarRange = 25;
+	static float s_SonarWidth = 360;
 	static ref array<vector> s_Echoes = new array<vector>;
 	static bool s_NewSonar;
 	static ref DFB_Layout s_Layout;
@@ -607,8 +610,9 @@ class DFB_Link
 	{
 		float range;
 		float wait;
+		float width;
 		int count;
-		if (!ctx.Read(range) || !ctx.Read(wait) || !ctx.Read(count))
+		if (!ctx.Read(range) || !ctx.Read(wait) || !ctx.Read(width) || !ctx.Read(count))
 			return;
 		s_Echoes.Clear();
 		for (int i = 0; i < count; i++)
@@ -619,6 +623,7 @@ class DFB_Link
 			s_Echoes.Insert(v);
 		}
 		s_SonarRange = range;
+		s_SonarWidth = width;
 		s_SonarAt = g_Game.GetTickTime();
 		s_SonarReady = s_SonarAt + wait;
 		s_NewSonar = true;

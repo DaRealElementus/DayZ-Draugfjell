@@ -118,6 +118,7 @@ class DFB_LinkHud
 	static const int ROWS = 44;
 	static const float WIDE = 92;		// degrees
 	static const float HIGH = 60;
+	static const float COARSE = 2.7;	// degrees: a cell beside and behind the player is twice as big
 	static const int BODY = 24;			// more of them at every infected
 
 	protected Widget m_Root;
@@ -141,6 +142,7 @@ class DFB_LinkHud
 	protected float m_Heading;
 	protected float m_Tilt;
 	protected int m_Cast;
+	protected ref DFB_MapMenu m_Plan;
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
 	static float s_Jam;			// how much of the implant a Static drowns, 0 to 1
 	protected float m_CrackleIn;
@@ -148,6 +150,8 @@ class DFB_LinkHud
 
 	void ~DFB_LinkHud()
 	{
+		if (m_Plan && g_Game)
+			m_Plan.Close();
 		if (m_Root)
 			m_Root.Unlink();
 	}
@@ -181,26 +185,32 @@ class DFB_LinkHud
 		bool film = (DFB_Body.s_Flags & DFB_Body.FILM) != 0;
 		bool alive = player && player.IsAlive();
 		UIScriptedMenu menu = g_Game.GetUIManager().GetMenu();
-		DFB_MapMenu plan = DFB_MapMenu.Cast(menu);
-		if (alive && DFB_Link.s_On && !DFB_Link.s_Down && !player.IsUnconscious())
+		if (alive && DFB_Link.s_On && !DFB_Link.s_Down && !player.IsUnconscious() && !film && !menu)
 		{
-			if (plan)
+			if (Pressed("UADfbMap"))
 			{
-				if (Pressed("UADfbMap") || Pressed("UAUIBack") || Pressed("UAUIMenu"))
-					plan.Close();
+				if (!m_Plan)
+					m_Plan = new DFB_MapMenu();
+				if (m_Plan.IsOpen())
+					m_Plan.Close();
+				else
+					m_Plan.Open();
 			}
-			else if (!menu)
+			else if (!m_Plan || !m_Plan.IsOpen())
 				Keys(player);
 		}
-		else if (plan)
-			plan.Close();
+		else if (m_Plan)
+			m_Plan.Close();		// Esc brings up the game's own menu, and that puts the map away too
+		bool plan = m_Plan && m_Plan.IsOpen();
 		m_WaitNote -= dt;
 
 		foreach (DFB_Mate mate : DFB_Link.s_Mates)
 			mate.m_Shown = mate.m_Shown + (mate.m_Pos - mate.m_Shown) * Math.Min(1, dt * 5);
 
 		Jam(player, alive && DFB_Link.s_On, dt);
-		bool show = alive && !film && !menu;
+		if (plan)
+			m_Plan.Update(player);
+		bool show = alive && !film && !menu && !plan;
 		m_Root.Show(show);
 		if (!show || !m_Pen.Begin())
 			return;
@@ -281,11 +291,6 @@ class DFB_LinkHud
 	// ------------------------------------------------------------------ keys
 	protected void Keys(PlayerBase player)
 	{
-		if (Pressed("UADfbMap"))
-		{
-			g_Game.GetUIManager().ShowScriptedMenu(new DFB_MapMenu(), null);
-			return;
-		}
 		if (Pressed("UADfbSonar"))
 		{
 			if (g_Game.GetTickTime() < DFB_Link.s_SonarReady)
@@ -409,8 +414,8 @@ class DFB_LinkHud
 		if (age > LASTS + DFB_Link.s_SonarRange / WAVE)
 			return;
 		// a few at a time, or the picture would stutter
-		int todo = COLS * ROWS + DFB_Link.s_Echoes.Count() * BODY;
-		int stop = Math.Min(m_Cast + 130, todo);
+		int todo = COLS * ROWS + DFB_Link.s_Echoes.Count() * BODY + SideCols() * SideRows();
+		int stop = Math.Min(m_Cast + 220, todo);
 		while (m_Cast < stop)
 		{
 			SendRay(player, m_Cast);
@@ -477,13 +482,39 @@ class DFB_LinkHud
 		return Math.Max(first, second * second * again);
 	}
 
-	//! one ray: a grid over what the player looks at, and a handful more at every infected in range
+	protected vector Aim(float yaw, float pitch)
+	{
+		float a = (m_Heading + yaw) * Math.DEG2RAD;
+		float b = Math.Clamp(m_Tilt + pitch, -89, 89) * Math.DEG2RAD;
+		return Vector(Math.Sin(a) * Math.Cos(b), Math.Sin(b), Math.Cos(a) * Math.Cos(b));
+	}
+
+	//! what the pulse covers beyond the picture in front, in degrees
+	protected float Beyond()
+	{
+		return Math.Max(DFB_Link.s_SonarWidth - WIDE, 0);
+	}
+
+	protected int SideCols()
+	{
+		return Math.Round(Beyond() / COARSE);
+	}
+
+	protected int SideRows()
+	{
+		return Math.Round(HIGH / COARSE);
+	}
+
+	//! one ray: a grid over what the player looks at, then a handful at every infected in range, then a coarser grid around the rest
 	protected void SendRay(PlayerBase player, int n)
 	{
 		vector way;
 		vector body;
 		int cells = COLS * ROWS;
-		bool aimed = n >= cells;
+		int bodies = cells + DFB_Link.s_Echoes.Count() * BODY;
+		bool aimed = n >= cells && n < bodies;
+		float yaw;
+		float pitch;
 		if (aimed)
 		{
 			int k = n - cells;
@@ -491,6 +522,23 @@ class DFB_LinkHud
 			vector at = body + Vector(Math.RandomFloat(-0.35, 0.35), Math.RandomFloat(0.05, 1.8), Math.RandomFloat(-0.35, 0.35));
 			way = vector.Direction(m_Source, at);
 			way.Normalize();
+		}
+		else if (n >= bodies)
+		{
+			int cols = SideCols();
+			int spot = ((n - bodies) * 797) % (cols * SideRows());
+			int line = spot / cols;
+			float turn = spot - line * cols + 0.25;
+			if (line % 2 == 1)
+				turn += 0.5;
+			turn = turn / cols * Beyond();
+			// one half to the right of the picture, the other to the left
+			if (turn < Beyond() * 0.5)
+				yaw = WIDE * 0.5 + turn;
+			else
+				yaw = Beyond() * 0.5 - WIDE * 0.5 - turn;
+			pitch = ((line + 0.5) / SideRows() - 0.5) * HIGH;
+			way = Aim(yaw, pitch);
 		}
 		else
 		{
@@ -501,11 +549,9 @@ class DFB_LinkHud
 			float across = col + 0.25;
 			if (row % 2 == 1)
 				across += 0.5;
-			float yaw = (across / COLS - 0.5) * WIDE;
-			float pitch = ((row + 0.5) / ROWS - 0.5) * HIGH;
-			yaw = (m_Heading + yaw) * Math.DEG2RAD;
-			pitch = Math.Clamp(m_Tilt + pitch, -89, 89) * Math.DEG2RAD;
-			way = Vector(Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
+			yaw = (across / COLS - 0.5) * Math.Min(WIDE, DFB_Link.s_SonarWidth);
+			pitch = ((row + 0.5) / ROWS - 0.5) * HIGH;
+			way = Aim(yaw, pitch);
 		}
 		vector hit;
 		vector normal;
@@ -524,6 +570,8 @@ class DFB_LinkHud
 				warm = true;
 		}
 		float size = 1;
+		if (n >= bodies)
+			size = COARSE * COLS / WIDE;
 		if (aimed)
 		{
 			size = 0.6;
@@ -552,8 +600,10 @@ class DFB_LinkHud
 }
 
 //! the plan of the bunker. You can still walk while you look at it, but not look around.
-class DFB_MapMenu extends UIScriptedMenu
+class DFB_MapMenu
 {
+	protected Widget m_Root;
+	protected bool m_Open;
 	protected ref DFB_Pen m_Pen;
 	protected float m_Scale;
 	protected float m_MidX;
@@ -561,21 +611,49 @@ class DFB_MapMenu extends UIScriptedMenu
 	protected bool m_Left = true;		// both: held down since before the map opened
 	protected bool m_RightDown = true;
 
-	override Widget Init()
+	void ~DFB_MapMenu()
 	{
-		layoutRoot = g_Game.GetWorkspace().CreateWidgets("DFB/scripts/gui/dfb_map.layout");
-		m_Pen = new DFB_Pen(layoutRoot, "DfbMapCanvas");
-		return layoutRoot;
+		if (m_Root)
+			m_Root.Unlink();
 	}
 
-	override bool UseKeyboard()
+	bool IsOpen()
 	{
-		return false;
+		return m_Open;
 	}
 
-	override bool UseGamepad()
+	void Open()
 	{
-		return false;
+		if (!m_Root)
+		{
+			m_Root = g_Game.GetWorkspace().CreateWidgets("DFB/scripts/gui/dfb_map.layout");
+			if (!m_Root)
+			{
+				Print("[DFB] map: no layout");
+				return;
+			}
+			m_Pen = new DFB_Pen(m_Root, "DfbMapCanvas");
+		}
+		m_Open = true;
+		m_Left = true;
+		m_RightDown = true;
+		m_Root.Show(true);
+		// the mouse belongs to the map now, the keys still to the legs
+		g_Game.GetInput().ChangeGameFocus(1, INPUT_DEVICE_MOUSE);
+		g_Game.GetUIManager().ShowUICursor(true);
+	}
+
+	void Close()
+	{
+		if (!m_Open)
+			return;
+		m_Open = false;
+		if (m_Root)
+			m_Root.Show(false);
+		g_Game.GetInput().ChangeGameFocus(-1, INPUT_DEVICE_MOUSE);
+		// a menu of the game that has just opened keeps its cursor
+		UIScriptedMenu menu = g_Game.GetUIManager().GetMenu();
+		g_Game.GetUIManager().ShowUICursor(menu && menu.UseMouse());
 	}
 
 	static string NameOf(string area)
@@ -636,10 +714,8 @@ class DFB_MapMenu extends UIScriptedMenu
 		return m_Pen.m_H * 0.48 - (z - m_MidZ) * m_Scale;
 	}
 
-	override void Update(float timeslice)
+	void Update(PlayerBase player)
 	{
-		super.Update(timeslice);
-		PlayerBase player = PlayerBase.Cast(g_Game.GetPlayer());
 		if (!player || !m_Pen || !m_Pen.Begin())
 			return;
 		m_MidX = (DFB_LayoutData.MIN_X + DFB_LayoutData.MAX_X) * 0.5;
