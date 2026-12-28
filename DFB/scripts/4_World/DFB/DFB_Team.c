@@ -427,7 +427,7 @@ class DFB_Team
 		}
 	}
 
-	//! where the infected are at this moment, walls or not. It clicks, and what is close hears that.
+	//! where the infected are at this moment: the client aims its pulse at them too, walls still stop it. It clicks, and what is close hears that.
 	protected void Sonar(PlayerBase p)
 	{
 		array<vector> found = new array<vector>;
@@ -474,7 +474,6 @@ class DFB_Link
 	static float s_SonarAt = -1000;
 	static float s_SonarReady;
 	static float s_SonarRange = 25;
-	static vector s_SonarFrom;
 	static ref array<vector> s_Echoes = new array<vector>;
 	static bool s_NewSonar;
 	static ref DFB_Layout s_Layout;
@@ -609,7 +608,6 @@ class DFB_Link
 		s_SonarRange = range;
 		s_SonarAt = g_Game.GetTickTime();
 		s_SonarReady = s_SonarAt + wait;
-		s_SonarFrom = me.GetPosition() - s_Origin;
 		s_NewSonar = true;
 		Beep(me, "DFB_CueSonar_SoundSet");
 	}

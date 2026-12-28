@@ -110,8 +110,13 @@ class DFB_Ink
 
 class DFB_LinkHud
 {
-	static const float WAVE = 20;		// metres a second
-	static const float LASTS = 5;		// seconds an echo can be seen
+	static const float WAVE = 14;		// metres a second
+	static const float LASTS = 4.5;		// seconds an echo can be seen
+	static const int COLS = 68;			// the picture: this many cells
+	static const int ROWS = 44;
+	static const float WIDE = 92;		// degrees
+	static const float HIGH = 60;
+	static const int BODY = 24;			// more of them at every infected
 
 	protected Widget m_Root;
 	protected ref DFB_Pen m_Pen;
@@ -123,9 +128,17 @@ class DFB_LinkHud
 	protected vector m_Look;
 	protected vector m_Right;
 	protected vector m_Up;
-	// edges of the rooms around the last sonar, cut into short pieces, in places inside the bunker
-	protected ref array<vector> m_From = new array<vector>;
-	protected ref array<vector> m_To = new array<vector>;
+	// what the last pulse met
+	protected ref array<vector> m_Specks = new array<vector>;
+	protected ref array<float> m_Far = new array<float>;
+	protected ref array<bool> m_Warm = new array<bool>;
+	protected ref set<Object> m_Things = new set<Object>;
+	protected vector m_Source;
+	protected ref array<float> m_Bright = new array<float>;
+	protected ref array<float> m_Size = new array<float>;	// metres
+	protected float m_Heading;
+	protected float m_Tilt;
+	protected int m_Cast;
 
 	void ~DFB_LinkHud()
 	{
@@ -191,7 +204,7 @@ class DFB_LinkHud
 		m_Right.Normalize();
 		m_Up = Vector(0, 1, 0) - m_Look * m_Look[1];
 		m_Up.Normalize();
-		Echo();
+		Echo(player);
 		if (!DFB_Link.s_Down)
 			Markers();
 		m_Pen.End();
@@ -321,133 +334,136 @@ class DFB_LinkHud
 	}
 
 	// ------------------------------------------------------------------ sonar
-	protected void Echo()
+	// A pulse goes out to where the player looks and comes back as a grainy picture: bright what faces them, dim what lies flat,
+	// orange what lives. What stands behind something else sends nothing back.
+	protected void Echo(PlayerBase player)
 	{
 		if (DFB_Link.s_NewSonar)
 		{
 			DFB_Link.s_NewSonar = false;
-			Trace();
+			m_Specks.Clear();
+			m_Far.Clear();
+			m_Warm.Clear();
+			m_Bright.Clear();
+			m_Size.Clear();
+			m_Source = m_Eye;
+			m_Heading = Math.Atan2(m_Look[0], m_Look[2]) * Math.RAD2DEG;
+			m_Tilt = Math.Asin(Math.Clamp(m_Look[1], -1, 1)) * Math.RAD2DEG;
+			m_Cast = 0;
 		}
-		float age = g_Game.GetTickTime() - DFB_Link.s_SonarAt;
+		float age = g_Game.GetTickTime() - DFB_Link.s_SonarAt - 0.3;
 		if (age > LASTS + DFB_Link.s_SonarRange / WAVE)
 			return;
-		vector mid = DFB_Link.s_SonarFrom + "0 1 0";
-		for (int i = 0; i < m_From.Count(); i++)
+		// a few at a time, or the picture would stutter
+		int todo = COLS * ROWS + DFB_Link.s_Echoes.Count() * BODY;
+		int stop = Math.Min(m_Cast + 130, todo);
+		while (m_Cast < stop)
 		{
-			float a = Glow(age, vector.Distance((m_From.Get(i) + m_To.Get(i)) * 0.5, mid));
-			if (a > 0.02)
-				Stroke(m_From.Get(i) + DFB_Link.s_Origin, m_To.Get(i) + DFB_Link.s_Origin, 1.5, ARGB(Math.Round(a * 150), 70, 220, 200));
+			Cast(player, m_Cast);
+			m_Cast++;
 		}
-		foreach (vector e : DFB_Link.s_Echoes)
+
+		// how many pixels one metre is, one metre away
+		vector ahead = m_Eye + m_Look;
+		float metre = Math.AbsFloat(g_Game.GetScreenPos(ahead + m_Up * 0.1)[1] - g_Game.GetScreenPos(ahead)[1]) * 10;
+		for (int i = 0; i < m_Specks.Count(); i++)
 		{
-			float b = Glow(age, vector.Distance(e, mid));
-			if (b <= 0.02)
+			float since = age - m_Far.Get(i) / WAVE;
+			if (since < 0 || since > LASTS)
 				continue;
-			vector chest = DFB_Link.ToWorld(e) + "0 1.1 0";
-			if (vector.Dot(chest - m_Eye, m_Look) < 0.3)
+			vector w = m_Specks.Get(i);
+			float depth = vector.Dot(w - m_Eye, m_Look);
+			if (depth < 0.2)
 				continue;
-			vector s = g_Game.GetScreenPos(chest);
-			float r = Math.Clamp(m_Pen.m_H * 0.35 / Math.Max(vector.Distance(chest, m_Eye), 1), 5, 60);
-			int red = ARGB(Math.Round(b * 255), 255, 70, 50);
-			m_Pen.Diamond(s[0], s[1], r, 2.5, red);
-			Stroke(chest - Vector(0, 1.1, 0), chest + Vector(0, 0.7, 0), 2.5, red);
-		}
-	}
-
-	//! 0 before the wave is there, then bright, then gone
-	protected float Glow(float age, float distance)
-	{
-		float since = age - distance / WAVE;
-		if (since < 0)
-			return 0;
-		return Math.Clamp(1.2 - since / LASTS * 1.2, 0, 1);
-	}
-
-	//! a line in the world, cut off where it runs behind the eye
-	protected void Stroke(vector a, vector b, float width, int color)
-	{
-		float da = vector.Dot(a - m_Eye, m_Look) - 0.2;
-		float db = vector.Dot(b - m_Eye, m_Look) - 0.2;
-		if (da <= 0 && db <= 0)
-			return;
-		if (da <= 0)
-			a = a + (b - a) * ((0.01 - da) / (db - da));
-		else if (db <= 0)
-			b = b + (a - b) * ((0.01 - db) / (da - db));
-		vector sa = g_Game.GetScreenPos(a);
-		vector sb = g_Game.GetScreenPos(b);
-		// far off the screen the numbers get huge
-		if (Math.Max(sa[0], sb[0]) < 0 || Math.Min(sa[0], sb[0]) > m_Pen.m_W || Math.Max(sa[1], sb[1]) < 0 || Math.Min(sa[1], sb[1]) > m_Pen.m_H)
-			return;
-		m_Pen.Line(sa[0], sa[1], sb[0], sb[1], width, color);
-	}
-
-	//! the shape of this room and the ones next to it
-	protected void Trace()
-	{
-		m_From.Clear();
-		m_To.Clear();
-		DFB_Layout l = DFB_Link.Layout();
-		// the empty places of the tram are rooms in this copy of the layout: look past them
-		int here = DFB_MapMenu.RoomAt(DFB_Link.s_SonarFrom);
-		if (here < 0)
-			return;
-		array<int> rooms = new array<int>;
-		rooms.Insert(here);
-		foreach (int idx : l.m_Areas.Get(here).m_Portals)
-		{
-			DFB_PortalDef p = l.m_Portals.Get(idx);
-			int other = p.Other(here);
-			if (!l.m_Areas.Get(other).IsCar() && rooms.Find(other) < 0)
-				rooms.Insert(other);
-			Frame(p);
-		}
-		foreach (int room : rooms)
-			Box(l.m_Areas.Get(room));
-	}
-
-	protected void Box(DFB_AreaDef a)
-	{
-		array<vector> c = new array<vector>;
-		c.Insert(Vector(a.m_X0, a.FloorY(a.m_X0, a.m_Z0), a.m_Z0));
-		c.Insert(Vector(a.m_X1, a.FloorY(a.m_X1, a.m_Z0), a.m_Z0));
-		c.Insert(Vector(a.m_X1, a.FloorY(a.m_X1, a.m_Z1), a.m_Z1));
-		c.Insert(Vector(a.m_X0, a.FloorY(a.m_X0, a.m_Z1), a.m_Z1));
-		vector up = Vector(0, Math.Min(a.m_H, 6), 0);
-		for (int i = 0; i < 4; i++)
-		{
-			int n = i + 1;
-			if (n == 4)
-				n = 0;
-			Edge(c.Get(i), c.Get(n));
-			Edge(c.Get(i) + up, c.Get(n) + up);
-			Edge(c.Get(i), c.Get(i) + up);
-		}
-	}
-
-	protected void Frame(DFB_PortalDef p)
-	{
-		vector side = Vector(p.m_Width * 0.5, 0, 0);
-		if (p.AlongX())
-			side = Vector(0, 0, p.m_Width * 0.5);
-		vector top = "0 2.1 0";
-		Edge(p.m_Pos - side, p.m_Pos - side + top);
-		Edge(p.m_Pos + side, p.m_Pos + side + top);
-		Edge(p.m_Pos - side + top, p.m_Pos + side + top);
-	}
-
-	protected void Edge(vector a, vector b)
-	{
-		int pieces = Math.Ceil(vector.Distance(a, b) / 3);
-		vector step = (b - a) * (1.0 / Math.Max(pieces, 1));
-		for (int i = 0; i < pieces; i++)
-		{
-			vector p = a + step * i;
-			if (m_From.Count() >= 420 || vector.Distance(p, DFB_Link.s_SonarFrom) > DFB_Link.s_SonarRange)
+			vector s = g_Game.GetScreenPos(w);
+			if (s[0] < 0 || s[1] < 0 || s[0] > m_Pen.m_W || s[1] > m_Pen.m_H)
 				continue;
-			m_From.Insert(p);
-			m_To.Insert(p + step);
+			float half = Math.Clamp(m_Size.Get(i) * metre / depth, 2, 60) * 0.5;
+			float left = 1 - since / LASTS;
+			float b = m_Bright.Get(i);
+			int color;
+			if (m_Warm.Get(i))
+				color = ARGB(Math.Round(235 * Math.Min(left * 1.6, 1)), 255, Math.Round(60 + 90 * b), 40);
+			else if (since < 0.12)
+			{
+				// the front of the pulse
+				float front = 1 - since / 0.12;
+				b = Math.Max(b, front);
+				color = ARGB(245, Math.Round(60 * b * b + 150 * front), Math.Round(235 * b + 20 * front), Math.Round(215 * b + 25 * front));
+			}
+			else
+				color = ARGB(Math.Round(215 * left), Math.Round(60 * b * b), Math.Round(235 * b), Math.Round(215 * b));
+			m_Pen.Line(s[0] - half, s[1], s[0] + half, s[1], half * 2, color);
 		}
+	}
+
+	//! one ray: a grid over what the player looks at, and a handful more at every infected in range
+	protected void Cast(PlayerBase player, int n)
+	{
+		vector way;
+		vector body;
+		int cells = COLS * ROWS;
+		bool aimed = n >= cells;
+		if (aimed)
+		{
+			int k = n - cells;
+			body = DFB_Link.ToWorld(DFB_Link.s_Echoes.Get(k / BODY));
+			vector at = body + Vector(Math.RandomFloat(-0.35, 0.35), Math.RandomFloat(0.05, 1.8), Math.RandomFloat(-0.35, 0.35));
+			way = vector.Direction(m_Source, at);
+			way.Normalize();
+		}
+		else
+		{
+			// not row by row, so that the whole picture fills at once
+			int cell = (n * 797) % cells;
+			int row = cell / COLS;
+			int col = cell - row * COLS;
+			float across = col + 0.25;
+			if (row % 2 == 1)
+				across += 0.5;
+			float yaw = (across / COLS - 0.5) * WIDE;
+			float pitch = ((row + 0.5) / ROWS - 0.5) * HIGH;
+			yaw = (m_Heading + yaw) * Math.DEG2RAD;
+			pitch = Math.Clamp(m_Tilt + pitch, -89, 89) * Math.DEG2RAD;
+			way = Vector(Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
+		}
+		vector hit;
+		vector normal;
+		int part;
+		float range = DFB_Link.s_SonarRange;
+		m_Things.Clear();
+		if (!DayZPhysics.RaycastRV(m_Source, m_Source + way * range, hit, normal, part, m_Things, null, player, false, false, ObjIntersectView))
+			return;
+		bool warm = false;
+		foreach (Object thing : m_Things)
+		{
+			if (ZombieBase.Cast(thing))
+				warm = true;
+		}
+		float size = 1;
+		if (aimed)
+		{
+			size = 0.6;
+			if (!warm)
+			{
+				// the big ones wear a body of their own over the infected
+				vector flat = hit - body;
+				flat[1] = 0;
+				if (flat.Length() > 0.9)
+					return;
+				warm = true;
+			}
+		}
+		float far = vector.Distance(m_Source, hit);
+		float ring = far / 1.5;
+		ring = 1 - (ring - Math.Floor(ring));
+		float bright = 0.18 + 0.82 * Math.AbsFloat(vector.Dot(normal, way));
+		bright = bright * Math.RandomFloat(0.7, 1.1) * (1 - 0.5 * far / range) * (0.75 + 0.5 * ring);
+		m_Specks.Insert(hit);
+		m_Far.Insert(far);
+		m_Warm.Insert(warm);
+		m_Bright.Insert(Math.Clamp(bright, 0, 1));
+		m_Size.Insert(size * far * WIDE / COLS * Math.DEG2RAD * 0.86);
 	}
 }
 
@@ -476,18 +492,6 @@ class DFB_MapMenu extends UIScriptedMenu
 	override bool UseGamepad()
 	{
 		return false;
-	}
-
-	//! room at a place inside the bunker, never the tram
-	static int RoomAt(vector p)
-	{
-		DFB_Layout l = DFB_Link.Layout();
-		for (int i = 0; i < l.m_Areas.Count(); i++)
-		{
-			if (!l.m_Areas.Get(i).IsCar() && l.m_Areas.Get(i).Contains(p, 0.3))
-				return i;
-		}
-		return -1;
 	}
 
 	static string NameOf(string area)
