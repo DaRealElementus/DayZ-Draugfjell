@@ -21,6 +21,8 @@ modded class PlayerBase
 	DFB_Colonel m_DfbOfficer;	// server: this is no player, this is the colonel. Belongs to DFB_Core
 	bool m_DfbBoss;			// both sides: the same
 	float m_DfbJamUntil;
+	float m_DfbQuiet;		// server: seconds for which letting go of the breath is still quiet
+	float m_DfbTold;		// server: how far off they notice this player, as last sent
 	bool m_DfbStruck;		// server: the game has dealt the damage of the last blow
 	int m_DfbShots;			// fired and not yet reported as a hit on a giant
 	// both sides: the head is under water
@@ -213,12 +215,13 @@ modded class PlayerBase
 		}
 		if (rpc_type == DFB_Const.RPC_BODY && !g_Game.IsDedicatedServer())
 		{
-			Param3<int, float, float> body = new Param3<int, float, float>(0, 1, 0);
+			Param4<int, float, float, float> body = new Param4<int, float, float, float>(0, 1, 0, 0);
 			if (!ctx.Read(body) || !IsControlledPlayer())
 				return;
 			DFB_Body.s_Flags = body.param1;
 			DFB_Body.s_Lung = body.param2;
 			DFB_Body.s_Air = body.param3;
+			DFB_Body.s_Reach = body.param4;
 			bool deep = (body.param1 & DFB_Body.DEEP) != 0;
 			if (deep != m_DfbDeep)
 				DfbSetDeep(deep, (body.param1 & DFB_Body.SWIM) != 0);

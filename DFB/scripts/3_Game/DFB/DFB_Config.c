@@ -36,7 +36,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 13;
+	int version = 14;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -99,7 +99,7 @@ class DFB_Config
 	// stealth: in the dark the infected are as blind as the players
 	int stealth = 1;
 	float darkSight = 0.3;			// share of detectRange that is left without any light
-	float breathSeconds = 15;		// how long one breath can be held, on land and under water
+	float breathSeconds = 25;		// how long one breath can be held while walking and under water. Standing still it lasts twice as long
 
 	// voice chat: how far the infected hear it, in metres. 0 = they do not
 	float whisperRange = 3;
@@ -374,6 +374,13 @@ class DFB_Config
 			s_Instance.colonelGun = "FAMAS";
 			s_Instance.colonelDamage = 9;
 			s_Instance.version = 13;
+		}
+		if (s_Instance.version < 14)
+		{
+			// it was too short to get past anybody
+			if (s_Instance.breathSeconds < 25)
+				s_Instance.breathSeconds = 25;
+			s_Instance.version = 14;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

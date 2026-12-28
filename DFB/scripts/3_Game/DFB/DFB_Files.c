@@ -63,8 +63,8 @@ class DFB_Files
 				Add(page, "One dose for every man on the night watch.");
 				Add(page, "");
 				Add(page, "- It works like a lid behind the lid. Open it, close it.");
-				Add(page, "- Thirty seconds, then the eye has to rest.");
-				Add(page, "- You see ahead, not around you.");
+				Add(page, "- STAND STILL. The picture grows. Walk and it goes.");
+				Add(page, "- What lives, burns. What is red, they can see.");
 				Add(page, "- NO LAMPS. A torch, a lit room or a muzzle flash");
 				Add(page, "  while it is open is like looking into the sun.");
 				Add(page, "- It makes no sound and gives no light. Nobody");

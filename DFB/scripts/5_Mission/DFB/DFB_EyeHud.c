@@ -1,8 +1,9 @@
-// The Night Eye as its owner sees it: a key opens it, 30 seconds, then it has to rest. Light in it hurts.
+// The Night Eye: a key opens it, 45 seconds of standing still or 25 of walking, then it has to rest. Light in it hurts. The picture is in DFB_Scratch.c.
 // And the paper somebody is reading.
 class DFB_EyeHud
 {
-	static const float SECONDS = 30;
+	static const float SECONDS = 45;	// standing still
+	static const float WALKING = 1.8;	// moving strains it this much more
 	static const float REST = 45;		// from empty to full
 	static const float LOCKED = 4;		// closed for so long after it was blinded
 
@@ -46,6 +47,7 @@ class DFB_EyeHud
 	protected void Open(PlayerBase player)
 	{
 		m_On = true;
+		DFB_Scratch.s_Open = true;
 		View().Start();
 		DFB_Link.Beep(player, "DFB_Eyeon_SoundSet");
 	}
@@ -55,6 +57,7 @@ class DFB_EyeHud
 		if (!m_On)
 			return;
 		m_On = false;
+		DFB_Scratch.s_Open = false;
 		if (g_Game && View())
 			View().Stop();
 	}
@@ -89,7 +92,10 @@ class DFB_EyeHud
 		}
 		if (m_On)
 		{
-			m_Left -= dt / SECONDS;
+			float strain = 1;
+			if (DFB_Scratch.s_Speed > 0.45)
+				strain = WALKING;
+			m_Left -= strain * dt / SECONDS;
 			if ((flags & DFB_Body.LIT) != 0 || g_Game.GetTickTime() - DFB_Body.s_FlashAt < 0.2)
 				Blind(player);
 			else if (m_Left <= 0 || player.IsNVGLowered())

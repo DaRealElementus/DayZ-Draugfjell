@@ -534,9 +534,18 @@ class DFB_Director
 				continue;
 			if (vector.Distance(b.m_Z.GetPosition(), source.GetPosition()) > range)
 				continue;
-			if ((b.m_Area == area || m_Inst.m_Layout.AreNeighbours(b.m_Area, area)) && MayHunt(b, source))
-				b.Hunt(source, 10);
+			// it comes to look, it does not know yet
+			if (b.m_Mode != DFB_Mode.HUNT && (b.m_Area == area || m_Inst.m_Layout.AreNeighbours(b.m_Area, area)))
+				b.SetGoal(m_Inst.ToLocal(source.GetPosition()), area, DFB_Mode.GOTO, 8);
 		}
+	}
+
+	//! how far off the middle of its view, in degrees
+	protected float Aside(ZombieBase z, PlayerBase p)
+	{
+		vector to = p.GetPosition() - z.GetPosition();
+		to[1] = 0;
+		return Math.AbsFloat(Math.DiffAngle(to.VectorToAngles()[0], z.GetOrientation()[0]));
 	}
 
 	protected void Notice(DFB_Brain b)
@@ -556,6 +565,8 @@ class DFB_Director
 			float reach = DFB_Senses.Reach(p);
 			if (b.m_Mode == DFB_Mode.HUNT)
 				reach *= 1.5;
+			else if (Aside(b.m_Z, p) > DFB_Senses.FRONT)
+				reach *= DFB_Senses.BEHIND;
 			if (b.m_Keen)
 				reach = 30;
 			if (d > reach)

@@ -15,6 +15,7 @@ class DFB_Body
 	static int s_Flags;
 	static float s_Lung = 1;
 	static float s_Air;
+	static float s_Reach;				// metres at which an infected in front of you would notice you right now
 	static float s_FlashAt = -100;		// when a shot last lit the room
 
 	//! client: a shot went off. The Night Eye does not like that
@@ -44,6 +45,9 @@ modded class TransmitterBase
 
 class DFB_Senses
 {
+	static const float FRONT = 70;		// degrees to either side in which an infected notices what there is to notice
+	static const float BEHIND = 0.4;	// what is left of that behind its back
+
 	protected DFB_Instance m_Inst;
 	protected DFB_Director m_Director;
 	protected float m_LightTimer;
@@ -77,7 +81,10 @@ class DFB_Senses
 		if (p.m_DfbHolding)
 			return 0;
 		// whoever stands right in front of it is noticed all the same
-		return Math.Max(reach * cfg.darkSight, 1.8);
+		float least = 1.8;
+		if (move == 0 && stance != DayZPlayerConstants.STANCEIDX_ERECT && stance != DayZPlayerConstants.STANCEIDX_RAISEDERECT)
+			least = 1.2;
+		return Math.Max(reach * cfg.darkSight, least);
 	}
 
 	//! standing next to it, and it does not know
@@ -278,7 +285,7 @@ class DFB_Senses
 		p.m_DfbFlags = DFB_Body.LIT;
 		if (p.m_DfbDeep)
 			p.DfbSetDeep(false, false);
-		Param3<int, float, float> data = new Param3<int, float, float>(DFB_Body.LIT, 1, 0);
+		Param4<int, float, float, float> data = new Param4<int, float, float, float>(DFB_Body.LIT, 1, 0, 0);
 		g_Game.RPCSingleParam(p, DFB_Const.RPC_BODY, data, true, p.GetIdentity());
 	}
 
@@ -319,7 +326,11 @@ class DFB_Senses
 
 		if (holding || choking)
 		{
-			p.m_DfbLung -= dt / cfg.breathSeconds;
+			float strain = 1;
+			// who does not move needs half as much, but not in cold water
+			if (!deep && p.m_MovementState.m_iMovement == 0)
+				strain = 0.5;
+			p.m_DfbLung -= strain * dt / cfg.breathSeconds;
 			if (p.m_DfbLung <= 0)
 			{
 				p.m_DfbLung = 0;
@@ -327,17 +338,22 @@ class DFB_Senses
 					DFB_Team.Hurt(p, "Health", cfg.drownPerSecond * dt);
 				else if (!p.m_DfbWinded)
 				{
-					// it bursts out, and whatever is close hears it
+					// it comes out louder than it should: whatever stands next to you turns round and has a look
 					p.m_DfbWinded = true;
 					holding = false;
 					p.RequestSoundEventEx(EPlayerSoundEventID.EXHAUSTED_BREATH, true);
-					m_Director.Gasp(p, 6);
+					m_Director.Gasp(p, 3);
 				}
 			}
 		}
 		else
-			p.m_DfbLung = Math.Min(1, p.m_DfbLung + dt / (cfg.breathSeconds * 0.4));
-		p.m_DfbHolding = holding;
+			p.m_DfbLung = Math.Min(1, p.m_DfbLung + dt / (cfg.breathSeconds * 0.2));
+		// letting go is quiet for a moment, enough for the next step
+		if (holding)
+			p.m_DfbQuiet = 1.2;
+		else if (p.m_DfbQuiet > 0)
+			p.m_DfbQuiet -= dt;
+		p.m_DfbHolding = holding || (p.m_DfbQuiet > 0 && !p.m_DfbWinded);
 
 		if (deep && !WearsWetsuit(p))
 		{
@@ -374,13 +390,15 @@ class DFB_Senses
 			flags |= DFB_Body.EYE;
 		if (g_Game.GetTickTime() < p.m_DfbJamUntil)
 			flags |= DFB_Body.JAM;
+		float reach = Reach(p);
 		p.m_DfbSendTimer -= dt;
-		if (flags != p.m_DfbFlags || (p.m_DfbSendTimer <= 0 && (deep || p.m_DfbLung < 1)) || p.m_DfbSendTimer < -5)
+		if (flags != p.m_DfbFlags || (p.m_DfbSendTimer <= 0 && Math.AbsFloat(reach - p.m_DfbTold) > 0.2) || (p.m_DfbSendTimer <= 0 && (deep || p.m_DfbLung < 1)) || p.m_DfbSendTimer < -5)
 		{
 			bool must = flags != p.m_DfbFlags;
 			p.m_DfbFlags = flags;
 			p.m_DfbSendTimer = 0.3;
-			Param3<int, float, float> data = new Param3<int, float, float>(flags, p.m_DfbLung, air);
+			p.m_DfbTold = reach;
+			Param4<int, float, float, float> data = new Param4<int, float, float, float>(flags, p.m_DfbLung, air, reach);
 			g_Game.RPCSingleParam(p, DFB_Const.RPC_BODY, data, must, p.GetIdentity());
 		}
 	}

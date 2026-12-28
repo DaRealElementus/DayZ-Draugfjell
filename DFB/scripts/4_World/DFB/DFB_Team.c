@@ -376,7 +376,7 @@ class DFB_Team
 			m_Core.m_People.sighted = new array<string>;
 		m_Core.m_People.sighted.Insert(uid);
 		m_Core.SavePeople();
-		DFB_Util.Tell(p, "It burns, and then the dark has edges. K opens the Night Eye and closes it. It sees ahead for 30 seconds, then it has to rest. Lamps off first: torches, lit rooms and shots blind it.");
+		DFB_Util.Tell(p, "It burns, and then the dark has edges. K opens the Night Eye and closes it. Lamps off, and stand still: the picture grows. Embers are alive. Red is the floor they can see you on.");
 	}
 
 	//! one injector for everybody who has neither the implant nor an injector

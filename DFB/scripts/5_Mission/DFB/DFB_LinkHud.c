@@ -288,6 +288,7 @@ class DFB_LinkHud
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
 	protected ref array<int> m_Late = new array<int>;	// drawn last
 	protected ref DFB_Vitals m_Vitals = new DFB_Vitals();
+	protected ref DFB_Scratch m_Scratch = new DFB_Scratch();
 	protected ref array<vector> m_Bodies = new array<vector>;	// infected to aim at
 	protected ref array<vector> m_Skin = new array<vector>;	// points on those that are built from pieces
 	protected ref array<vector> m_SkinFace = new array<vector>;
@@ -376,6 +377,7 @@ class DFB_LinkHud
 		m_Right.Normalize();
 		m_Up = Vector(0, 1, 0) - m_Look * m_Look[1];
 		m_Up.Normalize();
+		m_Scratch.Draw(player, m_Pen, m_Eye, m_Look, m_Right, m_Up, dt);
 		Echo(player);
 		Fan();
 		if (DFB_Link.s_On && !DFB_Link.s_Down)

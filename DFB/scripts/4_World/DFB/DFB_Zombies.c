@@ -171,7 +171,11 @@ class DFB_Brain
 	{
 		if (m_Fixed || m_Keen || DFB_Config.Get().stealth == 0 || !m_Target || m_Target.m_DfbLit)
 			return false;
-		return g_Game.GetTickTime() - m_SeenAt > 2.5;
+		float patience = 2.5;
+		// not a sound any more
+		if (m_Target.m_DfbHolding)
+			patience = 1.2;
+		return g_Game.GetTickTime() - m_SeenAt > patience;
 	}
 
 	bool IsAggressive()

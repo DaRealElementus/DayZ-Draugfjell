@@ -184,7 +184,7 @@ ITEMS = {   # class: (name, description, size, weight in grams)
     'Isotope': ('Cracked isotope canister', 'It is warm. Every second you hold it is one you do not get back.', (4, 4), 9000),
     'CommandKey': ('Colonel\'s key', 'He wore it round his neck. It unlocks the command post.', (1, 1), 30),
     'Injector': ('Tracker injector', 'Military implant, one dose. Shows you your team, a map of the bunker and what moves in the dark. Take it in your hands and use it.', (1, 2), 60),
-    'NightEye': ('Night Eye', 'Project Draug, dose 3. Teaches the eyes to work without light. Stamped across the label: ONE DOSE. NEVER TWO.', (1, 2), 60),
+    'NightEye': ('Night Eye', 'Project Draug, dose 3. Stand still, and the dark draws itself. Stamped across the label: ONE DOSE. NEVER TWO.', (1, 2), 60),
     'FleshCore': ('Flesh core', 'Still beating. Burn it.', (3, 3), 5000),
 }
 CUES = ('Chime', 'Powerup', 'Powerdown', 'Alarm', 'Radio', 'Heli', 'Crash', 'Howl', 'Horde', 'Finale', 'Geiger1', 'Geiger2', 'Answer', 'Splash', 'Under', 'Regin', 'Regout', 'Heart', 'Ping', 'Sonar')     # heard everywhere, order = DFB_Cue

@@ -1511,7 +1511,7 @@ class CfgVehicles
 	{
 		scope = 2;
 		displayName = "Night Eye";
-		descriptionShort = "Project Draug, dose 3. Teaches the eyes to work without light. Stamped across the label: ONE DOSE. NEVER TWO.";
+		descriptionShort = "Project Draug, dose 3. Stand still, and the dark draws itself. Stamped across the label: ONE DOSE. NEVER TWO.";
 		model = "\DFB\models\dfb_nighteye.p3d";
 		itemSize[] = {1, 2};
 		weight = 60;

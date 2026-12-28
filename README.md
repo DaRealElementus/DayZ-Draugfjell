@@ -138,17 +138,23 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 
 - **Light.** The infected see no better than you. In a powered room, with your own lamp on, or within 5 m of a friend's lamp, they notice you as
   before. In the dark it is about a third of the distance. Running and shooting are heard all the same.
-- **Breath.** Hold **B** (Options > Controls, "Draugfjell Bunker"). In the dark, standing still or walking, no infected notices you while you
-  hold it, not even next to you. It lasts 15 seconds. If you run out you gasp, and everything within 6 m hears it. In the light it does nothing.
+- **Behind their backs.** An infected notices you in front of it, 70 degrees to either side. Behind it, it is less than half as far.
+- **Breath.** Hold **B** (Options > Controls, "Draugfjell Bunker"). In the dark, standing still or walking, no infected notices you while you hold it, not even next to you.
+  It lasts 25 seconds walking and 50 standing still, and is back after 5. Letting go stays quiet for about a second. If you run out you gasp, and whatever is within 3 m comes to have a look.
+  One that hunts you loses you after about a second of held breath in the dark. In the light it does nothing, and running gives you away.
 - **Voice chat.** The infected hear you talk: about 3 m for a whisper, 10 m for talking, 25 m for shouting, in the light and in the dark. Talking also ends a held breath.
 - **Radios.** Everybody starts with a radio and a battery, switched off. Put the battery in, switch it on, and choose the same frequency as your team. It speaks out loud
   on the other end: infected within 5 m of whoever listens hear it. Switch it off when you hide.
 - **Decoy.** Leave a radio that is switched on somewhere on the floor and whisper into another one on the same frequency. Infected within 18 m of the one
   on the floor walk over to the voice and stay as long as you keep talking. The ones close to you still hear the whisper. One that already sees you is not fooled. Voice chat needs `disableVoN = 0;` in `serverDZ.cfg`.
 - **Losing them.** One that already hunts you goes to where it last noticed you, listens there and gives up.
-- **Night Eye.** One dose per player from the locker in Ordnance (Armory powered). Inject it once, it stays through a death until a game over. **K** opens and closes it. You see
-  ahead in the dark for 30 seconds, then it has to rest (45 seconds from empty to full, the pale bar shows it). It makes no sound and no light. A lit room, a lamp on you or close by, or a shot
-  within 14 m blinds you for a moment and closes it. It does not work together with goggles. Ordinary goggles are now rare loot.
+- **Night Eye.** One dose per player from the locker in Ordnance (Armory powered). Inject it once, it stays through a death until a game over. **K** opens and closes it. No goggles and no
+  pulse: it scratches the room into the dark, stroke by stroke, without a sound or a light.
+  - **Stand still** and the picture gets denser and reaches from 7 up to 30 m within 3.5 seconds. Walk, and it falls apart to a few smears.
+  - **Embers** are alive, and smear where they walk. Friends are pale blue. A Static gives nothing: it is a hole in the picture.
+  - **Red floor** is where that infected would notice you right now. It grows when you run or stand in the light, shrinks when you crouch, and is gone while you hold your breath.
+  - 45 seconds standing still, 25 walking, then it has to rest (the pale bar). A lit room, a lamp on you or close by, or a shot within 14 m blinds you for a moment and closes it.
+  - It does not see through walls and shows no distances: that is what the sonar is for. It does not work together with goggles, which are rare loot.
 - **Diving.** DayZ has no water below ground, so you walk along the bottom instead of swimming. A full tank lasts 200 seconds, the direct way
   takes about 110. Three air pockets each hold a spare tank. The compressor on the dock refills tanks (Labs powered). Without air you have one breath,
   then you drown. Without a wetsuit the cold hurts. Drowned soldiers stand in the passages: holding your breath also stops the bubbles.
