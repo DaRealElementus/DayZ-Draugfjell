@@ -105,6 +105,31 @@ One tram runs between five stops: Hearth, Old Mine, Works, Labs and Citadel. It 
 - The cracked canister has to come out by tram: have it waiting at the Old Mine. It radiates everybody near it who wears no radiation suit.
 - `tramSpeed` in `config.json`: metres a second, 9.
 
+## Going down, and game over
+
+- Whoever would die inside the bunker goes down instead: out cold, no more harm, and the infected leave them alone. There is no time limit.
+- **Everybody sees a red pointer** to them, through walls and from any distance, with or without the implant.
+- **Help up:** bare hands, look at them, hold F for 8 seconds. An epinephrine injector does it at once. They get up with 35 health: gas, radiation and
+  cold water hurt again after 6 seconds, so bring them a mask first.
+- **Nobody left standing for 8 seconds: game over.** The quest starts from the beginning, all carried gear and all implants are gone, and everybody
+  wakes up in the barracks with the starter kit. Somebody who is still in the intro counts as standing. Alone, every time you go down is a game over.
+- The intro and the surface kill as before. Logging out while you are down counts as a death: you come back in the barracks, with your gear.
+- `config.json`: `downed` (0 = plain DayZ death), `gameOver` (0 = when all are down they die and come back with their gear, the quest goes on),
+  `gameOverSeconds`, `reviveHealth`. Admins: `!bunker down` puts yourself down, `!bunker revive` gets everybody up.
+
+## The tracker implant
+
+Everybody starts with an injector. Take it in your hands and use it once. It stays in through a death, until a game over. The keys are in Options > Controls, "Draugfjell Bunker".
+
+| Key | Does |
+|---|---|
+| always | Names and distances of your friends, through walls |
+| **J** | Map with everybody on it. Left click sets a waypoint for the whole team, right click removes yours. Rooms on your own level are bright. You can walk while it is open |
+| **H** | Sonar: for about 5 seconds the outlines of the rooms around you, and every infected within 25 m at the moment of the click. Every 12 seconds. Infected within 8 m in this or the next room hear it |
+| **Middle mouse button or N** | Ping what you look at, for everybody with an implant: white a place, orange an infected, green an item. 20 seconds |
+
+`config.json`: `sonarRange`, `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
+
 ## Stealth, night vision and diving
 
 - **Light.** The infected see no better than you. In a powered room, with your own lamp on, or within 5 m of a friend's lamp, they notice you as

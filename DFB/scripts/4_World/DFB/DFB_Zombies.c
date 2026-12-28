@@ -119,7 +119,7 @@ class DFB_Brain
 
 		if (m_Mode == DFB_Mode.HUNT)
 		{
-			if (!m_Target || !m_Target.IsAlive() || (m_Memory <= 0 && !m_Fixed))
+			if (!m_Target || !m_Target.IsAlive() || m_Target.DfbSpared() || (m_Memory <= 0 && !m_Fixed))
 			{
 				m_Target = null;
 				PickWander();
@@ -236,7 +236,7 @@ class DFB_Brain
 		if (!victim || m_Frozen)
 			return false;
 		PlayerBase someone = PlayerBase.Cast(victim);
-		if (someone && someone.m_DfbGhost)
+		if (someone && someone.DfbSpared())
 			return false;
 		vector theirs = m_Inst.ToLocal(victim.GetPosition());
 		vector mine = m_Inst.ToLocal(m_Z.GetPosition());

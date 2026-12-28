@@ -314,7 +314,7 @@ class DFB_Senses
 			{
 				p.m_DfbLung = 0;
 				if (deep && air <= 0)
-					p.DecreaseHealth("", "Health", cfg.drownPerSecond * dt);
+					DFB_Team.Hurt(p, "Health", cfg.drownPerSecond * dt);
 				else if (!p.m_DfbWinded)
 				{
 					// it bursts out, and whatever is close hears it
@@ -336,7 +336,7 @@ class DFB_Senses
 			{
 				if (p.m_DfbCold - dt <= 8)
 					DFB_Util.Tell(p, "The cold goes straight through your clothes. You will not last long in here without a wetsuit.");
-				p.DecreaseHealth("", "Health", cfg.coldWaterPerSecond * dt);
+				DFB_Team.Hurt(p, "Health", cfg.coldWaterPerSecond * dt);
 			}
 		}
 		else if (!deep)

@@ -7,6 +7,11 @@ modded class PlayerBase
 	bool m_DfbLit = true;
 	bool m_DfbTorch;
 	bool m_DfbGhost;		// film: the infected do not know this player exists
+	bool m_DfbDown;			// both sides: lies there until somebody helps
+	bool m_DfbFell;			// dead for good all the same, inside the bunker
+	bool m_DfbLost;			// game over: nothing is kept for this one
+	bool m_DfbLetGo;		// may die now
+	float m_DfbSafeUntil;	// just got up
 	float m_DfbLung = 1;
 	float m_DfbCold;
 	float m_DfbAirDebt;
@@ -18,6 +23,42 @@ modded class PlayerBase
 	// both sides: the head is under water
 	bool m_DfbDeep;
 	bool m_DfbSwim;
+
+	override void Init()
+	{
+		super.Init();
+		RegisterNetSyncVariableBool("m_DfbDown");
+	}
+
+	//! server: nothing hurts this one at the moment, and the infected walk past
+	bool DfbSpared()
+	{
+		return m_DfbGhost || m_DfbDown || g_Game.GetTickTime() < m_DfbSafeUntil;
+	}
+
+	override bool EEOnDamageCalculated(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
+	{
+		if (g_Game.IsServer() && IsAlive())
+		{
+			if (m_DfbDown || g_Game.GetTickTime() < m_DfbSafeUntil)
+				return false;
+			if (GetAllowDamage() && DFB_Team.WouldKill(this, damageResult, dmgZone) && DFB_Team.CanGoDown(this))
+			{
+				DFB_Team.GoDown(this);
+				return false;
+			}
+		}
+		return super.EEOnDamageCalculated(damageResult, damageType, source, component, dmgZone, ammo, modelPos, speedCoef);
+	}
+
+	//! the game drowns whoever swam before passing out
+	override void OnUnconsciousUpdate(float pDt, int last_command)
+	{
+		if (m_DfbDown)
+			super.OnUnconsciousUpdate(pDt, DayZPlayerConstants.COMMANDID_MOVE);
+		else
+			super.OnUnconsciousUpdate(pDt, last_command);
+	}
 
 	override void EEHitBy(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
 	{
@@ -32,8 +73,8 @@ modded class PlayerBase
 			return;
 		m_DfbStruck = true;
 		DFB_Brain.s_Silent++;
-		DecreaseHealth("", "Health", 6);
-		DecreaseHealth("", "Shock", 10);
+		DFB_Team.Hurt(this, "Health", 6);
+		DFB_Team.Hurt(this, "Shock", 10);
 		array<string> places = {"LeftForeArmRoll", "RightForeArmRoll", "Spine2", "LeftLeg", "RightLeg"};
 		if (GetBleedingManagerServer() && Math.RandomFloat01() < 0.2)
 			GetBleedingManagerServer().AttemptAddBleedingSourceBySelection(places.GetRandomElement());
@@ -56,12 +97,18 @@ modded class PlayerBase
 		super.SetActions(InputActionMap);
 		AddAction(ActionDFBUse, InputActionMap);
 		AddAction(ActionDFBCloseDoor, InputActionMap);
+		AddAction(ActionDFBRevive, InputActionMap);
 	}
 
 	override void EEKilled(Object killer)
 	{
 		if (g_Game.IsServer() && DFB_Core.Get())
+		{
+			m_DfbDown = false;
+			m_DfbFell = !m_DfbLost && !m_DfbLetGo && DFB_Core.Get().m_Bunker.AreaAt(GetPosition()) >= 0;
+			SetSynchDirty();
 			DFB_Core.Get().OnPlayerDied(this);
+		}
 		super.EEKilled(killer);
 	}
 
@@ -85,6 +132,27 @@ modded class PlayerBase
 			Param1<bool> breath = new Param1<bool>(false);
 			if (ctx.Read(breath))
 				m_DfbWantBreath = breath.param1;
+			return;
+		}
+		if (rpc_type == DFB_Const.RPC_LINKASK && g_Game.IsServer())
+		{
+			if (!sender || !GetIdentity() || sender.GetId() != GetIdentity().GetId())
+				return;
+			Param3<int, vector, int> ask = new Param3<int, vector, int>(0, vector.Zero, 0);
+			if (ctx.Read(ask) && DFB_Core.Get())
+				DFB_Core.Get().m_Team.OnAsk(this, ask.param1, ask.param2, ask.param3);
+			return;
+		}
+		if (rpc_type == DFB_Const.RPC_LINK && !g_Game.IsDedicatedServer())
+		{
+			if (IsControlledPlayer())
+				DFB_Link.Read(this, ctx);
+			return;
+		}
+		if (rpc_type == DFB_Const.RPC_SONAR && !g_Game.IsDedicatedServer())
+		{
+			if (IsControlledPlayer())
+				DFB_Link.ReadSonar(this, ctx);
 			return;
 		}
 		if (rpc_type == DFB_Const.RPC_BIGHIT && g_Game.IsServer())

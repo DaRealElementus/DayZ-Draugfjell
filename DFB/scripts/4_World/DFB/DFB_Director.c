@@ -326,7 +326,7 @@ class DFB_Director
 		vector w = m_Inst.ToWorld(lpos);
 		foreach (PlayerBase p : m_Players)
 		{
-			if (!p || !p.IsAlive() || p.m_DfbGhost)
+			if (!p || !p.IsAlive() || p.DfbSpared())
 				continue;
 			float d = vector.Distance(p.GetPosition(), w);
 			if (d < bestD)
@@ -382,7 +382,7 @@ class DFB_Director
 
 	protected bool MayHunt(DFB_Brain hunter, PlayerBase prey)
 	{
-		if (prey.m_DfbGhost)
+		if (prey.DfbSpared())
 			return false;
 		if (DFB_Film.IsOn())
 			return true;
@@ -485,7 +485,7 @@ class DFB_Director
 		PlayerBase best;
 		foreach (PlayerBase p : m_Players)
 		{
-			if (!p || !p.IsAlive() || p.m_DfbGhost)
+			if (!p || !p.IsAlive() || p.DfbSpared())
 				continue;
 			float d = vector.Distance(p.GetPosition(), zp);
 			if (d > DFB_Config.Get().detectRange * 2.1 || d > bestD)

@@ -114,7 +114,7 @@ def sounds(SND, only=None):
         o['brakes'] = verb(rec('squeaking-tram', 7.4, 14.4, .95, 1.5, 1.8), 1.5, .2)
         o['vent'] = loop(mix(11, (0, 1, rec('air-vent', 3, 14.2, 1., .001, .001)), (0, .8, rec('air-vent', 20, 28, .7, .001, .001)))+np.sin(2*np.pi*47*t(11))*.15, 22000)
         return o
-    LOUD = dict(moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
+    LOUD = dict(ping=.4, sonar=.45, moans=.55, turbine=.6, tram=.7, vent=.55, under=.7, regin=.5, regout=.75, heart=.8, siren=.75, alarm=.7, brakes=.7)       # the rest .85
     def under():        # the weight of the water: pressure, a slow swell, rock and steel far away. The diver's breath is on its own, see DFB_Under.c
         g = np.random.default_rng(11); a = t(17); n = g.standard_normal(len(a)); swell = .7+.3*np.sin(2*np.pi*a/8.5)
         x = lp(lp(n, 260), 120)*9*swell+np.sin(2*np.pi*38*a)*.16+np.sin(2*np.pi*57.3*a+np.sin(2*np.pi*a*.11))*.09+lp(g.standard_normal(len(a)), 45)*.5*(1.3-swell)
@@ -137,7 +137,9 @@ def sounds(SND, only=None):
         g = np.random.default_rng(12); a = t(1.8); n = g.standard_normal(len(a)); x = lp(n, 8)*np.exp(-a*5)*2.5+lp(n, 60)*np.exp(-a*3)*4
         for _ in range(60): i = int((.15+g.random()*1.4)*R); q = t(.05); y = np.sin(2*np.pi*np.cumsum((250+700*g.random())*(1+q*8))/R)*np.exp(-q*50)*.35; y = y[:len(x)-i]; x[i:i+len(y)] += y
         return fade(x, .005, .4)
-    S = {'chime': chime(), 'under': under(), 'regin': regin(), 'regout': regout(), 'heart': heart(), 'splash': splash(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
+    def ping(): a = t(.45); return np.sin(2*np.pi*1180*a)*np.exp(-a*16)+.6*np.where(a > .09, np.sin(2*np.pi*1770*(a-.09))*np.exp(-np.maximum(0, a-.09)*14), 0)
+    def sonar(): a = t(1.6); return verb(np.sin(2*np.pi*np.cumsum(620+500*np.exp(-a*9))/R)*np.exp(-a*5)*np.minimum(1, a/.004), 2.2, .5)
+    S = {'ping': ping(), 'sonar': sonar(), 'chime': chime(), 'under': under(), 'regin': regin(), 'regout': regout(), 'heart': heart(), 'splash': splash(), 'crash': impact(), 'finale': finale(), 'geiger1': geiger(4), 'geiger2': geiger(24), 'bell': bell(), 'hum': hum(), 'buzz': buzz(), 'switch': click(), 'ok': ok(), 'drone': drone()}
     raw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', 'raw')
     if os.path.isdir(raw_dir): S.update(mixes(raw_dir))
     else: print('no tools/audio/raw: the sounds mixed from recordings stay as they are')

@@ -15,6 +15,9 @@ class DFB_Const
 	static const int RPC_BODY = 91447205;
 	static const int RPC_BREATH = 91447206;
 	static const int RPC_BIGHIT = 91447207;
+	static const int RPC_LINK = 91447208;
+	static const int RPC_LINKASK = 91447209;
+	static const int RPC_SONAR = 91447210;
 	static const int VERSION = 1;
 }
 
@@ -32,7 +35,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 6;
+	int version = 7;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -142,6 +145,16 @@ class DFB_Config
 	// death: 0 = everything stays on the body, 1 = keep clothes, guns, ammo, quest items and keepItems, 2 = keep everything
 	int keepGear = 1;
 	ref array<string> keepItems;		// type names, or how they begin
+	int downed = 1;					// 1 = whoever would die in the bunker goes down and waits for help, 0 = death as in plain DayZ
+	int gameOver = 1;				// 1 = nobody left standing: the quest, the gear, everything starts over. 0 = then everybody dies and comes back as before
+	float gameOverSeconds = 8;
+	float reviveHealth = 35;
+
+	// the implant
+	float sonarRange = 25;
+	float sonarSeconds = 12;		// between two of them
+	float sonarNoise = 8;			// infected this close hear it click. 0 = silent
+	float pingSeconds = 20;
 
 	// loot
 	float lootRespawnMinutes = 25;
@@ -296,7 +309,19 @@ class DFB_Config
 				s_Instance.bossPerPlayer = 0.75;
 			if (s_Instance.hintMinutes <= 0)
 				s_Instance.hintMinutes = 8;
-			s_Instance.version = 6;
+		}
+		if (s_Instance.version < 7)
+		{
+			DFB_Config blank = new DFB_Config();
+			s_Instance.downed = blank.downed;
+			s_Instance.gameOver = blank.gameOver;
+			s_Instance.gameOverSeconds = blank.gameOverSeconds;
+			s_Instance.reviveHealth = blank.reviveHealth;
+			s_Instance.sonarRange = blank.sonarRange;
+			s_Instance.sonarSeconds = blank.sonarSeconds;
+			s_Instance.sonarNoise = blank.sonarNoise;
+			s_Instance.pingSeconds = blank.pingSeconds;
+			s_Instance.version = 7;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);
@@ -384,4 +409,5 @@ class DFB_StateData
 class DFB_PlayersData
 {
 	ref array<string> introSeen;
+	ref array<string> linked;		// who has the implant
 }

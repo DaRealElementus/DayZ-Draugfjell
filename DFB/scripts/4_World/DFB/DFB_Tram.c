@@ -362,6 +362,20 @@ class DFB_Tram
 			Arrive();
 	}
 
+	//! the passengers stand still in car0 during a ride: where they would be if the car had really moved
+	vector TruePlace(vector l)
+	{
+		if (!IsMoving() || m_L.AreaAt(l) != m_L.AreaIndex("car0"))
+			return l;
+		float done = DFB_Rail.Along(Math.AbsFloat(m_ToX - m_FromX), m_Total, m_Time - DFB_Rail.GO);
+		float x = m_FromX + done;
+		if (m_ToX < m_FromX)
+			x = m_FromX - done;
+		l[0] = l[0] - DFB_Rail.CAR_X + x;
+		l[1] = l[1] - DFB_Rail.CAR_Y;
+		return l;
+	}
+
 	protected void Arrive()
 	{
 		m_To = -1;
@@ -462,7 +476,7 @@ class DFB_Tram
 		array<EntityAI> hit = new array<EntityAI>;
 		foreach (PlayerBase p : m_Core.m_All)
 		{
-			if (p && p.IsAlive() && !p.m_DfbGhost && InTheWay(p, x, speed * dt))
+			if (p && p.IsAlive() && !p.DfbSpared() && InTheWay(p, x, speed * dt))
 				hit.Insert(p);
 		}
 		foreach (DFB_Brain brain : m_Core.m_Director.m_Brains)
@@ -499,8 +513,8 @@ class DFB_Tram
 				z.DfbHurt(600, null);
 				continue;
 			}
-			body.DecreaseHealth("", "Shock", speed * 12);
-			body.DecreaseHealth("", "Health", 10 + speed * 7);
+			DFB_Team.Hurt(body, "Shock", speed * 12);
+			DFB_Team.Hurt(body, "Health", 10 + speed * 7);
 			if (body.IsAlive())
 				DFB_Util.Teleport(body, m_Inst.ToWorld(side));
 		}

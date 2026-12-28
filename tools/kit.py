@@ -281,6 +281,11 @@ def shell(name, areas, portals, windows, cuts):
                 m.v.face([(xa-.2, spr+(ya-spr)*q, za*q), (xa+.2, spr+(ya-spr)*q, za*q), (xa+.2, spr+(yb-spr)*q, zb*q), (xa-.2, spr+(yb-spr)*q, zb*q)], norm((0, -(ya+yb)/2+spr-.01, -(za+zb)/2)), *tx('wall_b'), [(0, ya), (.2, ya), (.2, yb), (0, yb)])
             for zz, o in ((hw, -1),):              # the tram passes a hand's breadth from the other wall
                 if name[0] != 'x' and not any(a-.4 < xa < b+.4 for a, b, *_ in H['-z' if o > 0 else '+z']): box(m, (xa-.2, base, zz), (xa+.2, spr, zz+o*.17), 'wall_b', .03)
+        # where a lone stop widens the tunnel, the two vaults do not meet: close what is left above them
+        for s_, e in ((X0+W+.03, -1), (X1-W-.03, 1)):
+            if any(name in (a, b) and abs(x-cx-(X0 if e < 0 else X1)) < .3 for a, b, x in L.NECK):
+                for i in range(n):
+                    (za, ya), (zb, yb) = arc[i], arc[i+1]; hi = max(ya, yb, spr+1.2); m.v.face([(s_, ya, za), (s_, yb, zb), (s_, hi, zb), (s_, hi, za)], (e, 0, 0), *tx('wall_b'), [(za/s, ya/s), (zb/s, yb/s), (zb/s, hi/s), (za/s, hi/s)])
         track(m, X0, X1, L.RAIL-cz, base); w0, w1, v = (83.1-cz, Z1-W, Z1-W-.1) if name[0] != 'x' else (Z0+W, 79.9-cz, Z0+W+.1); box(m, (X0+W, base-.02, w0), (X1-W, base+.05, w1), 'floor', .02); tube(m, [(X0+W, base+2.5, v), (X1-W, base+2.5, v)], .05, 'rust')
         for k in range(3): 
             for ua, ub in zip(us, us[1:]): tube(m, [(ua, base+2.1+k*.12, v), (ub, base+2.1+k*.12, v)], .018, 'steel', 5, .07+.02*k)

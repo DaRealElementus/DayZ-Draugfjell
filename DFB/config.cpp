@@ -1452,6 +1452,17 @@ class CfgVehicles
 		scope = 1;
 		model = "\DFB\models\dfb_padrubble.p3d";
 	};
+	class DFB_Injector: Inventory_Base
+	{
+		scope = 2;
+		displayName = "Tracker injector";
+		descriptionShort = "Military implant, one dose. Shows you your team, a map of the bunker and what moves in the dark. Take it in your hands and use it.";
+		model = "\DFB\models\dfb_injector.p3d";
+		itemSize[] = {1, 2};
+		weight = 60;
+		absorbency = 0;
+		rotationFlags = 17;
+	};
 	class DFB_DiveTank: Inventory_Base
 	{
 		scope = 2;
@@ -2226,6 +2237,20 @@ class CfgSoundShaders
 		frequency = 1;
 		range = 200;
 	};
+	class DFB_CuePing_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_ping", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
+	class DFB_CueSonar_SoundShader
+	{
+		samples[] = {{"DFB\sounds\dfb_sonar", 1}};
+		volume = 1;
+		frequency = 1;
+		range = 200;
+	};
 };
 class CfgSoundSets
 {
@@ -2592,6 +2617,24 @@ class CfgSoundSets
 	class DFB_CueHeart_SoundSet
 	{
 		soundShaders[] = {"DFB_CueHeart_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CuePing_SoundSet
+	{
+		soundShaders[] = {"DFB_CuePing_SoundShader"};
+		volumeFactor = 1;
+		frequencyFactor = 1;
+		spatial = 1;
+		doppler = 0;
+		loop = 0;
+	};
+	class DFB_CueSonar_SoundSet
+	{
+		soundShaders[] = {"DFB_CueSonar_SoundShader"};
 		volumeFactor = 1;
 		frequencyFactor = 1;
 		spatial = 1;

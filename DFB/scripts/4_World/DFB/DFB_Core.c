@@ -64,6 +64,7 @@ class DFB_Core
 	protected float m_NextRoar;
 
 	ref DFB_Tram m_Tram;
+	ref DFB_Team m_Team;
 	protected ref array<string> m_Tablets = new array<string>;	// who had a pack from a suit locker
 	protected ref map<string, float> m_MaskTaken = new map<string, float>;
 
@@ -130,6 +131,7 @@ class DFB_Core
 		m_Surface = new DFB_Surface();
 		m_Disaster = new DFB_Disaster(this, m_Bunker);
 		m_Tram = new DFB_Tram(this, m_Bunker);
+		m_Team = new DFB_Team(this);
 
 		if (DFB_Config.Get().introEnabled)
 		{
@@ -205,6 +207,7 @@ class DFB_Core
 			intro.Tick(step);
 		TickStations(step);
 		m_Tram.Tick(step);
+		m_Team.Tick(step);
 		m_Disaster.TickFlight(step);
 		m_Film.Tick(step);
 
@@ -346,7 +349,7 @@ class DFB_Core
 			m_Surface.SetHaze(p, gas);
 			if (!gas || WearsMask(p))
 				continue;
-			p.DecreaseHealth("", "Health", DFB_Config.Get().gasDamagePerSecond * dt);
+			DFB_Team.Hurt(p, "Health", DFB_Config.Get().gasDamagePerSecond * dt);
 			if (Math.RandomFloat01() < 0.2 && p.GetSymptomManager())
 				p.GetSymptomManager().QueueUpPrimarySymptom(SymptomIDs.SYMPTOM_COUGH);
 		}
@@ -435,7 +438,7 @@ class DFB_Core
 		string uid = DFB_Util.Uid(player);
 		// what the intro hands out ends with it
 		DFB_Intro intro = IntroOf(uid);
-		if (intro && intro.m_Player == player)
+		if (player.m_DfbLost || (intro && intro.m_Player == player))
 			m_Gear.Forget(uid);
 		else
 			m_Gear.OnDied(player);
@@ -446,6 +449,8 @@ class DFB_Core
 	{
 		string uid = DFB_Util.Uid(player);
 		vector pos = player.GetPosition();
+		// characters from before there was an implant
+		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(m_Team.Supply, 3000, false, player);
 		if (m_Bunker.AreaAt(pos) >= 0)
 			return;
 		bool known = m_People.introSeen.Find(uid) >= 0;
@@ -476,6 +481,11 @@ class DFB_Core
 		if (uid == "" || m_People.introSeen.Find(uid) >= 0)
 			return;
 		m_People.introSeen.Insert(uid);
+		SavePeople();
+	}
+
+	void SavePeople()
+	{
 		string err;
 		JsonFileLoader<DFB_PlayersData>.SaveFile(DFB_Const.FILE_PLAYERS, m_People, err);
 	}
@@ -520,11 +530,14 @@ class DFB_Core
 		DFB_Util.GiveOrDrop(player, "WaterBottle");
 		// quiet, for the ones that stand alone
 		DFB_Util.GiveOrDrop(player, "PipeWrench");
+		m_Team.Supply(player);
 		// last, so that it is the radio that lands on the floor when the pockets are full
 		DFB_Util.GiveOrDrop(player, "PersonalRadio");
 		DFB_Util.GiveOrDrop(player, "Battery9V");
 		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Tip, 12000, false, player, "In the dark they are as blind as you are. Lights off, walk, and hold your breath (B) when one is close.");
 		g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Tip, 20000, false, player, "They hear you talk. Whisper, and mind that a radio speaks out loud on the other end.");
+		if (!m_Team.HasImplant(player))
+			g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(this.Tip, 28000, false, player, "There is an injector in your pockets. Take it in your hands and use it: it shows you your team, a map, and what moves in the dark.");
 	}
 
 	protected void TickPlayers()
@@ -1815,8 +1828,8 @@ class DFB_Core
 				continue;
 			if (from.m_DfbBrain && !from.m_DfbBrain.CanTouch(p))
 				continue;
-			p.DecreaseHealth("", "Health", damage);
-			p.DecreaseHealth("", "Shock", damage);
+			DFB_Team.Hurt(p, "Health", damage);
+			DFB_Team.Hurt(p, "Shock", damage);
 		}
 	}
 
@@ -1944,6 +1957,16 @@ class DFB_Core
 		ApplyStage();
 		Save();
 		TellAll("The bunker groans. Everything is dark again.");
+	}
+
+	//! nobody left standing
+	void StartOver()
+	{
+		ResetQuest();
+		m_Director.Clear();
+		if (m_People.linked)
+			m_People.linked.Clear();
+		SavePeople();
 	}
 
 	//! film: the bunker as `state` says, with nobody in it
@@ -2215,6 +2238,22 @@ class DFB_Core
 			{
 				ResetQuest();
 				break;
+			}
+			case "down":
+			{
+				if (!DFB_Team.CanGoDown(player))
+				{
+					DFB_Util.Tell(player, "Only inside the bunker, and not during the intro or a film scene.");
+					return;
+				}
+				DFB_Team.GoDown(player);
+				return;
+			}
+			case "revive":
+			{
+				foreach (PlayerBase fallen : m_All)
+					m_Team.Revive(fallen, player);
+				return;
 			}
 			case "body":
 			{

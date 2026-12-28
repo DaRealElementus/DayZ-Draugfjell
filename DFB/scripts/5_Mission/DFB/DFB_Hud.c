@@ -12,6 +12,7 @@ modded class MissionGameplay
 	protected bool m_DfbKey;
 	protected float m_DfbKeyTimer;
 	protected ref DFB_Under m_DfbWater;
+	protected ref DFB_LinkHud m_DfbLink;
 
 	override void OnUpdate(float timeslice)
 	{
@@ -27,6 +28,9 @@ modded class MissionGameplay
 			DfbKey(player, timeslice);
 		DfbUnderwater(player, timeslice);
 		DfbDraw();
+		if (!m_DfbLink)
+			m_DfbLink = new DFB_LinkHud();
+		m_DfbLink.Update(player, timeslice);
 	}
 
 	protected void DfbKey(PlayerBase player, float timeslice)
@@ -61,6 +65,8 @@ modded class MissionGameplay
 		if (m_DfbWater)
 			m_DfbWater.Stop(null);
 		DFB_TramShow.Stop();
+		m_DfbLink = null;
+		DFB_Link.Forget();
 		super.OnMissionFinish();
 	}
 

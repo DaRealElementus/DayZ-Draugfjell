@@ -111,6 +111,8 @@ class DFB_Gear
 		// it would shine on the whole start room; the wreck gives a new one
 		if (item.GetType() == "DFB_Isotope")
 			return false;
+		if (DFB_Injector.Cast(item))
+			return true;
 		if (DFB_Config.Get().keepGear >= 2)
 			return true;
 		if (IsEssential(item))

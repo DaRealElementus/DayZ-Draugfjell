@@ -173,11 +173,11 @@ class DFB_Disaster
 			DFB_Cue.Send(p, DFB_Cue.CRASH, mid + "0 1 0");
 			float d = vector.Distance(p.GetPosition(), mid);
 			if (d < 5.5)
-				p.SetHealth("", "", 0);
+				DFB_Team.Kill(p);
 			else if (d < 12)
 			{
-				p.DecreaseHealth("", "Health", 45 - d * 3);
-				p.DecreaseHealth("", "Shock", 60);
+				DFB_Team.Hurt(p, "Health", 45 - d * 3);
+				DFB_Team.Hurt(p, "Shock", 60);
 			}
 		}
 		m_Core.OnImpact();
@@ -425,9 +425,9 @@ class DFB_Disaster
 				continue;
 			// away from it the sickness hurts, but alone it kills nobody in good health
 			if (near < 5)
-				p.DecreaseHealth("", "Health", 1.5 * dt);
+				DFB_Team.Hurt(p, "Health", 1.5 * dt);
 			else
-				p.DecreaseHealth("", "Health", 0.5 * dt);
+				DFB_Team.Hurt(p, "Health", 0.5 * dt);
 		}
 	}
 

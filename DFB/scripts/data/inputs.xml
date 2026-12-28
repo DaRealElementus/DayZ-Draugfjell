@@ -3,14 +3,30 @@
 	<inputs>
 		<actions>
 			<input name="UADfbBreath" loc="Hold your breath" />
+			<input name="UADfbMap" loc="Implant: map" />
+			<input name="UADfbSonar" loc="Implant: sonar" />
+			<input name="UADfbPing" loc="Implant: ping" />
 		</actions>
 		<sorting name="dfb" loc="Draugfjell Bunker">
 			<input name="UADfbBreath" />
+			<input name="UADfbMap" />
+			<input name="UADfbSonar" />
+			<input name="UADfbPing" />
 		</sorting>
 	</inputs>
 	<preset>
 		<input name="UADfbBreath">
 			<btn name="kB" />
+		</input>
+		<input name="UADfbMap">
+			<btn name="kJ" />
+		</input>
+		<input name="UADfbSonar">
+			<btn name="kH" />
+		</input>
+		<input name="UADfbPing">
+			<btn name="mBMiddle" />
+			<btn name="kN" />
 		</input>
 	</preset>
 </modded_inputs>

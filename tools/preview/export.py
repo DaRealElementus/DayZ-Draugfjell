@@ -43,6 +43,7 @@ def main(out):
         import random; r = random.Random(4); P.append((os.path.join(SD, 'heli'), (pc[0], L.FLOOR['pad'], pc[1]), 0))
         for k in range(30): x = 110.3+k*.42+r.uniform(-.2, .2); P.append((os.path.join(SD, 'fig%d' % (k % 10)), (x, 0, 57.2+r.uniform(-.75, .75)), 270+r.uniform(-14, 14)))
         for k in range(9): P.append((os.path.join(SD, 'fig%d' % (k % 10)), (104.6+r.uniform(-1.6, 1.6), L.FLOOR['pad'], 121.6-k*.75), 185+r.uniform(-25, 25)))
+    P += [(os.path.join(MOD, 'dfb_'+f) if '/' not in f else f, tuple(p), y) for f, p, y in json.loads(os.environ.get('EXTRA', '[]'))]      # [["isotope", [x, y, z], yaw], ...]
     blob = bytearray(); objs = []; cache = {}
     for f, c, yaw in P:
         if f not in cache:

@@ -239,6 +239,8 @@ modded class ActionConstructor
 	{
 		super.RegisterActions(actions);
 		actions.Insert(ActionDFBUse);
+		actions.Insert(ActionDFBRevive);
+		actions.Insert(ActionDFBInject);
 		actions.Insert(ActionDFBMagFromBox);
 		actions.Insert(ActionDFBBoxToMag);
 		actions.Insert(ActionDFBCloseDoor);

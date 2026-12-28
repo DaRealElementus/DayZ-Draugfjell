@@ -1,0 +1,48 @@
+FrameWidgetClass DfbLinkRoot {
+ ignorepointer 1
+ position 0 0
+ size 1 1
+ hexactpos 0
+ vexactpos 0
+ hexactsize 0
+ vexactsize 0
+ {
+  CanvasWidgetClass DfbCanvas {
+   ignorepointer 1
+   position 0 0
+   size 1 1
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+  }
+  TextWidgetClass DfbBig {
+   visible 0
+   ignorepointer 1
+   position 0.1 0.4
+   size 0.8 0.05
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" center
+   "text valign" center
+  }
+  TextWidgetClass DfbSmall {
+   visible 0
+   ignorepointer 1
+   position 0.1 0.46
+   size 0.8 0.028
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/Metron"
+   "text halign" center
+   "text valign" center
+  }
+ }
+}
