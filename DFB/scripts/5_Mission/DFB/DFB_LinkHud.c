@@ -118,6 +118,7 @@ class DFB_LinkHud
 	static const int ROWS = 44;
 	static const float WIDE = 92;		// degrees
 	static const float HIGH = 60;
+	static const float CHARGE = 2.5;	// seconds to hold the key for all of it
 	static const float COARSE = 2.7;	// degrees: a cell beside and behind the player is twice as big
 	static const int BODY = 24;			// more of them at every infected
 
@@ -143,6 +144,7 @@ class DFB_LinkHud
 	protected float m_Tilt;
 	protected int m_Cast;
 	protected ref DFB_MapMenu m_Plan;
+	protected float m_Held = -1;	// seconds the sonar key is down, -1 = it is not
 	protected ref array<bool> m_Odd = new array<bool>;	// a Static
 	static float s_Jam;			// how much of the implant a Static drowns, 0 to 1
 	protected float m_CrackleIn;
@@ -185,7 +187,8 @@ class DFB_LinkHud
 		bool film = (DFB_Body.s_Flags & DFB_Body.FILM) != 0;
 		bool alive = player && player.IsAlive();
 		UIScriptedMenu menu = g_Game.GetUIManager().GetMenu();
-		if (alive && DFB_Link.s_On && !DFB_Link.s_Down && !player.IsUnconscious() && !film && !menu)
+		bool usable = alive && DFB_Link.s_On && !DFB_Link.s_Down && !player.IsUnconscious() && !film && !menu;
+		if (usable)
 		{
 			if (Pressed("UADfbMap"))
 			{
@@ -197,9 +200,13 @@ class DFB_LinkHud
 					m_Plan.Open();
 			}
 			else if (!m_Plan || !m_Plan.IsOpen())
-				Keys(player);
+				Keys(player, dt);
+			else
+				m_Held = -1;
 		}
-		else if (m_Plan)
+		else
+			m_Held = -1;
+		if (!usable && m_Plan)
 			m_Plan.Close();		// Esc brings up the game's own menu, and that puts the map away too
 		bool plan = m_Plan && m_Plan.IsOpen();
 		m_WaitNote -= dt;
@@ -222,6 +229,7 @@ class DFB_LinkHud
 		m_Up = Vector(0, 1, 0) - m_Look * m_Look[1];
 		m_Up.Normalize();
 		Echo(player);
+		Fan();
 		if (!DFB_Link.s_Down)
 			Markers();
 		m_Pen.End();
@@ -289,14 +297,60 @@ class DFB_LinkHud
 	}
 
 	// ------------------------------------------------------------------ keys
-	protected void Keys(PlayerBase player)
+	protected float Charged()
+	{
+		return Math.Clamp(m_Held / CHARGE, 0, 1);
+	}
+
+	//! while the key is held: a fan that opens and grows, the way the pulse will
+	protected void Fan()
+	{
+		if (m_Held < 0)
+			return;
+		float charge = Charged();
+		float x = m_Pen.m_W * 0.5;
+		float y = m_Pen.m_H * 0.72;
+		float r = m_Pen.m_H * (0.025 + 0.035 * charge);
+		float half = 45 + 135 * charge;
+		int color = ARGB(200, 80, 225, 205);
+		if (charge >= 1)
+			color = ARGB(255, 225, 255, 250);
+		float px;
+		float py;
+		for (int i = 0; i <= 32; i++)
+		{
+			float a = (half * i / 16 - half) * Math.DEG2RAD;
+			float qx = x + Math.Sin(a) * r;
+			float qy = y - Math.Cos(a) * r;
+			if (i > 0)
+				m_Pen.Line(px, py, qx, qy, 2.5, color);
+			if (charge < 1 && (i == 0 || i == 32))
+				m_Pen.Line(x, y, qx, qy, 1.5, color);
+			px = qx;
+			py = qy;
+		}
+	}
+
+	protected void Keys(PlayerBase player, float dt)
 	{
 		if (Pressed("UADfbSonar"))
 		{
 			if (g_Game.GetTickTime() < DFB_Link.s_SonarReady)
 				m_WaitNote = 1.5;
 			else
-				DFB_Link.Ask(player, DFB_Link.SONAR, vector.Zero);
+				m_Held = 0;
+		}
+		else if (m_Held >= 0)
+		{
+			UAInput key = GetUApi().GetInputByName("UADfbSonar");
+			if (key && key.LocalValue() > 0)
+				m_Held += dt;
+			else
+			{
+				// let go: out it goes
+				DFB_Link.Ask(player, DFB_Link.SONAR, g_Game.GetCurrentCameraDirection(), Math.Round(Charged() * 100));
+				m_Held = -1;
+			}
 		}
 		if (Pressed("UADfbPing"))
 			Ping(player);

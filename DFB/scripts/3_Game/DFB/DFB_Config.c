@@ -35,7 +35,7 @@ class DFB_Protection
 
 class DFB_Config
 {
-	int version = 9;
+	int version = 10;
 	ref array<string> adminSteamIds;
 
 	// power
@@ -155,10 +155,11 @@ class DFB_Config
 	float reviveHealth = 35;
 
 	// the implant
-	float sonarRange = 25;
+	// all of these are for a full charge. A tap: 90 degrees, 40% of the range, a third of the wait and the noise
+	float sonarRange = 35;
 	float sonarWidth = 360;			// degrees around the player, 92 = only what is in front
 	float sonarSeconds = 12;		// between two of them
-	float sonarNoise = 8;			// infected this close hear it click. 0 = silent
+	float sonarNoise = 14;			// infected this close hear it click. 0 = silent
 	float pingSeconds = 20;
 
 	// loot
@@ -341,6 +342,15 @@ class DFB_Config
 			s_Instance.sonarWidth = 360;
 			s_Instance.tramPicture = 1;
 			s_Instance.version = 9;
+		}
+		if (s_Instance.version < 10)
+		{
+			// the sonar is charged now, these are what a full charge does
+			if (s_Instance.sonarRange == 25)
+				s_Instance.sonarRange = 35;
+			if (s_Instance.sonarNoise == 8)
+				s_Instance.sonarNoise = 14;
+			s_Instance.version = 10;
 		}
 		s_Instance.SetDefaults();
 		JsonFileLoader<DFB_Config>.SaveFile(DFB_Const.FILE_CONFIG, s_Instance, err);

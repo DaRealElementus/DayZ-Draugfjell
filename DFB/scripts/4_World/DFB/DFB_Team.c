@@ -374,8 +374,9 @@ class DFB_Team
 		string uid = DFB_Util.Uid(p);
 		if (what == DFB_Link.SONAR)
 		{
-			if (!TooSoon(m_NextSonar, uid, DFB_Config.Get().sonarSeconds))
-				Sonar(p);
+			float charge = Math.Clamp(kind * 0.01, 0, 1);
+			if (!TooSoon(m_NextSonar, uid, DFB_Config.Get().sonarSeconds * Rest(charge)))
+				Sonar(p, where, charge);
 			return;
 		}
 		if (what == DFB_Link.CLEAR)
@@ -428,15 +429,22 @@ class DFB_Team
 	}
 
 	//! where the infected are at this moment: the client aims its pulse at them too, walls still stop it. It clicks, and what is close hears that.
-	protected void Sonar(PlayerBase p)
+	//! `charge` 0 to 1 is how long the key was held: a tap is a short look ahead, all of it reaches far and all around
+	protected void Sonar(PlayerBase p, vector look, float charge)
 	{
+		DFB_Config cfg = DFB_Config.Get();
+		float width = Math.Clamp(cfg.sonarWidth, 30, 360);
+		float least = Math.Min(width, 90);
+		width = least + (width - least) * charge;
+		float range = cfg.sonarRange * (0.4 + 0.6 * charge);
+		look[1] = 0;
 		array<vector> found = new array<vector>;
 		vector here = p.GetPosition();
 		foreach (DFB_Brain b : m_Core.m_Director.m_Brains)
 		{
 			if (!b || !b.m_Z || !b.m_Z.IsAlive() || found.Count() >= 60)
 				continue;
-			if (vector.Distance(b.m_Z.GetPosition(), here) <= DFB_Config.Get().sonarRange)
+			if (Covers(here, look, width, range, b.m_Z.GetPosition()))
 				found.Insert(m_Core.m_Bunker.ToLocal(b.m_Z.GetPosition()));
 		}
 		// the pulse is the one thing a Static feels. Walls and closed doors keep it out
@@ -445,7 +453,7 @@ class DFB_Team
 			if (!other)
 				continue;
 			DFB_Shade shade = DFB_Shade.Cast(other.m_Z);
-			if (!shade || !shade.IsAlive() || vector.Distance(shade.GetPosition(), here) > DFB_Config.Get().sonarRange)
+			if (!shade || !shade.IsAlive() || !Covers(here, look, width, range, shade.GetPosition()))
 				continue;
 			vector from = m_Core.m_Bunker.ToLocal(here);
 			vector to = m_Core.m_Bunker.ToLocal(shade.GetPosition());
@@ -453,9 +461,7 @@ class DFB_Team
 				shade.Enrage(p);
 		}
 		ScriptRPC rpc = new ScriptRPC();
-		float range = DFB_Config.Get().sonarRange;
-		float wait = DFB_Config.Get().sonarSeconds;
-		float width = Math.Clamp(DFB_Config.Get().sonarWidth, 30, 360);
+		float wait = cfg.sonarSeconds * Rest(charge);
 		int echoes = found.Count();
 		rpc.Write(range);
 		rpc.Write(wait);
@@ -464,8 +470,27 @@ class DFB_Team
 		foreach (vector v : found)
 			rpc.Write(v);
 		rpc.Send(p, DFB_Const.RPC_SONAR, true, p.GetIdentity());
-		if (DFB_Config.Get().sonarNoise > 0)
-			m_Core.m_Director.Gasp(p, DFB_Config.Get().sonarNoise);
+		if (cfg.sonarNoise > 0)
+			m_Core.m_Director.Gasp(p, cfg.sonarNoise * Rest(charge));
+	}
+
+	//! a tap costs a third of the wait and is heard a third as far
+	protected float Rest(float charge)
+	{
+		return (1 + 2 * charge) / 3;
+	}
+
+	protected bool Covers(vector from, vector look, float width, float range, vector at)
+	{
+		if (vector.Distance(from, at) > range)
+			return false;
+		vector to = at - from;
+		to[1] = 0;
+		// right at the feet, or nothing to compare with
+		if (width >= 359 || to.Length() < 1 || look.Length() < 0.01)
+			return true;
+		float part = vector.Dot(to.Normalized(), look.Normalized());
+		return Math.Acos(Math.Clamp(part, -1, 1)) * Math.RAD2DEG <= width * 0.5;
 	}
 }
 

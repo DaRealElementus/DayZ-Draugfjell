@@ -125,10 +125,10 @@ Everybody starts with an injector. Take it in your hands and use it once. It sta
 |---|---|
 | always | Names and distances of your friends, through walls |
 | **J** | Map with everybody on it. Left click sets a waypoint for the whole team, right click removes yours. Rooms on your own level are bright. You can walk while it is open |
-| **H** | Sonar: a pulse runs out all around you and paints a grainy picture of whatever it meets, up to 25 m away: walls, furniture and, in orange, infected. Each place goes dark within a second after the pulse has passed, and a weaker echo lights it up once more. Turn around while it lasts to see what is behind you. It shows where they were, not where they are now. It does not go through walls. Every 12 seconds. Infected within 8 m in this or the next room hear it |
+| **H, hold and let go** | Sonar. The longer you hold, up to 2.5 seconds, the wider and farther: a tap covers 90 degrees ahead up to 14 m, a full charge everything around you up to 35 m. It paints a grainy picture of walls, furniture and, in orange, infected. Each place goes dark within a second, and a weaker echo lights it up once more; turn around to see what is behind you. It shows where they were, not where they are now, and does not go through walls. A tap is ready again after 4 seconds and heard up to 5 m away, a full charge after 12 seconds and up to 14 m |
 | **Middle mouse button or N** | Ping what you look at, for everybody with an implant: white a place, orange an infected, green an item. 20 seconds |
 
-`config.json`: `sonarRange`, `sonarWidth` (degrees, 360 = all around, 92 = only in front), `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
+`config.json`: for a full charge: `sonarRange`, `sonarWidth` (degrees), `sonarSeconds`, `sonarNoise` (0 = silent), `pingSeconds`.
 
 ## Stealth, night vision and diving
 
@@ -196,7 +196,7 @@ They mix with the crowd once the turbine runs; the Hulk only after the security 
 - **Static**: a soldier whose own implant never stopped sending. You cannot see it with any light; only the sonar shows it, in violet. Within 14 m, through walls too, it jams your implant: names, pings and the map
   drift around and show no distance, and from about 3.5 m they are gone. The crackle in your head gets denser the closer it is. Red pointers to friends who are down always stay right.
   Now and then a voice in the crackle calls you; only you hear it, and it does not tell where from.
-  It takes a step or two, stands, and leaves you alone, whatever noise you make. **A sonar pulse that reaches it (same room or through an open doorway, whichever way you look) makes it shriek and come for whoever sent it, for 20 seconds.** So does a bullet.
+  It takes a step or two, stands, and leaves you alone, whatever noise you make. **A sonar pulse that reaches it (same room or through an open doorway, inside the angle you sent it) makes it shriek and come for whoever sent it, for 20 seconds.** So does a bullet.
   When it gets to you it says so. It jogs at most, and loses you like the others if you get into the dark and keep quiet. Dead, its body can be seen. It only turns up while somebody has an implant.
 
 The Hulk and the Growth are sculpted in `tools/beasts.py` and move by `DFB_Giants.c`; `python3 tools/test_giants.py` checks the movement without the game.
